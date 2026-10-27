@@ -4,8 +4,13 @@
   const links = [...document.querySelectorAll('[data-view]')];
   const heroSlides = [...document.querySelectorAll('[data-hero-slide]')];
   const heroDots = [...document.querySelectorAll('[data-hero-to]')];
+  const overviewPanel = document.querySelector('.overview-panel');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const heroAutoplayDelay = 5200;
+  const heroManualPause = 9000;
   let activeHero = 0;
   let heroWheelLocked = false;
+  let heroAutoplayTimer = 0;
   const fallbackPosts = [
     { id: 'aplomb-window-centering', title: 'Aplomb：把 Windows 窗口真正摆到正中', description: '从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具。', date: '2026-10-20', tags: ['Python', 'Windows'] },
     { id: 'tar-v-design', title: 'Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板', description: '探索 Electron 进程分离架构、Win32 图标提取与界面设计。', date: '2026-10-10', tags: ['Electron', 'Windows'] },
@@ -25,6 +30,7 @@
     const target = views.includes(name) ? name : 'overview'; panels.forEach(panel => panel.classList.toggle('is-active', panel.dataset.panel === target)); links.forEach(link => link.classList.toggle('is-active', link.dataset.view === target));
     if (updateHash && location.hash !== `#${target}`) history.replaceState(null, '', `#${target}`);
     document.title = `${links.find(link => link.dataset.view === target)?.textContent.trim() || 'StarsofDeduce'} · StarsofDeduce`;
+    scheduleHeroAutoplay();
   }
   function setHero(index) {
     if (!heroSlides.length) return;
@@ -40,6 +46,16 @@
       dot.setAttribute('aria-current', String(isActive));
     });
   }
+  function scheduleHeroAutoplay(delay = heroAutoplayDelay) {
+    window.clearTimeout(heroAutoplayTimer);
+    heroAutoplayTimer = 0;
+    if (heroSlides.length < 2 || reducedMotion.matches || document.hidden || !overviewPanel?.classList.contains('is-active')) return;
+    heroAutoplayTimer = window.setTimeout(() => {
+      setHero(activeHero + 1);
+      scheduleHeroAutoplay();
+    }, delay);
+  }
+  function registerHeroInteraction() { scheduleHeroAutoplay(heroManualPause); }
   document.addEventListener('click', event => { const trigger = event.target.closest('[data-view], [data-jump]'); if (!trigger) return; const target = trigger.dataset.view || trigger.dataset.jump; if (!target) return; event.preventDefault(); setView(target); });
   document.addEventListener('click', event => {
     const link = event.target.closest('.dispatch-card, .forum-row');
@@ -50,20 +66,27 @@
   });
   document.addEventListener('keydown', event => { if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-jump][tabindex]')) { event.preventDefault(); setView(event.target.dataset.jump); } });
   document.getElementById('next-panel')?.addEventListener('click', () => { const current = views.indexOf(location.hash.slice(1)); setView(views[(current + 1 + views.length) % views.length]); });
-  heroDots.forEach(dot => dot.addEventListener('click', () => setHero(Number(dot.dataset.heroTo))));
-  document.querySelector('.overview-panel')?.addEventListener('wheel', event => {
+  heroDots.forEach(dot => dot.addEventListener('click', () => {
+    setHero(Number(dot.dataset.heroTo));
+    registerHeroInteraction();
+  }));
+  overviewPanel?.addEventListener('wheel', event => {
     if (matchMedia('(max-width: 920px)').matches || !event.currentTarget.classList.contains('is-active') || Math.abs(event.deltaY) < 12) return;
     event.preventDefault();
     if (heroWheelLocked) return;
     heroWheelLocked = true;
     setHero(activeHero + (event.deltaY > 0 ? 1 : -1));
+    registerHeroInteraction();
     window.setTimeout(() => { heroWheelLocked = false; }, 620);
   }, { passive: false });
   document.addEventListener('keydown', event => {
-    if (!document.querySelector('.overview-panel')?.classList.contains('is-active') || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    if (!overviewPanel?.classList.contains('is-active') || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
     event.preventDefault();
     setHero(activeHero + (event.key === 'ArrowDown' ? 1 : -1));
+    registerHeroInteraction();
   });
+  document.addEventListener('visibilitychange', () => scheduleHeroAutoplay());
+  reducedMotion.addEventListener('change', () => scheduleHeroAutoplay());
   window.addEventListener('hashchange', () => setView(location.hash.slice(1), false)); setView(location.hash.slice(1), false);
   async function loadPosts() {
     try {
