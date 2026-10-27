@@ -7,7 +7,7 @@
   if (!audio || !toggle || !volume || !level || !label) return;
 
   const volumeStorageKey = 'sod-audio-volume-v2';
-  const positionStorageKey = 'sod-audio-position-v1';
+  const positionStorageKey = 'sod-audio-position-v2';
   const safeGet = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const safeSet = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Optional persistence. */ } };
   const storedVolumeValue = safeGet(volumeStorageKey);
