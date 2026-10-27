@@ -5,12 +5,14 @@
   const heroSlides = [...document.querySelectorAll('[data-hero-slide]')];
   const heroDots = [...document.querySelectorAll('[data-hero-to]')];
   const overviewPanel = document.querySelector('.overview-panel');
+  const archiveSearch = document.getElementById('archive-search');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const heroAutoplayDelay = 5200;
   const heroManualPause = 9000;
   let activeHero = 0;
   let heroWheelLocked = false;
   let heroAutoplayTimer = 0;
+  let indexedPosts = [];
   const fallbackPosts = [
     { id: 'aplomb-window-centering', title: 'Aplomb：把 Windows 窗口真正摆到正中', description: '从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具。', date: '2026-10-20', tags: ['Python', 'Windows'] },
     { id: 'tar-v-design', title: 'Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板', description: '探索 Electron 进程分离架构、Win32 图标提取与界面设计。', date: '2026-10-10', tags: ['Electron', 'Windows'] },
@@ -105,10 +107,43 @@
     } catch (error) { console.warn('Using local post index fallback:', error); return fallbackPosts; }
   }
   function renderHome(posts) { const target = document.getElementById('home-dispatches'); if (!target) return; target.innerHTML = posts.slice(0, 3).map((post, index) => `<a class="dispatch-card" href="./post.html?id=${encodeURIComponent(post.id)}" target="_self"><span>0${index + 1} / ${escapeHTML(post.tags[0] || 'NOTE')}</span><strong>${escapeHTML(post.title)}</strong><small>${escapeHTML(post.date || 'UNFILED')}</small></a>`).join(''); window.applyLinkPolicy?.(target); }
-  function renderForum(posts) { const target = document.getElementById('forum-list'); const count = document.getElementById('archive-count'); if (!target) return; if (count) count.textContent = `${String(posts.length).padStart(2, '0')} 份记录`; target.innerHTML = posts.map((post, index) => `<a class="forum-row" href="./post.html?id=${encodeURIComponent(post.id)}" target="_self"><span class="forum-index">${String(index + 1).padStart(2, '0')}</span><div class="forum-title"><strong>${escapeHTML(post.title)}</strong><small>${escapeHTML(post.tags.join(' / ') || '未分类')}</small></div><time>${escapeHTML(post.date || '—')}</time><span class="forum-status">${index === 0 ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span></a>`).join(''); window.applyLinkPolicy?.(target); }
+  function renderForum(posts, query = archiveSearch?.value || '') {
+    const target = document.getElementById('forum-list');
+    const count = document.getElementById('archive-count');
+    if (!target) return;
+    const terms = query.trim().toLocaleLowerCase('zh-CN').split(/\s+/).filter(Boolean);
+    const matches = posts.map((post, sourceIndex) => ({ post, sourceIndex })).filter(({ post }) => {
+      const searchable = [post.title, post.description, post.date, ...(post.tags || [])].join(' ').toLocaleLowerCase('zh-CN');
+      return terms.every(term => searchable.includes(term));
+    });
+    if (count) count.textContent = terms.length
+      ? `${String(matches.length).padStart(2, '0')} / ${String(posts.length).padStart(2, '0')} 份记录`
+      : `${String(posts.length).padStart(2, '0')} 份记录`;
+    target.innerHTML = matches.length
+      ? matches.map(({ post, sourceIndex }) => `<a class="forum-row" href="./post.html?id=${encodeURIComponent(post.id)}" target="_self"><span class="forum-index">${String(sourceIndex + 1).padStart(2, '0')}</span><div class="forum-title"><strong>${escapeHTML(post.title)}</strong><small>${escapeHTML((post.tags || []).join(' / ') || '未分类')}</small></div><time>${escapeHTML(post.date || '—')}</time><span class="forum-status">${sourceIndex === 0 ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span></a>`).join('')
+      : '<div class="forum-loading">没有匹配的档案，请尝试其他关键词。</div>';
+    window.applyLinkPolicy?.(target);
+  }
+  archiveSearch?.addEventListener('input', () => renderForum(indexedPosts));
+  archiveSearch?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (archiveSearch.value) {
+      archiveSearch.value = '';
+      renderForum(indexedPosts);
+    } else {
+      archiveSearch.blur();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLocaleLowerCase() !== 'k' || !document.querySelector('[data-panel="intel"]')?.classList.contains('is-active')) return;
+    event.preventDefault();
+    archiveSearch?.focus();
+    archiveSearch?.select();
+  });
+  indexedPosts = fallbackPosts;
   renderHome(fallbackPosts);
   renderForum(fallbackPosts);
-  loadPosts().then(posts => { renderHome(posts); renderForum(posts); });
+  loadPosts().then(posts => { indexedPosts = posts; renderHome(posts); renderForum(posts); });
   const systemIndex = document.getElementById('system-index');
   const signalCharacters = '0123456789ABCDEF?#';
   function nextSystemIndex() {

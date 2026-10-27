@@ -127,7 +127,15 @@
           <a class="side-cta" href="./admin/" target="_self">进入内容管理 ↗</a>
         </aside>
         <div class="forum-shell">
-          <div class="section-heading-row"><div><p class="micro-label">INDEXED TRANSMISSIONS</p><h3>档案目录</h3></div><span id="archive-count">-- 份记录</span></div>
+          <div class="section-heading-row">
+            <div><p class="micro-label">INDEXED TRANSMISSIONS</p><h3>档案目录</h3></div>
+            <label class="archive-search" for="archive-search">
+              <span aria-hidden="true">QUERY /</span>
+              <input id="archive-search" type="search" placeholder="搜索标题、标签或技术栈" autocomplete="off" aria-controls="forum-list">
+              <kbd aria-hidden="true">CTRL K</kbd>
+            </label>
+            <span id="archive-count" aria-live="polite">-- 份记录</span>
+          </div>
           <div class="forum-header" aria-hidden="true"><span>标题 / 标签</span><span>发布日期</span><span>状态</span></div>
           <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在从 GitHub 建立索引……</div></div>
           <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">CONTENT SOURCE / GITHUB</span></div>
