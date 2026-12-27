@@ -3,44 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="StarsofDeduce 的个人系统档案：Windows、交互设计与独立开发。">
   <meta name="author" content="StarsofDeduce">
   <meta name="theme-color" content="#e9f1f8">
   <meta property="og:title" content="StarsofDeduce · Personal Operations Directory">
   <meta property="og:description" content="在代码、系统与界面之间，建立自己的秩序。">
-  <meta property="og:image" content="https://starsofdeduce.github.io/avatar-cutout.png?v=20261018-12">
+  <meta property="og:image" content="https://starsofdeduce.github.io/avatar-cutout.png">
   <title>StarsofDeduce · Personal Operations Directory</title>
-  <link rel="icon" type="image/x-icon" href="./favicon.ico?v=20261018-1">
+  <script src="./js/theme.js"></script>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="preload" as="image" href="./assets/visuals/hero-analyst.webp" type="image/webp" fetchpriority="high">
-  <link rel="preconnect" href="https://api.github.com">
-  <link rel="stylesheet" href="./styles/site.css?v=20261027-5">
+  <link rel="preload" href="./assets/fonts/noto-sans-sc-chinese-simplified-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles/site.css">
+  <link rel="stylesheet" href="./styles/modules.css">
 </head>
 <body>
+  <section id="boot-sequence" aria-label="档案界面装配" hidden>
+    <div class="boot-frame">
+      <div class="boot-heading">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE</span>
+        <span class="micro-label">INTERFACE ASSEMBLY &nbsp; / &nbsp; 01—04</span>
+      </div>
+      <div class="boot-plot" aria-hidden="true">
+        <i class="reticle"></i><i class="reticle"></i><i class="reticle"></i><i class="reticle"></i>
+        <svg class="boot-wire" viewBox="0 0 640 300" fill="none" stroke="currentColor" stroke-width="1.5">
+          <g data-build="1">
+            <path d="M24 20H616V280H24Z M24 59H616M24 205H616M24 260H616"/>
+            <path stroke-dasharray="4 6" d="M0 150H640M320 0V300M48 0V300M592 0V300"/>
+            <path d="M16 20H32M24 12V28M608 280H624M616 272V288M312 150H328M320 142V158"/>
+          </g>
+          <g data-build="2">
+            <path stroke-width="6" d="M49 48V34M59 46V28M69 44V32M206 40H244M260 40H298M314 40H352M368 40H406M422 40H460M536 40H590"/>
+            <path d="M48 270H110M263 270H378M548 270H592"/>
+          </g>
+          <g data-build="3">
+            <path class="wire-fill" d="M370 59H541L452 205H281Z"/>
+            <path stroke-width="16" d="M48 105H176M48 129H176"/>
+            <path d="M48 82H135M48 150H232M48 166H116V185H48ZM124 166H192V185H124Z"/>
+            <circle cx="430" cy="130" r="54"/><circle cx="430" cy="130" r="46" stroke-dasharray="2 4"/>
+            <path d="M430 67V193M365 130H495M404 111L436 95L458 123L443 161L410 153L404 111L443 161L436 95L410 153L458 123L404 111"/>
+          </g>
+          <g data-build="4">
+            <path class="wire-fill" d="M48 196H176V247H48ZM186 196H314V247H186Z"/>
+            <path d="M334 218H414V247H334ZM423 218H503V247H423ZM512 218H592V247H512ZM62 211H113M200 211H251"/>
+          </g>
+        </svg>
+        <div class="boot-scan"></div>
+      </div>
+      <ol class="boot-checklist" aria-hidden="true">
+        <li data-boot-step="1"><span>01</span> 空间坐标</li>
+        <li data-boot-step="2"><span>02</span> 信号通道</li>
+        <li data-boot-step="3"><span>03</span> 视觉焦点</li>
+        <li data-boot-step="4"><span>04</span> 档案就绪</li>
+      </ol>
+      <div class="boot-console">
+        <span id="boot-phase" class="sr-only" role="status"></span>
+        <strong id="boot-percent">000%</strong><span class="boot-track" aria-hidden="true"></span>
+        <button id="boot-skip" type="button">跳过 <kbd>ESC</kbd></button>
+      </div>
+    </div>
+  </section>
+  <script src="./js/intro.js"></script>
+
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="#overview" target="_self" aria-label="返回总览">
+      <a class="brand" href="#overview" aria-label="S/DEDUCE 返回总览">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-word">S/DEDUCE</span>
       </a>
       <nav class="primary-nav" aria-label="主要导航">
-        <button class="nav-link is-active" data-view="overview">关于本站</button>
-        <button class="nav-link" data-view="intel">文章档案</button>
-        <button class="nav-link" data-view="systems">解决方案</button>
-        <button class="nav-link" data-view="identity">个人档案</button>
+        <a class="nav-link is-active" href="#overview" data-view="overview">关于本站</a>
+        <a class="nav-link" href="#intel" data-view="intel">文章档案</a>
+        <a class="nav-link" href="#systems" data-view="systems">解决方案</a>
+        <a class="nav-link" href="#lab" data-view="lab">实验终端</a>
+        <a class="nav-link" href="#identity" data-view="identity">个人档案</a>
       </nav>
-      <div class="signal-meter" aria-label="站点状态">
-        <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
-        <span>系统索引</span>
-        <strong id="system-index">2585</strong>
+      <div class="topbar-tools">
+        <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
+          <i aria-hidden="true"></i><kbd>CTRL K</kbd>
+        </button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
+          <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
+        </button>
+        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
+          <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
+        </button>
+        <div class="signal-meter" aria-label="系统索引">
+          <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
+          <div><span>系统索引</span><strong id="system-index">2585</strong></div>
+        </div>
       </div>
     </header>
 
     <main class="stage">
       <section class="view-panel overview-panel is-active" data-panel="overview" aria-labelledby="overview-title">
         <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-slides" aria-live="polite">
+        <div class="hero-slides">
           <article class="hero-slide is-active" data-hero-slide="0" aria-hidden="false">
             <div class="hero-angle" aria-hidden="true"></div>
             <div class="hero-copy">
@@ -60,7 +120,7 @@
             <div class="hero-copy">
               <p class="micro-label">SYSTEMS ENGINEERING PROFILE / 02</p>
               <h1>系统应当<br><span>服从直觉</span></h1>
-              <p class="hero-lead">让工具贴近动作，让复杂性退到界面之后。</p>
+              <p class="hero-lead">工具应该缩短意图与结果之间的距离。</p>
               <div class="hero-actions">
                 <button class="action-button action-primary" data-jump="systems">检查解决方案</button>
                 <button class="action-button" data-jump="identity">读取个人档案</button>
@@ -74,7 +134,7 @@
             <div class="hero-copy">
               <p class="micro-label">INTERACTION ARCHITECTURE / 03</p>
               <h1>把复杂<br><span>留给底层</span></h1>
-              <p class="hero-lead">让每一次点击都有明确的目的与回应。</p>
+              <p class="hero-lead">好的界面不解释复杂，而是让复杂退场。</p>
               <div class="hero-actions">
                 <button class="action-button action-primary" data-jump="intel">浏览工作札记</button>
                 <button class="action-button" data-jump="systems">查看构建节点</button>
@@ -83,31 +143,41 @@
             <div class="hero-identity" aria-hidden="true"><span>INTERACTION ARCHITECT</span><strong>LYRA / NODE 03</strong><small>STRUCTURE / MOTION / CLARITY</small></div>
             <img class="hero-character hero-architect" src="./assets/visuals/hero-architect.webp" alt="原创交互架构师角色主视觉" loading="lazy" decoding="async">
           </article>
-        </div>
-        <div class="hero-sequence" aria-label="角色介绍，共三页">
-          <button class="is-active" type="button" data-hero-to="0" aria-label="显示第一位角色" aria-current="true"></button>
-          <button type="button" data-hero-to="1" aria-label="显示第二位角色" aria-current="false"></button>
-          <button type="button" data-hero-to="2" aria-label="显示第三位角色" aria-current="false"></button>
-          <span>SCROLL / 01—03</span>
+          <div class="hero-sequence" role="group" aria-label="角色介绍，共三页">
+            <span class="hero-counter"><b id="hero-current">01</b> / 03</span>
+            <button class="is-active" type="button" data-hero-to="0" aria-label="系统分析师" aria-current="true"></button>
+            <button type="button" data-hero-to="1" aria-label="系统工程师" aria-current="false"></button>
+            <button type="button" data-hero-to="2" aria-label="交互架构师" aria-current="false"></button>
+          </div>
         </div>
 
         <div class="dossier-band">
-          <article class="feature-card feature-blue" data-jump="systems" tabindex="0">
+          <article class="feature-card feature-blue" data-jump="systems" data-feature="tar-v" role="link" tabindex="0">
             <div><p>PRIMARY SYSTEM</p><h2>Tar V</h2><span>WINDOWS INTERACTION LAYER</span></div>
             <img src="./tar-v-logo.png" alt="Tar V 图标">
             <strong>把常用入口重新组织</strong>
           </article>
-          <article class="feature-card feature-image" data-jump="intel" tabindex="0">
+          <article class="feature-card feature-image" data-jump="intel" role="link" tabindex="0">
             <div><p>KNOWLEDGE ARCHIVE</p><h2>工作札记</h2><span>ENGINEERING / DESIGN / NOTES</span></div>
-            <img src="./avatar-cutout.png?v=20261018-12" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
+            <img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
             <strong>记录方案，而非制造噪音</strong>
           </article>
           <div class="dispatch-column">
-            <div class="band-heading"><span></span>近期传输</div>
+            <div class="band-heading"><span></span>近期传输<small>RECENT TRANSMISSIONS</small></div>
             <div class="dispatch-grid" id="home-dispatches" aria-live="polite">
-              <div class="dispatch-card skeleton"><span>正在连接档案库</span></div>
-              <div class="dispatch-card skeleton"><span>校验内容索引</span></div>
-              <div class="dispatch-card skeleton"><span>准备读取通道</span></div>
+              <span class="sr-only">正在读取近期传输……</span>
+              <div class="dispatch-card skeleton" aria-hidden="true">
+                <div class="dispatch-head"><span class="dispatch-index">01</span><span class="dispatch-tag"></span></div>
+                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
+              </div>
+              <div class="dispatch-card skeleton" aria-hidden="true">
+                <div class="dispatch-head"><span class="dispatch-index">02</span><span class="dispatch-tag"></span></div>
+                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
+              </div>
+              <div class="dispatch-card skeleton" aria-hidden="true">
+                <div class="dispatch-head"><span class="dispatch-index">03</span><span class="dispatch-tag"></span></div>
+                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -117,7 +187,7 @@
         <aside class="section-brief">
           <p class="micro-label">KNOWLEDGE ARCHIVE / 02</p>
           <h2 id="intel-title">文章档案</h2>
-          <p>这里保存关于 Windows、系统定制、交互设计与独立开发的记录。每份档案由 CMS 直接提交至 GitHub，并在发布后自动进入索引。</p>
+          <p>这里保存我对 Windows、交互系统与独立开发的长期观察。每篇文章解决一个具体问题，也保留方案演变的过程。</p>
           <div class="brief-rule"></div>
           <ul class="brief-principles">
             <li><span>01</span><div><strong>问题优先</strong><small>从真实使用场景出发</small></div></li>
@@ -131,22 +201,36 @@
             <div><p class="micro-label">INDEXED TRANSMISSIONS</p><h3>档案目录</h3></div>
             <label class="archive-search" for="archive-search">
               <span aria-hidden="true">QUERY /</span>
-              <input id="archive-search" type="search" placeholder="搜索标题、标签或技术栈" autocomplete="off" aria-controls="forum-list">
-              <kbd aria-hidden="true">CTRL K</kbd>
+              <input id="archive-search" type="search" aria-label="搜索档案" placeholder="搜索标题、标签或技术栈" autocomplete="off" aria-controls="forum-list">
             </label>
             <span id="archive-count" aria-live="polite">-- 份记录</span>
           </div>
+          <div class="archive-tools">
+            <div class="archive-tags-group">
+              <div id="archive-tags" class="filter-rail" role="group" aria-label="筛选标签">
+                <button class="filter-pill is-active" data-tag="" aria-pressed="true">全部</button>
+              </div>
+              <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false" hidden>展开全部</button>
+            </div>
+            <select id="archive-sort" aria-label="档案排序">
+              <option value="date">最新优先</option><option value="readingMinutes">阅读时长</option>
+            </select>
+            <div class="segmented" role="group" aria-label="档案布局">
+              <button class="list-icon is-active" data-layout="list" aria-label="列表" aria-pressed="true"></button>
+              <button class="grid-icon" data-layout="grid" aria-label="网格" aria-pressed="false"></button>
+            </div>
+          </div>
           <div class="forum-header" aria-hidden="true"><span>标题 / 标签</span><span>发布日期</span><span>状态</span></div>
-          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在从 GitHub 建立索引……</div></div>
+          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在读取档案……</div></div>
           <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">CONTENT SOURCE / GITHUB</span></div>
         </div>
       </section>
 
       <section class="view-panel split-panel" data-panel="systems" aria-labelledby="systems-title">
         <aside class="section-brief">
-          <p class="micro-label">DEPLOYED SYSTEMS / 04</p>
+          <p class="micro-label">DEPLOYED SYSTEMS / 03</p>
           <h2 id="systems-title">解决方案</h2>
-          <p>不是展示一排技术图标，而是记录每个项目为何存在、解决什么问题，以及它如何在真实环境中运行。</p>
+          <p>这些项目不是技术陈列，而是我对真实使用摩擦的回应：发现阻力、重组流程，再把工具交还给使用者。</p>
           <div class="brief-rule"></div>
           <ul class="brief-principles compact">
             <li><span>↗</span><div><strong>本机优先</strong><small>工具应贴近操作系统</small></div></li>
@@ -154,38 +238,189 @@
           </ul>
         </aside>
         <div class="solutions-shell">
-          <article class="solution-hero">
-            <img src="./tar-v-logo.png" alt="Tar V">
-            <div><p>PRIMARY DEPLOYMENT / WINDOWS</p><h3>Tar V 快捷启动面板</h3><strong>让入口服从工作流，而不是让人迁就菜单。</strong></div>
-            <a href="https://github.com/StarsofDeduce/Tar-V" target="_blank" rel="noopener noreferrer">打开仓库 ↗</a>
-          </article>
-          <div class="solution-list">
-            <article><span class="solution-code">SYS-01</span><div><h4>Aplomb</h4><p>按可见边框精确对齐的 Windows 窗口居中工具。</p></div><div class="solution-stack">PYSIDE6<br>WIN32</div><a href="https://github.com/StarsOfDeduce/Aplomb" target="_blank" rel="noopener noreferrer">查看系统</a></article>
-            <article><span class="solution-code">SYS-02</span><div><h4>Tar V</h4><p>Electron 与 Windows API 驱动的轻量快捷启动面板。</p></div><div class="solution-stack">ELECTRON<br>WIN32</div><a href="https://github.com/StarsofDeduce/Tar-V" target="_blank" rel="noopener noreferrer">查看系统</a></article>
-            <article><span class="solution-code">SYS-03</span><div><h4>WindHawk Modules</h4><p>用 C++ 对 Windows 交互细节进行针对性修正。</p></div><div class="solution-stack">C++<br>SYSTEM HOOK</div><a href="https://github.com/StarsofDeduce/WindHawk" target="_blank" rel="noopener noreferrer">查看系统</a></article>
-            <article><span class="solution-code">SYS-04</span><div><h4>Publishing Node</h4><p>GitHub Pages、Sveltia CMS 与 Cloudflare OAuth 的无服务器内容链路。</p></div><div class="solution-stack">STATIC<br>EDGE AUTH</div><button data-jump="intel">读取文档</button></article>
+          <section class="topology-stage" aria-labelledby="topology-title">
+            <div class="instrument-label"><h3 id="topology-title">系统拓扑</h3><span id="topology-count">06 NODES &nbsp; / &nbsp; 08 LINKS</span></div>
+            <div class="topology-map">
+              <canvas id="systems-topology" width="1280" height="320" aria-hidden="true"></canvas>
+              <svg class="topology-fallback" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M14 63L39 28L61 72"/><path d="M39 28L85 34L61 72M14 63L85 34" stroke-dasharray="4 5"/>
+              </svg>
+              <div class="topology-nodes" id="topology-nodes">
+                <button class="topology-node" data-system="windhawk" aria-label="WindHawk Modules"><span>OS KERNEL</span></button>
+                <button class="topology-node" data-system="aplomb" aria-label="Aplomb"><span>WIN32</span></button>
+                <button class="topology-node" data-system="tar-v" aria-label="Tar V"><span>DESKTOP UI</span></button>
+                <button class="topology-node" data-system="publishing-node" aria-label="Publishing Node"><span>PUBLISHING</span></button>
+              </div>
+            </div>
+          </section>
+          <div class="filter-rail" id="systems-filters" role="group" aria-label="按系统层筛选">
+            <button class="filter-pill is-active" data-layer="all" aria-pressed="true">全部</button>
+            <button class="filter-pill" data-layer="desktop" aria-pressed="false">桌面工具</button>
+            <button class="filter-pill" data-layer="interface" aria-pressed="false">交互界面</button>
+            <button class="filter-pill" data-layer="kernel" aria-pressed="false">系统交互</button>
+            <button class="filter-pill" data-layer="agent" aria-pressed="false">智能体工程</button>
+            <button class="filter-pill" data-layer="cloud" aria-pressed="false">云端发布</button>
           </div>
+          <div class="systems-grid" id="systems-grid" aria-live="polite">
+            <article class="system-card" data-system="aplomb">
+              <div class="system-meta"><span>SYS-01 / DESKTOP</span><span class="system-status">ACTIVE</span></div>
+              <h3>Aplomb</h3><p>按可见边框精确对齐的 Windows 窗口居中工具。</p>
+              <a href="https://github.com/StarsOfDeduce/Aplomb">查看仓库 ↗</a>
+            </article>
+            <article class="system-card" data-system="tar-v">
+              <div class="system-meta"><span>SYS-02 / INTERFACE</span><span class="system-status">DEPLOYED</span></div>
+              <h3><img src="./tar-v-logo.png" alt="">Tar V</h3><p>Electron 与 Windows API 驱动的轻量快捷启动面板。</p>
+              <a href="https://github.com/StarsofDeduce/Tar-V">查看仓库 ↗</a>
+            </article>
+            <article class="system-card" data-system="windhawk">
+              <div class="system-meta"><span>SYS-03 / KERNEL</span><span class="system-status">ITERATING</span></div>
+              <h3>WindHawk Modules</h3><p>用 C++ 对 Windows 交互细节进行针对性修正。</p>
+              <a href="https://github.com/StarsofDeduce/WindHawk">查看仓库 ↗</a>
+            </article>
+            <article class="system-card" data-system="publishing-node">
+              <div class="system-meta"><span>SYS-04 / CLOUD</span><span class="system-status">ONLINE</span></div>
+              <h3>Publishing Node</h3><p>从 Markdown 原稿到 GitHub Pages 的静态发布链路。</p>
+              <button data-jump="intel">读取档案 →</button>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-panel split-panel" data-panel="lab" aria-labelledby="lab-title">
+        <aside class="section-brief">
+          <p class="micro-label">INTERACTION LAB / 04</p>
+          <h2 id="lab-title">实验终端</h2>
+          <p>拖动一个窗口，改变一层玻璃的透光度，或让一组线条旋转起来。这里可以直接比较参数对界面的影响。</p>
+          <div class="brief-rule"></div>
+          <div class="lab-tabs" role="tablist" aria-label="实验项目" aria-orientation="vertical">
+            <button class="lab-tab is-active" id="tab-aplomb" role="tab" data-lab-tab="aplomb" aria-selected="true" aria-controls="lab-aplomb"><span>01 · APLOMB</span>DWM 居中模拟器</button>
+            <button class="lab-tab" id="tab-glass" role="tab" data-lab-tab="glass" aria-selected="false" aria-controls="lab-glass" tabindex="-1"><span>02 · TAR V</span>光学毛玻璃调谐台</button>
+            <button class="lab-tab" id="tab-signal" role="tab" data-lab-tab="signal" aria-selected="false" aria-controls="lab-signal" tabindex="-1"><span>03 · SIGNAL</span>3D 遥测控制台</button>
+          </div>
+        </aside>
+        <div class="lab-console">
+          <section class="lab-panel is-active" id="lab-aplomb" data-lab-panel="aplomb" role="tabpanel" aria-labelledby="tab-aplomb">
+            <div class="instrument-label"><h3>DWM 居中模拟器</h3><span>01 / WINDOW GEOMETRY</span></div>
+            <div class="lab-workspace">
+              <div class="lab-preview">
+                <div class="virtual-monitor" id="aplomb-monitor" aria-label="虚拟显示器">
+                  <div class="centerlines" aria-hidden="true"></div>
+                  <button class="mock-window is-active" data-window="0" aria-pressed="true"><span>01 / Editor</span><i></i></button>
+                  <button class="mock-window" data-window="1" aria-pressed="false"><span>02 / Files</span><i></i></button>
+                  <button class="mock-window" data-window="2" aria-pressed="false"><span>03 / Shell</span><i></i></button>
+                </div>
+                <div class="monitor-legend"><span>可见边框</span><span>窗口矩形</span><span>工作区中心</span></div>
+              </div>
+              <div class="lab-controls">
+                <h4>边界算法</h4>
+                <div class="segmented bounds-options" role="group" aria-label="边界算法">
+                  <button data-bounds="rect" aria-pressed="false">GetWindowRect</button>
+                  <button data-bounds="dwm" aria-pressed="true" class="is-active">DWMWA_EXTENDED_FRAME_BOUNDS</button>
+                </div>
+                <output class="telemetry" id="aplomb-telemetry" aria-live="polite">ΔX — px &nbsp; ΔY — px</output>
+                <div class="lab-actions">
+                  <button class="action-button action-primary" id="aplomb-center">居中当前 <kbd>Ctrl+Alt+C</kbd></button>
+                  <button class="action-button" id="aplomb-center-all">居中全部 <kbd>Ctrl+Alt+B</kbd></button>
+                  <button class="text-button" id="aplomb-reset">重置布局</button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section class="lab-panel" id="lab-glass" data-lab-panel="glass" role="tabpanel" aria-labelledby="tab-glass" hidden>
+            <div class="instrument-label"><h3>光学毛玻璃调谐台</h3><span>02 / OPTICAL LAYER</span></div>
+            <div class="lab-workspace">
+              <div class="lab-preview">
+                <div class="glass-scene" id="glass-scene" data-backdrop="aurora">
+                  <div class="glass-card" id="glass-preview">
+                    <img src="./tar-v-logo.png" alt=""><strong>Tar V</strong><small>QUICK LAUNCH</small>
+                    <div class="launcher-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  </div>
+                </div>
+                <div class="segmented" role="group" aria-label="预览背景">
+                  <button class="is-active" data-glass-bg="aurora" aria-pressed="true">极光</button>
+                  <button data-glass-bg="blueprint" aria-pressed="false">蓝图</button>
+                  <button data-glass-bg="dusk" aria-pressed="false">暮色</button>
+                </div>
+              </div>
+              <div class="lab-controls">
+                <label class="slider-row" for="glass-blur">模糊 <output for="glass-blur">20 px</output><input id="glass-blur" type="range" min="0" max="48" value="20"></label>
+                <label class="slider-row" for="glass-opacity">不透明度 <output for="glass-opacity">36%</output><input id="glass-opacity" type="range" min="0" max="100" value="36"></label>
+                <label class="slider-row" for="glass-saturation">饱和度 <output for="glass-saturation">140%</output><input id="glass-saturation" type="range" min="50" max="250" value="140"></label>
+                <label class="slider-row" for="glass-radius">圆角 <output for="glass-radius">18 px</output><input id="glass-radius" type="range" min="0" max="40" value="18"></label>
+                <pre class="telemetry"><code id="glass-css">backdrop-filter: blur(20px) saturate(140%);
+background: rgb(255 255 255 / 36%);
+border-radius: 18px;</code></pre>
+                <button class="action-button" id="glass-copy">复制 CSS</button>
+              </div>
+            </div>
+          </section>
+          <section class="lab-panel" id="lab-signal" data-lab-panel="signal" role="tabpanel" aria-labelledby="tab-signal" hidden>
+            <div class="instrument-label"><h3>3D 遥测控制台</h3><span>03 / SIGNAL GENERATOR</span></div>
+            <div class="lab-workspace">
+              <div class="lab-preview">
+                <div class="signal-stage"><canvas id="lab-signal-canvas" width="800" height="800" aria-label="可旋转的空间多面体"></canvas></div>
+                <div class="segmented" role="group" aria-label="信号预设">
+                  <button class="is-active" data-signal-preset="default" aria-pressed="true">标准</button>
+                  <button data-signal-preset="calm" aria-pressed="false">静谧</button>
+                  <button data-signal-preset="pulse" aria-pressed="false">脉冲</button>
+                </div>
+              </div>
+              <div class="lab-controls">
+                <label class="slider-row" for="signal-speed">旋转速度 <output for="signal-speed">1.00×</output><input id="signal-speed" type="range" min="0" max="3" value="1" step="0.05"></label>
+                <label class="slider-row" for="signal-stretch">拉伸幅度 <output for="signal-stretch">18%</output><input id="signal-stretch" type="range" min="0" max="60" value="18"></label>
+                <label class="slider-row" for="signal-density">连线密度 <output for="signal-density">100%</output><input id="signal-density" type="range" min="20" max="100" value="100"></label>
+                <output class="telemetry signal-telemetry" id="signal-telemetry" aria-live="polite">ROT 1.00× &nbsp; STRETCH 18% &nbsp; DENSITY 100%</output>
+                <div class="lab-actions">
+                  <button class="action-button action-primary" id="signal-sync" type="button">同步至顶部索引</button>
+                  <button class="text-button" id="signal-reset" type="button">重置参数</button>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 
       <section class="view-panel split-panel" data-panel="identity" aria-labelledby="identity-title">
         <aside class="section-brief">
-          <p class="micro-label">IDENTITY FILE / 04</p>
+          <p class="micro-label">IDENTITY FILE / 05</p>
           <h2 id="identity-title">个人档案</h2>
-          <p>独立开发者，关注 Windows 工具、系统交互与界面结构。偏爱明确的层级、克制的动效，以及真正减少操作成本的产品。</p>
+          <p>独立开发者，长期关注 Windows 工具、系统交互与界面结构。我偏爱清晰的层级、克制的反馈，以及真正减少操作成本的软件。</p>
           <div class="identity-quote">“先把问题看清楚，再决定界面应该长什么样。”</div>
         </aside>
         <div class="identity-shell">
           <article class="personnel-card primary-personnel">
             <div class="personnel-top"><span>AUTHORIZED PERSONNEL</span><span>ID / 175666831</span></div>
-            <img src="./avatar-cutout.png?v=20261018-12" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
-            <div class="personnel-copy"><p>OWNER / DEVELOPER</p><h3>StarsofDeduce</h3><strong>Windows tools · interaction systems · independent software</strong><dl><div><dt>基地</dt><dd>GitHub</dd></div><div><dt>关注</dt><dd>效率与体验</dd></div><div><dt>状态</dt><dd>持续构建</dd></div></dl></div>
+            <div class="personnel-header-row">
+              <img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
+              <div class="personnel-dossier-meta" lang="en">
+                <span>CLEARANCE / <b>L4</b></span>
+                <span>TIMEZONE / <b>UTC+8</b></span>
+                <span>STATUS / <b>ONLINE</b></span>
+              </div>
+            </div>
+            <div class="personnel-copy">
+              <p>OWNER / DEVELOPER</p><h3>StarsofDeduce</h3>
+              <strong>Windows tools · interaction systems · independent software</strong>
+              <dl>
+                <div><dt>基地</dt><dd>GitHub</dd></div>
+                <div><dt>关注</dt><dd>效率与体验</dd></div>
+                <div><dt>状态</dt><dd>持续构建</dd></div>
+              </dl>
+            </div>
             <a href="https://github.com/StarsofDeduce" target="_blank" rel="noopener noreferrer">访问公开档案 ↗</a>
           </article>
           <article class="personnel-card system-personnel">
-            <div class="personnel-top"><span>PUBLISHING CHAIN</span><span>ONLINE</span></div>
+            <div class="personnel-top"><span>PUBLISHING CHAIN</span><span class="personnel-status"><span class="status-pulse"></span>ONLINE</span></div>
             <div class="chain-diagram" aria-label="发布链路"><span>CMS</span><i></i><span>GITHUB</span><i></i><span>PAGES</span></div>
-            <div class="personnel-copy"><p>CONTENT INFRASTRUCTURE</p><h3>静态发布节点</h3><strong>无需数据库，也能通过网页后台完成写作与发布。</strong></div>
+            <div class="personnel-copy">
+              <p>CONTENT INFRASTRUCTURE</p><h3>静态发布节点</h3>
+              <strong>无需数据库，也能通过网页后台完成写作与发布。</strong>
+              <dl>
+                <div><dt>工作流</dt><dd>Sveltia CMS</dd></div>
+                <div><dt>托管</dt><dd>GitHub Pages</dd></div>
+                <div><dt>架构</dt><dd>零构建静态</dd></div>
+              </dl>
+            </div>
             <button data-jump="intel">检查内容档案</button>
           </article>
         </div>
@@ -193,15 +428,68 @@
     </main>
 
     <footer class="command-bar">
-      <div class="command-left"><span class="status-pulse"></span> ARCHIVE ONLINE</div>
-      <div class="command-center"><span id="clock">--:--:--</span><div class="audio-module"><button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button><input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量"><output id="audio-level">24</output></div></div>
-      <div class="command-actions"><a href="./admin/" target="_self" aria-label="内容管理">CMS CONSOLE</a><a href="https://github.com/StarsofDeduce" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GITHUB</a><button id="next-panel" aria-label="切换到下一页">NEXT →</button></div>
+      <div class="command-left"><span class="status-pulse"></span><span id="channel-status">ARCHIVE ONLINE</span></div>
+      <div class="command-center">
+        <span id="clock">--:--:--</span>
+        <div class="audio-module">
+          <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
+          <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
+            <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
+          </button>
+          <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
+          <output id="audio-level" for="audio-volume">24</output>
+          <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
+            <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
+            <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
+            <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
+            <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
+            <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
+          </section>
+        </div>
+      </div>
+      <div class="command-actions">
+        <button id="replay-intro" aria-label="重播开场动画" title="重播开场动画"><i aria-hidden="true"></i></button>
+        <a href="./admin/" aria-label="内容管理">CMS</a>
+        <a href="https://github.com/StarsofDeduce" aria-label="GitHub">GITHUB</a>
+        <button id="next-panel" aria-label="切换到下一页">NEXT →</button>
+      </div>
     </footer>
   </div>
   <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="metadata" loop></audio>
-  <script src="./js/link-policy.js?v=20261019-1"></script>
-  <script src="./js/signal.js?v=20261018-3"></script>
-  <script src="./js/audio.js?v=20261027-1"></script>
-  <script src="./js/site.js?v=20261027-2"></script>
+
+  <dialog id="cmd-palette" aria-label="命令面板">
+    <div class="cmd-prompt">
+      <span aria-hidden="true">&gt;_</span>
+      <input id="cmd-input" type="text" role="combobox" aria-controls="cmd-results" aria-expanded="true" aria-autocomplete="list" aria-label="搜索命令、文章和系统" placeholder="搜索命令、文章和系统…" autocomplete="off" spellcheck="false" autofocus>
+      <button id="cmd-close" aria-label="关闭命令面板"><kbd>ESC</kbd></button>
+    </div>
+    <div id="cmd-results" role="listbox" aria-label="可用命令"></div>
+    <footer class="cmd-hints"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 执行</span><span><kbd>ESC</kbd> 关闭</span></footer>
+  </dialog>
+
+  <dialog id="system-drawer" aria-labelledby="drawer-title">
+    <header class="drawer-header">
+      <span class="micro-label">SYSTEM INSPECTOR</span>
+      <button id="drawer-close" aria-label="关闭系统详情">关闭 <kbd>ESC</kbd></button>
+    </header>
+    <div class="drawer-content" id="drawer-content">
+      <div class="system-meta" id="drawer-meta"></div>
+      <h2 id="drawer-title">系统详情</h2>
+      <p id="drawer-summary"></p>
+      <div id="drawer-stack" class="system-stack"></div>
+      <dl id="drawer-metrics" class="metric-grid"></dl>
+      <h3>使用场景</h3><p id="drawer-problem"></p>
+      <h3>架构拆解</h3><ol id="drawer-architecture" class="architecture-list"></ol>
+      <table class="hotkey-table" id="drawer-hotkeys"><caption>快捷操作</caption><tbody></tbody></table>
+      <div class="drawer-actions" id="drawer-actions"></div>
+    </div>
+  </dialog>
+  <script src="./js/link-policy.js"></script>
+  <script src="./js/signal.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/palette.js"></script>
+  <script src="./js/systems.js"></script>
+  <script src="./js/lab.js"></script>
+  <script src="./js/site.js"></script>
 </body>
 </html>

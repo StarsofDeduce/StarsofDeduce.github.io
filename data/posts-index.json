@@ -1,0 +1,98 @@
+[
+  {
+    "id": "ai-agent-skills-library",
+    "title": "SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀",
+    "description": "如何把日常高频使用的 25 个 AI Agent Skill 按 7 大功能域梳理成跨 Antigravity、Claude Code 与 Codex 的可复用工程资产。",
+    "date": "2026-12-15",
+    "tags": [
+      "Python",
+      "AI Agent",
+      "Skills",
+      "工作流"
+    ],
+    "chars": 981,
+    "readingMinutes": 4,
+    "featured": true,
+    "excerpt": "把一个 Skill 搬到另一台电脑，说明还在，配色检索却用不了。整理技能库时，按什么找和按什么搬，是两个不同的问题。"
+  },
+  {
+    "id": "project-criterion-engine",
+    "title": "Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发",
+    "description": "从个人自律到团队 Git 原生治理，解析如何用本地 <50ms 快路径、Hooks、Micro-Skills 与策略下限锁构建不烧 Token 的工程规范引擎。",
+    "date": "2026-12-08",
+    "tags": [
+      "TypeScript",
+      "AI Agent",
+      "工程规范",
+      "MCP"
+    ],
+    "chars": 1268,
+    "readingMinutes": 5,
+    "featured": true,
+    "excerpt": "打开项目时发现分支落后，提醒一句就够了。准备推送时分支仍然落后，同一条规则就该拦下这次操作。"
+  },
+  {
+    "id": "aplomb-window-centering",
+    "title": "Aplomb：把 Windows 窗口真正摆到正中",
+    "description": "从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具如何把小问题做扎实。",
+    "date": "2026-10-20",
+    "tags": [
+      "Python",
+      "PySide6",
+      "Windows",
+      "Win32"
+    ],
+    "chars": 1396,
+    "readingMinutes": 5,
+    "featured": true,
+    "excerpt": "把窗口移到屏幕中央，听起来只需要几行坐标计算。但 Windows 的窗口矩形并不总等于人眼看到的边界。"
+  },
+  {
+    "id": "tar-v-design",
+    "title": "Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板",
+    "description": "探索如何利用 Electron 进程分离架构，结合原生 Win32 图标并发提取与深度调教的毛玻璃拟物美学。",
+    "date": "2026-10-10",
+    "tags": [
+      "Electron",
+      "Windows",
+      "毛玻璃拟物",
+      "交互设计"
+    ],
+    "chars": 517,
+    "readingMinutes": 2,
+    "featured": true,
+    "excerpt": "在日常使用 Windows 时，杂乱的桌面图标和庞杂的“开始菜单”常常打断沉浸式的工作流。"
+  },
+  {
+    "id": "windhawk-mods",
+    "title": "深入 WindHawk：用 C++ 重塑 Windows 11 交互体验",
+    "description": "解析 Windows 运行时动态注入与窗口消息循环拦截机制，用代码解决系统原生交互痛点。",
+    "date": "2026-10-05",
+    "tags": [
+      "C++",
+      "WindHawk",
+      "Windows 11",
+      "系统底层"
+    ],
+    "chars": 367,
+    "readingMinutes": 2,
+    "featured": false,
+    "excerpt": "在我的开源仓库中，我主要针对以下痛点进行了定制探索：任务栏右键与快捷呼出优化、资源管理器标签页微调、多显示器交互增强。"
+  },
+  {
+    "id": "glassmorphism-web",
+    "title": "探索极客美学：从毛玻璃拟物到 Bento Grid 现代化主页",
+    "description": "告别千篇一律的模板化博客，如何用纯原生 CSS 与现代设计系统打造令人眼前一亮的独立门户。",
+    "date": "2026-10-01",
+    "tags": [
+      "Web 前端",
+      "设计系统",
+      "Bento Grid",
+      "极客文化"
+    ],
+    "chars": 300,
+    "readingMinutes": 1,
+    "featured": false,
+    "excerpt": "在打造属于自己的个人主页时，纯粹的扁平化早已让人审美疲劳。通过适度引入毛玻璃与高光，可以让卡片呈现出类似悬浮玻璃板的高级质感。"
+  }
+]

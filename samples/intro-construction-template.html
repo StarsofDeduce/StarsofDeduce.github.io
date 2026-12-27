@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+  <meta name="robots" content="noindex">
+  <title>界面建设序列 · 本地开场动画模板</title>
+  <link rel="stylesheet" href="./intro-construction-template.css?v=20261107-1">
+</head>
+<body class="intro-page">
+  <div class="blueprint-grid" aria-hidden="true"></div>
+  <div class="scan-noise" aria-hidden="true"></div>
+
+  <header class="intro-header">
+    <a class="intro-brand" href="../index.html#overview" aria-label="返回网站主页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>S/DEDUCE</span>
+    </a>
+    <div class="header-channel">
+      <span>LOCAL TEMPLATE / INTRO 01</span>
+      <strong>INTERFACE CONSTRUCTION</strong>
+    </div>
+    <button class="skip-button" id="skip-intro" type="button">跳过建设动画</button>
+  </header>
+
+  <main class="construction-layout">
+    <aside class="build-index" aria-label="建设阶段">
+      <p class="micro-label">BUILD SEQUENCE / 05</p>
+      <h1>界面正在<br><span>被建立</span></h1>
+      <p class="build-lead">从结构、层级到视觉反馈，将页面逐层装配成可用界面。</p>
+
+      <ol class="stage-list" id="stage-list">
+        <li data-stage="1"><span>01</span><div><strong>建立空间坐标</strong><small>GRID / FRAME / SAFE AREA</small></div><i></i></li>
+        <li data-stage="2"><span>02</span><div><strong>装配导航结构</strong><small>BRAND / ROUTES / STATUS</small></div><i></i></li>
+        <li data-stage="3"><span>03</span><div><strong>写入信息层级</strong><small>TYPE / LABEL / ACTION</small></div><i></i></li>
+        <li data-stage="4"><span>04</span><div><strong>构建视觉焦点</strong><small>HERO / MASK / DEPTH</small></div><i></i></li>
+        <li data-stage="5"><span>05</span><div><strong>激活交互模块</strong><small>CARD / MOTION / INPUT</small></div><i></i></li>
+      </ol>
+    </aside>
+
+    <section class="build-workspace" aria-label="网页建设可视化">
+      <div class="workspace-meta" aria-hidden="true">
+        <span>X 0175.66</span><span>Y 6831.00</span><span>VIEWPORT / 16:9</span>
+      </div>
+
+      <div class="browser-frame" aria-hidden="true">
+        <div class="frame-corner corner-a"></div>
+        <div class="frame-corner corner-b"></div>
+        <div class="frame-corner corner-c"></div>
+        <div class="frame-corner corner-d"></div>
+        <div class="measure measure-x"><span>1440 PX</span></div>
+        <div class="measure measure-y"><span>VIEW 01</span></div>
+        <div class="build-scanner"></div>
+
+        <div class="site-wireframe">
+          <div class="wire-header build-piece piece-header">
+            <div class="wire-logo"><i></i><i></i><i></i><span>S/DEDUCE</span></div>
+            <div class="wire-nav"><b></b><b></b><b></b><b></b></div>
+            <div class="wire-signal"><span></span><i></i></div>
+          </div>
+
+          <div class="wire-hero">
+            <div class="wire-copy">
+              <span class="copy-kicker build-piece piece-kicker"></span>
+              <div class="copy-title build-piece piece-title"><i></i><i></i></div>
+              <span class="copy-lead build-piece piece-lead"></span>
+              <div class="copy-actions build-piece piece-actions"><i></i><i></i></div>
+            </div>
+            <div class="wire-visual build-piece piece-visual">
+              <div class="visual-plane"></div>
+              <div class="visual-person"><i></i><i></i></div>
+            </div>
+          </div>
+
+          <div class="wire-band">
+            <div class="wire-card build-piece piece-card-one"><span></span><i></i><b></b></div>
+            <div class="wire-card build-piece piece-card-two"><span></span><i></i><b></b></div>
+            <div class="wire-dispatch build-piece piece-dispatch"><span></span><div><i></i><i></i><i></i></div></div>
+          </div>
+
+          <div class="wire-footer build-piece piece-footer"><i></i><span></span><b></b></div>
+        </div>
+      </div>
+
+      <div class="assembly-nodes" aria-hidden="true">
+        <span class="node node-a">NAV.HEADER</span>
+        <span class="node node-b">HERO.COPY</span>
+        <span class="node node-c">VISUAL.MASK</span>
+        <span class="node node-d">MODULE.GRID</span>
+      </div>
+
+      <div class="completion-card" id="completion-card">
+        <p>ASSEMBLY COMPLETE / 100%</p>
+        <h2>界面结构已就绪</h2>
+        <span>这是独立演示模板，确认方向后再接入网站入口。</span>
+        <div class="completion-actions">
+          <button id="replay-intro" type="button">重新建设</button>
+          <a href="../index.html#overview">进入当前主页 →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="build-console">
+    <div class="console-state"><i></i><span id="console-message" role="status" aria-live="polite">正在初始化建设环境</span></div>
+    <div class="progress-track" aria-label="建设进度"><i id="progress-fill"></i></div>
+    <output id="progress-output">000%</output>
+    <span class="console-clock" id="console-clock">00:00:00</span>
+  </footer>
+
+  <script src="./intro-construction-template.js?v=20261107-1"></script>
+</body>
+</html>

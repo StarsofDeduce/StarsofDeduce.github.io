@@ -1,36 +1,127 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="author" content="StarsofDeduce"><meta name="description" content="StarsofDeduce 的文章档案"><meta name="theme-color" content="#e9f1f8">
-  <title>读取档案 · StarsofDeduce</title><link rel="icon" type="image/x-icon" href="./favicon.ico?v=20261018-1"><link rel="stylesheet" href="./styles/site.css?v=20261018-10"><script src="./js/vendor/purify-3.4.17.min.js"></script><script src="./js/marked.min.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="StarsofDeduce 的文章档案">
+  <meta name="author" content="StarsofDeduce">
+  <meta name="theme-color" content="#e9f1f8">
+  <title>读取档案 · StarsofDeduce</title>
+  <script src="./js/theme.js"></script>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="preload" href="./assets/fonts/noto-sans-sc-chinese-simplified-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles/site.css">
+  <link rel="stylesheet" href="./styles/modules.css">
 </head>
-<body class="article-page">
-  <div class="reading-progress" id="reading-progress"></div>
+<body class="article-page is-font-md">
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <div class="page-shell article-shell">
     <header class="topbar">
-      <a class="brand" href="./#overview" target="_self" aria-label="返回总览"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-word">S/DEDUCE</span></a>
-      <nav class="primary-nav" aria-label="主要导航"><a class="nav-link" href="./#overview" target="_self">关于本站</a><a class="nav-link is-active" href="./#intel" target="_self">文章档案</a><a class="nav-link" href="./#systems" target="_self">解决方案</a><a class="nav-link" href="./#identity" target="_self">个人档案</a></nav>
-      <div class="signal-meter"><canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas><span>读取权限</span><strong>OPEN</strong></div>
+      <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-word">S/DEDUCE</span>
+      </a>
+      <nav class="primary-nav" aria-label="主要导航">
+        <a class="nav-link" href="./#overview">关于本站</a>
+        <a class="nav-link is-active" href="./#intel" aria-current="page">文章档案</a>
+        <a class="nav-link" href="./#systems">解决方案</a>
+        <a class="nav-link" href="./#lab">实验终端</a>
+        <a class="nav-link" href="./#identity">个人档案</a>
+      </nav>
+      <div class="topbar-tools">
+        <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
+          <i aria-hidden="true"></i><kbd>CTRL K</kbd>
+        </button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
+          <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
+        </button>
+        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
+          <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
+        </button>
+        <div class="signal-meter" aria-label="读取权限">
+          <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
+          <div><span>读取权限</span><strong class="access-state">OPEN</strong></div>
+        </div>
+      </div>
     </header>
+
     <main class="article-stage">
       <aside class="article-rail">
-        <a class="back-link" href="./#intel" target="_self">← 返回档案目录</a><p class="micro-label">TRANSMISSION RECORD</p><h2>阅读协议</h2><p>正文由 Markdown 原始档案即时渲染。标题与目录会根据内容自动生成。</p>
+        <a class="back-link" href="./#intel">← 返回档案目录</a>
+        <p class="micro-label">TRANSMISSION RECORD</p>
+        <h2>文章档案</h2>
         <div class="article-meta-box" id="article-meta-box"><span>正在读取元数据</span></div>
         <nav class="toc-box" aria-label="文章目录"><strong>SECTION INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
       </aside>
       <article class="article-document">
-        <header class="article-header"><div class="document-author"><img src="./avatar-cutout.png?v=20261018-12" alt="StarsofDeduce" decoding="async"><div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div></div><span class="document-permit">PUBLIC ACCESS / ARCHIVE NODE</span></header>
-        <div class="markdown-body" id="article-content"><p class="article-loading">正在解密档案内容……</p></div>
-        <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel" target="_self">读取下一份档案 →</a></footer>
+        <header class="article-header">
+          <div class="document-author">
+            <img src="./avatar-cutout.png" alt="" decoding="async">
+            <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
+          </div>
+          <div class="reading-controls" role="group" aria-label="阅读设置">
+            <span id="reading-time" class="reading-time">约 — 分钟</span>
+            <div class="reading-options">
+              <div class="segmented" role="group" aria-label="正文字号">
+                <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
+                <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
+                <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
+              </div>
+              <button type="button" id="focus-toggle" aria-pressed="false">专注阅读</button>
+            </div>
+          </div>
+        </header>
+        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
+        <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
       </article>
-      <aside class="related-panel"><div class="section-heading-row"><div><p class="micro-label">RELATED RECORDS</p><h3>相关档案</h3></div></div><div id="related-posts" class="related-list"><p>正在同步索引……</p></div></aside>
+      <aside class="related-panel">
+        <div class="section-heading-row"><div><p class="micro-label">RELATED RECORDS</p><h3>相关档案</h3></div></div>
+        <div id="related-posts" class="related-list"><p>正在同步索引……</p></div>
+      </aside>
     </main>
-    <footer class="command-bar"><div class="command-left"><span class="status-pulse"></span> DOCUMENT CHANNEL</div><div class="command-center"><span id="reading-state">SCROLL / 000%</span><div class="audio-module"><button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button><input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量"><output id="audio-level">24</output></div></div><div class="command-actions"><button id="back-top">RETURN TO TOP ↑</button></div></footer>
+    <footer class="command-bar">
+      <div class="command-left"><span class="status-pulse"></span><span id="channel-status">DOCUMENT CHANNEL</span></div>
+      <div class="command-center">
+        <span id="reading-state">SCROLL / 000%</span>
+        <div class="audio-module">
+          <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
+          <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
+            <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
+          </button>
+          <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
+          <output id="audio-level" for="audio-volume">24</output>
+          <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
+            <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
+            <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
+            <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
+            <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
+            <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
+          </section>
+        </div>
+      </div>
+      <div class="command-actions"><button id="back-top" aria-label="回到顶部">TOP ↑</button></div>
+    </footer>
   </div>
   <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="metadata" loop></audio>
-  <script src="./js/link-policy.js?v=20261019-1"></script>
-  <script src="./js/signal.js?v=20261018-3"></script>
-  <script src="./js/audio.js?v=20261027-1"></script>
-  <script src="./js/post.js?v=20261020-1"></script>
+
+  <dialog id="cmd-palette" aria-label="命令面板">
+    <div class="cmd-prompt">
+      <span aria-hidden="true">&gt;_</span>
+      <input id="cmd-input" type="text" role="combobox" aria-controls="cmd-results" aria-expanded="true" aria-autocomplete="list" aria-label="搜索命令、文章和系统" placeholder="搜索命令、文章和系统…" autocomplete="off" spellcheck="false" autofocus>
+      <button id="cmd-close" aria-label="关闭命令面板"><kbd>ESC</kbd></button>
+    </div>
+    <div id="cmd-results" role="listbox" aria-label="可用命令"></div>
+    <footer class="cmd-hints"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>ENTER</kbd> 执行</span><span><kbd>ESC</kbd> 关闭</span></footer>
+  </dialog>
+  <script src="./js/vendor/purify-3.4.17.min.js"></script>
+  <script src="./js/marked.min.js"></script>
+  <script src="./js/link-policy.js"></script>
+  <script src="./js/signal.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/palette.js"></script>
+  <script src="./js/post.js"></script>
 </body>
 </html>

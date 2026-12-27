@@ -1,0 +1,214 @@
+{
+  "meta": { "version": "2.0", "updated": "2026-12-27", "nodeCount": 6 },
+  "projects": [
+    {
+      "id": "aplomb",
+      "code": "SYS-01",
+      "name": "Aplomb",
+      "subtitle": "从容 · Windows 窗口居中工具",
+      "layer": "desktop",
+      "layerLabel": "桌面工具",
+      "status": "ACTIVE",
+      "version": "v1.0.1",
+      "featured": true,
+      "summary": "以窗口所在屏幕的工作区为基准，按可见边框居中当前、指定或全部窗口。",
+      "problem": "Windows 报告的窗口矩形会包含人眼看不到的阴影。直接平分剩余空间，窗口依然可能偏离视觉中心。",
+      "architecture": [
+        "每次操作重新读取 DWMWA_EXTENDED_FRAME_BOUNDS，补偿阴影偏移。",
+        "用 MonitorFromWindow 定位显示器，按当前工作区计算目标坐标。",
+        "通过 RegisterHotKey 响应快捷键，只在触发时枚举窗口。",
+        "跳过无响应窗口；选择器先显示图标，再加载缩略图。"
+      ],
+      "metrics": [
+        { "label": "可见边框误差（实测）", "value": "0 px" },
+        { "label": "托盘待机（1080p，7 窗口）", "value": "50.9 MB" },
+        { "label": "无响应超时", "value": "50 ms" }
+      ],
+      "hotkeys": [
+        { "keys": "Ctrl + Alt + C", "action": "居中当前窗口" },
+        { "keys": "Ctrl + Alt + X", "action": "打开选择器，居中一个或多个窗口" },
+        { "keys": "Ctrl + Alt + B", "action": "居中全部符合条件的窗口" }
+      ],
+      "stack": ["Python", "PySide6", "Win32", "DWM"],
+      "repository": "https://github.com/StarsOfDeduce/Aplomb",
+      "postId": "aplomb-window-centering",
+      "accent": "#2782d5",
+      "icon": null,
+      "nodePosition": { "x": 11, "y": 78 }
+    },
+    {
+      "id": "tar-v",
+      "code": "SYS-02",
+      "name": "Tar V",
+      "subtitle": "Windows 毛玻璃快捷启动面板",
+      "layer": "interface",
+      "layerLabel": "交互界面",
+      "status": "DEPLOYED",
+      "version": "—",
+      "featured": true,
+      "summary": "用全局热键唤出常用入口，拖动卡片编排快捷方式，失焦后面板自动收起。",
+      "problem": "在桌面图标与多层菜单之间寻找应用，会打断手头的工作。启动面板需要快速出现，也要及时让出屏幕。",
+      "architecture": [
+        "Electron 主进程处理全局热键、文件解析与托盘常驻。",
+        "并发提取并缓存 Win32 图标，支持 .lnk、.url 与本地文件。",
+        "渲染进程负责双主题毛玻璃、卡片编排与失焦收起。",
+        "将 8 个设置分区移出主面板，按需打开独立设置中心。"
+      ],
+      "metrics": [
+        { "label": "背景不透明度", "value": "30–100%" },
+        { "label": "边缘高光", "value": "1 px" },
+        { "label": "设置分区", "value": "8" }
+      ],
+      "hotkeys": [{ "keys": "自定义组合键", "action": "唤出启动面板（支持 Alt、Ctrl、Shift 组合）" }],
+      "stack": ["Electron", "Win32", "CSS", "Glassmorphism"],
+      "repository": "https://github.com/StarsofDeduce/Tar-V",
+      "postId": "tar-v-design",
+      "accent": "#827dde",
+      "icon": "./tar-v-logo.png",
+      "nodePosition": { "x": 50, "y": 78 }
+    },
+    {
+      "id": "windhawk",
+      "code": "SYS-03",
+      "name": "WindHawk Modules",
+      "subtitle": "Windows 11 交互定制模块",
+      "layer": "kernel",
+      "layerLabel": "系统交互",
+      "status": "ITERATING",
+      "version": "—",
+      "featured": false,
+      "summary": "用独立的 C++ 模块微调任务栏菜单、资源管理器标签页和多屏窗口吸附。",
+      "problem": "右键菜单层级过深、标签页主题切换突兀，拖动窗口经过副屏边缘又容易误触吸附。",
+      "architecture": [
+        "把每项交互修正拆成独立模块，保留系统文件原样。",
+        "借助 WindHawk 的符号匹配适配不同系统版本。",
+        "在窗口消息循环中处理位置变化，区分跨屏移动与边缘吸附。"
+      ],
+      "metrics": [
+        { "label": "目标平台", "value": "Windows 11" },
+        { "label": "定制方向", "value": "3" },
+        { "label": "改写系统文件", "value": "0" }
+      ],
+      "hotkeys": [],
+      "stack": ["C++", "WindHawk", "Win32", "Windows 11"],
+      "repository": "https://github.com/StarsofDeduce/WindHawk",
+      "postId": "windhawk-mods",
+      "accent": "#36ad9a",
+      "icon": null,
+      "nodePosition": { "x": 11, "y": 22 }
+    },
+    {
+      "id": "publishing-node",
+      "code": "SYS-04",
+      "name": "Publishing Node",
+      "subtitle": "个人档案静态发布链路",
+      "layer": "cloud",
+      "layerLabel": "云端发布",
+      "status": "ONLINE",
+      "version": "—",
+      "featured": false,
+      "summary": "把工程笔记保存为 Markdown 文件，通过 GitHub Pages 发布到这座档案库。",
+      "problem": "写作需要方便的网页入口，读者却不必为此依赖一套常驻的应用服务器和数据库。",
+      "architecture": [
+        "在 Sveltia CMS 中编辑文稿，通过 Cloudflare Worker 完成 OAuth 授权。",
+        "将 Markdown 与元数据一起保存在 GitHub 仓库，保留每次修订。",
+        "GitHub Pages 托管静态页面与索引，浏览器读取原文并渲染。",
+        "使用 DOMPurify 清理文章 HTML，再生成目录与相关档案。"
+      ],
+      "metrics": [
+        { "label": "已收录档案", "value": "6" },
+        { "label": "原稿格式", "value": "Markdown" },
+        { "label": "数据库依赖", "value": "0" }
+      ],
+      "hotkeys": [],
+      "stack": ["GitHub Pages", "Sveltia CMS", "Cloudflare Workers", "Markdown"],
+      "repository": "https://github.com/StarsofDeduce/StarsofDeduce.github.io",
+      "postId": null,
+      "accent": "#4fb9ee",
+      "icon": null,
+      "nodePosition": { "x": 50, "y": 22 }
+    },
+    {
+      "id": "project-criterion",
+      "code": "SYS-05",
+      "name": "Project Criterion",
+      "subtitle": "AI Agent 工程规范与团队治理引擎",
+      "layer": "agent",
+      "layerLabel": "智能体工程",
+      "status": "ACTIVE",
+      "version": "Personal + Team",
+      "featured": true,
+      "summary": "在提交、推送和交付前执行本地检查，只有需要进一步判断的改动才唤醒专项审查。",
+      "problem": "工程约定写进提示词会持续占用上下文，放进独立工具又容易漏调。团队还需要保证每次提交遵守同一套底线。",
+      "architecture": [
+        "本地 CLI 识别技术栈和分支状态，按变更范围与风险选择 L0 至 L4 的处理方式。",
+        "宿主与 Git Hooks 负责触发检查；达到阈值时，只向单个 Micro-Skill 传递相关文件清单。",
+        "通过 3 个 MCP 工具查询状态、评估变更、调整档位与管理临时豁免。",
+        "团队版通过 Git 共享规则包，锁定策略下限，再由 GitHub Actions 在 PR 中复核。"
+      ],
+      "metrics": [
+        { "label": "本地快路径", "value": "<50 ms" },
+        { "label": "快路径消耗", "value": "0 Token" },
+        { "label": "团队版内置规则", "value": "19 条" }
+      ],
+      "hotkeys": [],
+      "stack": ["TypeScript", "Node.js", "Hooks", "MCP", "GitHub Actions"],
+      "repository": "https://github.com/StarsofDeduce/Project_Criterion",
+      "postId": "project-criterion-engine",
+      "accent": "#0ea5e9",
+      "icon": null,
+      "nodePosition": { "x": 89, "y": 22 }
+    },
+    {
+      "id": "skill-library",
+      "code": "SYS-06",
+      "name": "SKILL",
+      "subtitle": "跨端 AI Agent 技能精选库",
+      "layer": "agent",
+      "layerLabel": "智能体工程",
+      "status": "ACTIVE",
+      "version": "25 Skills",
+      "featured": true,
+      "summary": "把日常使用的技能按任务分类，连同说明、脚本和数据一起分发到不同的 AI 客户端。",
+      "problem": "同一套工作流分散在多个客户端，换台机器只复制说明文件，依赖的脚本和本地数据就容易遗漏。",
+      "architecture": [
+        "按任务而非客户端组织 7 个功能域，用中英文索引标明用途与入口。",
+        "以 SKILL.md 识别技能目录，保留 Python 检索脚本与数据文件之间的相对路径。",
+        "安装时去掉分类层，按需分发到 Antigravity / T3 Code、AGY CLI、Claude Code、Codex CLI 或 .agents。",
+        "将项目记忆与会话交接分开，避免把一次性的待办长期带入后续任务。"
+      ],
+      "metrics": [
+        { "label": "收录技能", "value": "25 个" },
+        { "label": "功能分类", "value": "7 大域" },
+        { "label": "跨端支持", "value": "4+ 宿主" }
+      ],
+      "hotkeys": [],
+      "stack": ["Python", "Markdown", "Antigravity", "Claude Code", "Codex"],
+      "repository": "https://github.com/StarsofDeduce/SKILL",
+      "postId": "ai-agent-skills-library",
+      "accent": "#6366f1",
+      "icon": null,
+      "nodePosition": { "x": 89, "y": 78 }
+    }
+  ],
+  "topology": {
+    "nodes": [
+      { "id": "windhawk", "label": "OS Kernel", "shortName": "WindHawk", "layer": "kernel", "x": 11, "y": 22 },
+      { "id": "publishing-node", "label": "Publishing Pipeline", "shortName": "Publishing", "layer": "cloud", "x": 50, "y": 22 },
+      { "id": "project-criterion", "label": "Policy Engine", "shortName": "Criterion", "layer": "agent", "x": 89, "y": 22 },
+      { "id": "aplomb", "label": "Win32", "layer": "desktop", "x": 11, "y": 78 },
+      { "id": "tar-v", "label": "Desktop UI", "layer": "interface", "x": 50, "y": 78 },
+      { "id": "skill-library", "label": "Agent Skills", "layer": "agent", "x": 89, "y": 78 }
+    ],
+    "edges": [
+      { "from": "windhawk", "to": "aplomb", "label": "窗口消息", "kind": "shared" },
+      { "from": "aplomb", "to": "tar-v", "label": "全局热键", "kind": "shared" },
+      { "from": "tar-v", "to": "publishing-node", "label": "界面设计", "kind": "archive" },
+      { "from": "aplomb", "to": "publishing-node", "label": "工程记录", "kind": "archive" },
+      { "from": "windhawk", "to": "publishing-node", "label": "模块笔记", "kind": "archive" },
+      { "from": "project-criterion", "to": "skill-library", "label": "协同规范", "kind": "shared", "bidirectional": true },
+      { "from": "project-criterion", "to": "publishing-node", "label": "架构纪要", "kind": "archive" },
+      { "from": "skill-library", "to": "publishing-node", "label": "技能归档", "kind": "archive" }
+    ]
+  }
+}
