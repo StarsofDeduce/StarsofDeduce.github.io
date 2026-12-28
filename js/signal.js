@@ -2,10 +2,13 @@
   'use strict';
 
   const lab = document.getElementById('lab-signal-canvas');
+  const rotor = lab || document.getElementById('desk-polyhedron');
   const canvases = [...document.querySelectorAll('.signal-polyhedron')];
   if (lab) canvases.push(lab);
-  const views = canvases.map(canvas => ({ canvas, ctx: canvas.getContext('2d'), visible: true }))
-    .filter(view => view.ctx);
+  const views = canvases.map(canvas => ({
+    canvas, ctx: canvas.getContext('2d'), size: canvas.clientWidth || canvas.width,
+    visible: !('IntersectionObserver' in window)
+  })).filter(view => view.ctx);
   if (!views.length) return;
 
   const vertices = [
@@ -17,8 +20,13 @@
   // perimeter and triangulation. Depth sorting must not swap edges in and out.
   const edges = [
     [0,1],[2,7],[3,4],[5,6],[1,2],[4,5],[6,7],
-    [2,3],[5,0],[0,6],[1,6],[3,7],[4,6],[4,7],[5,7],
-    [0,4],[1,7],[2,5],[3,6]
+    [2,3],[5,0],[0,6],[1,6],[3,7],[4,6],[4,7],
+    [0,4],[1,7],[0,3],[1,3]
+  ];
+  // Outward winding of the convex hull. All 18 edges touch two triangles.
+  const facets = [
+    [0,3,1],[0,1,6],[0,4,3],[0,5,4],[0,6,5],[1,3,2],
+    [1,2,7],[1,7,6],[2,3,7],[3,4,7],[4,5,6],[4,6,7]
   ];
   const presets = {
     default: { speed: 1, stretch: .18, density: 1 },
@@ -31,18 +39,40 @@
   const labConfig = { ...headerConfig };
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
-  const orbit = { x: 0, y: 0 };
+  const orbit = { x: 0, y: 0, vx: 0, vy: 0 };
   let drag = null;
   let headerTime = .8;
   let labTime = .8;
   let previous = 0;
   let frameId = 0;
+  let suspended = false;
+  let colors;
+
+  function cacheColors() {
+    const style = getComputedStyle(document.documentElement);
+    colors = {
+      pin: style.getPropertyValue('--sd-pin').trim() || '#185c9f',
+      surface: style.getPropertyValue('--sd-surface').trim() || '#f7fbff',
+      ink: style.getPropertyValue('--sd-action').trim() || '#1267b5',
+      accent: style.getPropertyValue('--sd-edge').trim() || '#2782d5'
+    };
+  }
+  cacheColors();
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-  function setLabConfig(partial) {
+  // Desk routes pointer deltas through this bridge, including during reduced motion.
+  function setParams(partial) {
+    if (motion.matches || suspended || document.hidden) return;
+    updateConfig(headerConfig, partial);
+    scheduleFrame();
+  }
+  function updateConfig(config, partial) {
     for (const [key, range] of Object.entries(limits)) {
-      if (Number.isFinite(partial?.[key])) labConfig[key] = clamp(partial[key], ...range);
+      if (Number.isFinite(partial?.[key])) config[key] = clamp(partial[key], ...range);
     }
+  }
+  function setLabConfig(partial) {
+    updateConfig(labConfig, partial);
     scheduleFrame();
     return { ...labConfig };
   }
@@ -56,6 +86,7 @@
     return { ...headerConfig };
   }
   function reset() {
+    stopOrbit();
     orbit.x = orbit.y = 0;
     headerTime = labTime = .8;
     Object.assign(headerConfig, defaults);
@@ -63,7 +94,7 @@
   }
   window.SodSignal = {
     getHeaderConfig: () => ({ ...headerConfig }), getLabConfig: () => ({ ...labConfig }),
-    setLabConfig, applyLabPreset, syncLabToHeader, reset
+    setParams, setLabConfig, applyLabPreset, syncLabToHeader, reset
   };
 
   function rotate([x, y, z], ax, ay, az) {
@@ -75,7 +106,7 @@
     return [x * cos - y * sin, x * sin + y * cos, z];
   }
 
-  function project(config, t, bass, isLab) {
+  function project(config, t, bass, interactive) {
     const pulse = bass * config.audioGain;
     const stretch = config.stretch + pulse * .085;
     const sx = 1 + Math.sin(t * .72) * stretch;
@@ -84,9 +115,9 @@
     const ax = .58 + Math.sin(t * .48) * .35;
     const ay = -.32 + Math.sin(t * .39) * .62;
     const tilt = motion.matches ? 0 : config.pointerGain * .48;
-    const pitch = (isLab ? orbit.x : 0) - pointer.y * tilt;
-    const yaw = (isLab ? orbit.y : 0) + pointer.x * tilt;
-    const scale = (isLab ? .5 : .56) * (1 + pulse * .085);
+    const pitch = (interactive ? orbit.x : 0) - pointer.y * tilt;
+    const yaw = (interactive ? orbit.y : 0) + pointer.x * tilt;
+    const scale = (interactive && lab ? .5 : .56) * (1 + pulse * .085);
     return vertices.map(([x, y, z]) => {
       const point = rotate([x * sx, y * sy, z * sz], ax, ay, t * .24);
       [x, y, z] = rotate(point, pitch, yaw, 0);
@@ -141,111 +172,237 @@
     ctx.restore();
   }
 
-  function draw({ canvas, ctx }, energy, ink, accent) {
+  function draw({ canvas, ctx, size }, energy) {
     const isLab = canvas === lab;
     const config = isLab ? labConfig : headerConfig;
-    const points = project(config, isLab ? labTime : headerTime, energy?.bass || 0, isLab);
+    const points = project(config, isLab ? labTime : headerTime, energy?.bass || 0, canvas === rotor);
     const light = (energy?.mid || 0) * config.audioGain;
-    const size = canvas.width;
-    // Leave the lab's HUD clear even at extreme stretches and orbit angles.
+    const { ink, accent, pin, surface } = colors;
     const extent = Math.max(...points.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
-    const scale = size * Math.min(1, (isLab ? .41 : .45) / extent);
+    const scale = size * Math.min(1, (isLab ? .4 : .455) / extent);
     const projected = points.map(([x, y, z]) => [size / 2 + x * scale, size / 2 + y * scale, z]);
+    ctx.setTransform(canvas.width / size, 0, 0, canvas.height / size, 0, 0);
     ctx.clearRect(0, 0, size, size);
-    if (isLab) drawReticle(ctx, size, ink, accent);
+    if (isLab) {
+      ctx.save();
+      ctx.scale(size / 800, size / 800);
+      drawReticle(ctx, 800, ink, accent);
+      ctx.restore();
+    }
 
     const count = config.density * edges.length;
     const edgeCount = Math.ceil(count);
-    edges.slice(0, edgeCount).map(([a, b], rank) => ({
+    // Projected winding separates the near and far faces. Fade the facets as
+    // density drops, so the sparse wire mode never grows phantom diagonals.
+    const fill = clamp((config.density - .55) / .45, 0, 1);
+    if (fill) {
+      const faces = facets.map(([a, b, c]) => {
+        const [x, y, z] = projected[a], [u, v, w] = projected[b], [p, q, r] = projected[c];
+        const front = (u - x) * (q - y) > (p - x) * (v - y);
+        const facing = ((v - y) * (r - z) - (q - y) * (w - z)) / size;
+        return { x, y, u, v, p, q, front, facing, depth: z + w + r };
+      });
+      faces.sort((a, b) => a.depth - b.depth);
+      for (const { x, y, u, v, p, q, front, facing } of faces) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(u, v);
+        ctx.lineTo(p, q);
+        ctx.closePath();
+        ctx.fillStyle = front && facing < 0 ? ink : accent;
+        ctx.globalAlpha = fill * (front ? clamp(.095 - facing * .24 + light * .06, .025, .24) : .025);
+        ctx.fill();
+      }
+    }
+
+    ctx.lineCap = 'round';
+    const lines = edges.slice(0, edgeCount).map(([a, b], rank) => ({
       a, b, rank, depth: (projected[a][2] + projected[b][2]) / 2
-    })).sort((a, b) => a.depth - b.depth).forEach(({ a, b, rank, depth }) => {
-      const highlight = rank % 5 === 1;
-      const glow = highlight ? light : 0;
-      ctx.strokeStyle = highlight ? accent : ink;
-      ctx.globalAlpha = Math.min(1, count - rank) * clamp(.64 + depth * .25 + glow * .6, .24, 1);
-      ctx.lineWidth = (depth > .1 ? 3.4 : 2.2) + glow * 2;
-      ctx.shadowColor = accent;
-      ctx.shadowBlur = glow * (isLab ? 24 : 7);
+    }));
+    lines.sort((a, b) => a.depth - b.depth);
+    for (const { a, b, rank, depth } of lines) {
+      const near = clamp(.5 + depth * .7, 0, 1);
+      ctx.strokeStyle = depth < 0 ? accent : ink;
+      ctx.globalAlpha = Math.min(1, count - rank) * Math.min(1, .22 + near * .78 + light * .16);
+      ctx.lineWidth = (isLab ? .78 : .65) + near * .85 + light * .24;
       ctx.beginPath();
       ctx.moveTo(projected[a][0], projected[a][1]);
       ctx.lineTo(projected[b][0], projected[b][1]);
       ctx.stroke();
-    });
-    ctx.shadowBlur = 0;
-    projected.forEach(([x, y, z], i) => {
-      ctx.globalAlpha = clamp(.82 + z * .3, .5, 1);
-      ctx.fillStyle = i === 2 || i === 7 ? accent : ink;
+    }
+    projected.sort((a, b) => a[2] - b[2]);
+    for (const [x, y, z] of projected) {
+      const near = clamp(.5 + z * .65, 0, 1);
+      const radius = (isLab ? 1.9 : 1.05) + near * (isLab ? 1.75 : 1.05);
+      ctx.globalAlpha = .5 + .5 * near;
+      ctx.fillStyle = pin;
       ctx.beginPath();
-      ctx.arc(x, y, (z > .2 ? 4 : 3) * (isLab ? 2 : 1), 0, Math.PI * 2);
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fill();
-    });
-    if (isLab) drawHud(ctx, size, ink, edgeCount);
+      if (near > .5) {
+        ctx.globalAlpha = clamp((near - .5) * 4, 0, 1);
+        ctx.fillStyle = surface;
+        ctx.beginPath();
+        ctx.arc(x, y, radius * .45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (isLab) {
+      ctx.save();
+      ctx.scale(size / 800, size / 800);
+      drawHud(ctx, 800, ink, edgeCount);
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
   }
 
   function scheduleFrame() {
-    if (!frameId && !document.hidden && views.some(view => view.visible)) frameId = requestAnimationFrame(frame);
+    if (document.hidden || suspended || !views.some(view => view.visible)) {
+      cancelAnimationFrame(frameId);
+      frameId = previous = 0;
+      return;
+    }
+    if (!frameId) frameId = requestAnimationFrame(frame);
   }
   function frame(now) {
     frameId = 0;
-    const dt = previous ? Math.min((now - previous) / 1000, .05) : 0;
+    if (document.hidden || suspended || !views.some(view => view.visible)) {
+      previous = 0;
+      return;
+    }
+    // Cap the visible renderer on high-refresh displays. The lab still follows
+    // pointer deltas directly, even when automatic rotation is stopped.
+    if (!motion.matches && !drag && previous && now - previous < 1000 / 60 - 1) {
+      scheduleFrame();
+      return;
+    }
+    const dt = previous ? clamp((now - previous) / 1000, 0, .05) : 0;
     previous = now;
     let energy;
     if (!motion.matches) {
-      headerTime += dt * headerConfig.speed;
-      if (!drag) labTime += dt * labConfig.speed;
+      if (!drag || lab) headerTime += dt * headerConfig.speed;
+      if (!drag) {
+        labTime += dt * labConfig.speed;
+        // Exact exponential decay keeps the release distance consistent at 60/120 Hz.
+        const decay = Math.exp(-6.5 * dt);
+        orbit.x += orbit.vx * (1 - decay) / 6.5;
+        orbit.y += orbit.vy * (1 - decay) / 6.5;
+        orbit.vx *= decay;
+        orbit.vy *= decay;
+        if (Math.hypot(orbit.vx, orbit.vy) < .005) orbit.vx = orbit.vy = 0;
+      }
       const ease = 1 - Math.exp(-6 * dt);
       pointer.x += (pointer.targetX - pointer.x) * ease;
       pointer.y += (pointer.targetY - pointer.y) * ease;
       const sample = window.SodAudio?.getEnergy();
       if (sample?.playing) energy = sample;
     }
-    const dark = window.SodTheme?.get() === 'dark';
-    const titanium = dark && document.documentElement.dataset.darkVariant === 'titanium';
-    const ink = titanium ? '#f1f0ec' : (dark ? '#d9eefc' : '#121922');
-    const accent = titanium ? '#d9b47a' : (dark ? '#4fb9ee' : '#1267b5');
     for (const view of views) {
-      if (view.visible) draw(view, energy, ink, accent);
+      if (view.visible) draw(view, energy);
     }
-    if (!motion.matches) scheduleFrame();
+    const tilting = Math.abs(pointer.x - pointer.targetX) + Math.abs(pointer.y - pointer.targetY) > .001;
+    const moving = views.some(({ canvas, visible }) => {
+      if (!visible) return false;
+      const config = canvas === lab ? labConfig : headerConfig;
+      if (canvas === rotor && (drag || orbit.vx || orbit.vy)) return !drag;
+      return config.speed || (tilting && config.pointerGain) || (energy && config.audioGain);
+    });
+    if (!motion.matches && moving) scheduleFrame();
+    else previous = 0;
   }
 
   window.addEventListener('pointermove', event => {
-    if (motion.matches || event.pointerType === 'touch' || drag) return;
+    if (motion.matches || document.hidden || suspended || event.pointerType === 'touch' || drag) return;
     pointer.targetX = clamp(2 * event.clientX / window.innerWidth - 1, -1, 1);
     pointer.targetY = clamp(2 * event.clientY / window.innerHeight - 1, -1, 1);
+    scheduleFrame();
   }, { passive: true });
-  document.addEventListener('pointerleave', () => { pointer.targetX = pointer.targetY = 0; });
-  if (lab) {
-    lab.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || drag) return;
-      lab.setPointerCapture(event.pointerId);
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, scale: Math.PI / lab.clientWidth };
+  document.addEventListener('pointerleave', () => {
+    pointer.targetX = pointer.targetY = 0;
+    if (!motion.matches) scheduleFrame();
+  });
+  function stopOrbit() {
+    orbit.vx = orbit.vy = 0;
+    const id = drag?.id;
+    drag = null;
+    if (id !== undefined && rotor === lab && lab.hasPointerCapture(id)) lab.releasePointerCapture(id);
+  }
+  if (rotor) {
+    rotor.addEventListener('pointerdown', event => {
+      if (motion.matches || document.hidden || suspended || !event.isPrimary || event.button !== 0 || drag) return;
+      // Desk's existing drag controller owns capture and the speed/stretch controls.
+      if (rotor === lab) {
+        try { rotor.setPointerCapture(event.pointerId); } catch { return; }
+      }
+      orbit.vx = orbit.vy = 0;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp,
+        scale: Math.PI / Math.max(1, rotor.clientWidth) };
     });
-    lab.addEventListener('pointermove', event => {
-      if (event.pointerId !== drag?.id) return;
-      orbit.x -= (event.clientY - drag.y) * drag.scale;
-      orbit.y += (event.clientX - drag.x) * drag.scale;
+    rotor.addEventListener('pointermove', event => {
+      if (motion.matches || document.hidden || event.pointerId !== drag?.id) return;
+      const dt = Math.max(8, event.timeStamp - drag.time) / 1000;
+      const pitch = (drag.y - event.clientY) * drag.scale;
+      const yaw = (event.clientX - drag.x) * drag.scale;
+      const blend = 1 - Math.exp(-dt * 24);
+      orbit.vx += (clamp(pitch / dt, -5, 5) - orbit.vx) * blend;
+      orbit.vy += (clamp(yaw / dt, -5, 5) - orbit.vy) * blend;
+      orbit.x += pitch;
+      orbit.y += yaw;
       drag.x = event.clientX;
       drag.y = event.clientY;
+      drag.time = event.timeStamp;
       scheduleFrame();
     });
-    const release = event => { if (event.pointerId === drag?.id) drag = null; };
-    lab.addEventListener('pointerup', release);
-    lab.addEventListener('pointercancel', release);
-    lab.addEventListener('lostpointercapture', release);
+    const release = event => {
+      if (event.pointerId !== drag?.id) return;
+      if (event.type !== 'pointerup' || event.timeStamp - drag.time > 90) stopOrbit();
+      else drag = null;
+      scheduleFrame();
+    };
+    rotor.addEventListener('pointerup', release);
+    rotor.addEventListener('pointercancel', release);
+    rotor.addEventListener('lostpointercapture', release);
+    window.addEventListener('blur', stopOrbit);
   }
 
+  if ('ResizeObserver' in window) {
+    const resize = new ResizeObserver(entries => {
+      for (const { target, contentRect } of entries) {
+        if (!contentRect.width) continue;
+        const view = views.find(item => item.canvas === target);
+        view.size = contentRect.width;
+        const ratio = clamp(window.devicePixelRatio, 2, 3);
+        const pixels = Math.min(1440, Math.round(view.size * ratio));
+        if (target.width !== pixels) target.width = target.height = pixels;
+      }
+      scheduleFrame();
+    });
+    views.forEach(view => resize.observe(view.canvas));
+  }
   // Don't rasterize the large lab canvas behind other panels or below the fold.
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) views.find(view => view.canvas === entry.target).visible = entry.isIntersecting;
+      for (const entry of entries) {
+        const view = views.find(item => item.canvas === entry.target);
+        view.visible = entry.isIntersecting && entry.intersectionRatio > 0;
+        if (!view.visible && entry.target === rotor) stopOrbit();
+      }
       scheduleFrame();
-    });
+    }, { threshold: [0, .001] });
     views.forEach(view => observer.observe(view.canvas));
   }
-  motion.addEventListener('change', scheduleFrame);
-  document.addEventListener('sod:themechange', scheduleFrame);
-  document.addEventListener('visibilitychange', scheduleFrame);
+  function resetMotion() {
+    cancelAnimationFrame(frameId);
+    frameId = previous = 0;
+    pointer.x = pointer.y = pointer.targetX = pointer.targetY = 0;
+    stopOrbit();
+    scheduleFrame();
+  }
+  motion.addEventListener('change', resetMotion);
+  document.addEventListener('sod:audiochange', () => { if (!motion.matches) scheduleFrame(); });
+  document.addEventListener('sod:themechange', () => { cacheColors(); scheduleFrame(); });
+  document.addEventListener('visibilitychange', resetMotion);
+  window.addEventListener('pagehide', () => { suspended = true; resetMotion(); });
+  window.addEventListener('pageshow', () => { suspended = false; scheduleFrame(); });
   scheduleFrame();
 })();

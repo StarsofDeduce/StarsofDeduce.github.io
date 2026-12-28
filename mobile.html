@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#eaf1f7">
@@ -11,16 +11,17 @@
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/mobile-stage.css">
+  <link rel="stylesheet" href="./styles/motion.css">
   <script defer src="./js/mobile-stage.js"></script>
 </head>
 <body class="stage-page">
   <main class="mobile-stage">
     <aside class="stage-console" aria-label="移动端预览控制台">
       <header class="stage-header">
-        <h1><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE <span>· MOBILE STAGE</span></h1>
+        <h1><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE <span>MOBILE STAGE</span></h1>
         <p class="stage-notice">当前屏幕适合直接浏览。请在桌面宽屏上打开此页，预览不同机型的布局。</p>
         <nav aria-label="直接访问">
-          <a href="./#overview">← 经典桌面主站</a>
+          <a id="stage-direct" href="./#overview">打开当前页面 ↗</a>
           <a href="./desk.html">打开 Desk OS</a>
         </nav>
       </header>
@@ -57,6 +58,9 @@
           <button type="button" data-stage-route="lab" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 8l4 4-4 4m6 0h6"/></svg>实验终端
           </button>
+          <button type="button" data-stage-route="identity" aria-label="个人档案 / Identity" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l4 4v14H4V7zM9 9a3 3 0 1 0 6 0 3 3 0 0 0-6 0m-2 9v-2l3-2h4l3 2v2"/></svg>个人档案
+          </button>
           <button type="button" data-stage-route="desk" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg>Desk 移动工作台
           </button>
@@ -81,16 +85,21 @@
         </div>
         <div class="stage-actions">
           <button type="button" id="stage-refresh">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg>刷新真机画面
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg>刷新预览
           </button>
-          <a id="stage-open" href="./#overview" target="_blank" rel="noopener noreferrer">新标签裸开当前页 ↗</a>
+          <a id="stage-open" href="./#overview" target="_blank" rel="noopener noreferrer">新标签页打开 ↗</a>
         </div>
       </section>
     </aside>
 
     <section class="stage-board" aria-label="设备预览">
       <div id="stage-bay">
+        <div class="stage-registration" aria-hidden="true">
+          <span class="stage-live">LIVE PREVIEW</span>
+          <span id="stage-preset"></span>
+        </div>
         <div class="stage-chassis">
+          <span class="stage-keys" aria-hidden="true"></span>
           <span class="stage-speaker" aria-hidden="true"></span>
           <template id="stage-screen">
             <iframe id="mobile-frame" src="./#overview" title="移动端实时预览窗口"></iframe>

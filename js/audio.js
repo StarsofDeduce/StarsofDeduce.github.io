@@ -48,9 +48,26 @@
   const energy = { bass: 0, mid: 0, overall: 0, playing: false };
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = spectrum?.getContext('2d');
-  const peaks = new Float32Array(12);
+  // Twelve increasingly wide frequency bands, up to about 16 kHz at 48 kHz.
+  const bandEdges = [0, 1, 2, 3, 4, 6, 9, 13, 19, 27, 40, 59, 88];
+  const peaks = new Float32Array(bandEdges.length - 1);
   let context, analyser, bins, output;
   let analysisUnavailable = false;
+  let suspended = false;
+  let visible = Boolean(ctx) && !('IntersectionObserver' in window);
+  let sampledAt = -Infinity;
+  let playRequest = 0;
+  let colors;
+
+  function cacheColors() {
+    const style = getComputedStyle(document.documentElement);
+    colors = {
+      pin: style.getPropertyValue('--sd-pin').trim() || '#185c9f',
+      action: style.getPropertyValue('--sd-action').trim() || '#1267b5',
+      edge: style.getPropertyValue('--sd-edge').trim() || '#2782d5'
+    };
+  }
+  cacheColors();
 
   // Only divert the media element through a running context. A suspended context
   // must not silence a track that the browser already allowed to autoplay.
@@ -58,7 +75,7 @@
     if (analyser || analysisUnavailable || context.state !== 'running') return;
     try {
       const node = context.createAnalyser();
-      node.fftSize = 64;
+      node.fftSize = 256;
       node.smoothingTimeConstant = .78;
       node.maxDecibels = -15;
       bins = new Uint8Array(node.frequencyBinCount);
@@ -67,9 +84,10 @@
       // The analyser is a tap, never a prerequisite for audible output.
       gain.connect(context.destination);
       source.connect(gain);
-      source.connect(node);
       output = gain.gain;
+      source.connect(node);
       analyser = node;
+      redraw();
     } catch {
       // A restricted or already-bound element can still use native playback.
       analysisUnavailable = true;
@@ -80,7 +98,10 @@
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext || analysisUnavailable) return;
     try {
-      context ??= new AudioContext();
+      if (!context) {
+        context = new AudioContext();
+        context.addEventListener('statechange', redraw);
+      }
       if (context.state === 'running') connectSource();
       else context.resume().then(connectSource, () => { /* Retry on a gesture. */ });
     } catch {
@@ -89,56 +110,63 @@
   }
 
   function sampleEnergy() {
-    if (!energy.playing || !analyser || context.state !== 'running' || !audio.volume || audio.muted) {
+    if (document.hidden || suspended || !energy.playing || !analyser || context.state !== 'running' || !audio.volume || audio.muted) {
       energy.bass = energy.mid = energy.overall = 0;
       return false;
     }
+    const now = performance.now();
+    if (now - sampledAt < 12) return energy.overall > 0;
+    sampledAt = now;
     analyser.getByteFrequencyData(bins);
-    // With a 64-sample FFT the first bin spans the bass; the next four
-    // cover most of the midrange at 44.1 / 48 kHz.
-    energy.bass = bins[0] / 255;
-    energy.mid = (bins[1] + bins[2] + bins[3] + bins[4]) / (4 * 255);
-    let sum = 0;
-    for (const value of bins) sum += value;
+    energy.bass = (bins[0] + bins[1]) / (2 * 255);
+    let mid = 0, sum = 0;
+    for (let i = 0; i < bins.length; i++) {
+      if (i >= 2 && i < 14) mid += bins[i];
+      sum += bins[i];
+    }
+    energy.mid = mid / (12 * 255);
     energy.overall = sum / (bins.length * 255);
     return sum > 0;
   }
 
-  function drawSpectrum(now, live, decay) {
+  // Keep edges on the backing pixel grid. Read only FFT values and cached
+  // colors here, even while Studio is being resized in a separate window.
+  function drawSpectrum(live, elapsed) {
     if (!ctx) return;
-    const dark = window.SodTheme?.get() === 'dark';
     const { width, height } = spectrum;
     const step = width / peaks.length;
-    const bar = Math.max(1, Math.round(step * .64));
-    const base = Math.max(2, Math.round(height * .12));
-    const range = height - base - 2;
-    const phase = now * .0016;
-    const scopedStyle = getComputedStyle(spectrum);
-    const titanium = dark && document.documentElement.dataset.darkVariant === 'titanium';
+    const bar = Math.max(1, Math.round(step * .6));
+    const base = Math.max(2, Math.round(height * .1));
+    const cap = Math.max(1, Math.round(height * .055));
+    const range = height - base - 2 * cap;
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = scopedStyle.getPropertyValue('--studio-audio-accent').trim()
-      || (titanium ? '#d9b47a' : getComputedStyle(document.documentElement).getPropertyValue('--blue').trim())
-      || (dark ? '#4fb9ee' : '#1267b5');
 
     for (let i = 0; i < peaks.length; i++) {
-      let h;
-      if (live) {
-        const band = i < 4 ? energy.bass : i < 8 ? energy.mid : energy.overall;
-        const sample = bins[Math.round(i * 15 / (peaks.length - 1))] / 255;
-        const gain = .82 + .24 * Math.sin(i * 2.3 + now * .005);
-        const target = (band * .9 + sample * .1 + energy.overall * .55) * gain;
-        // Convert pixel falloff to the normalized scale used by peaks.
-        const level = Math.min(1, Math.max(0, target, peaks[i] - decay / range));
-        peaks[i] = level;
-        h = base + Math.round(level * range);
-      } else {
+      const x = Math.round((i + .5) * step - bar / 2);
+      const major = i % 3 === 0;
+      if (!live) {
         peaks[i] = 0;
-        const idle = motion.matches ? (i % 4) / 3
-          : .5 + .3 * Math.sin(i * 1.6 + phase) + .2 * Math.sin(i * .7 - phase);
-        h = base + Math.round(idle * height * .22);
+        const h = base + (major ? cap * 2 : 0);
+        ctx.fillStyle = major ? colors.pin : colors.edge;
+        ctx.globalAlpha = major ? .95 : .65;
+        ctx.fillRect(x, height - h - cap, bar, h);
+        continue;
       }
-      ctx.fillRect(Math.round((i + .5) * step - bar / 2), height - h, bar, h);
+      // A fast attack catches transients. Release is independent of refresh rate.
+      let peak = 0;
+      for (let bin = bandEdges[i]; bin < bandEdges[i + 1]; bin++) peak = Math.max(peak, bins[bin]);
+      const target = Math.min(1, peak / 255 * 1.08 + energy.overall * .18);
+      const ease = 1 - Math.exp(-elapsed / (target > peaks[i] ? 32 : 155));
+      peaks[i] += (target - peaks[i]) * ease;
+      const h = base + Math.round(peaks[i] * range);
+      ctx.fillStyle = colors.edge;
+      ctx.globalAlpha = .64 + .32 * peaks[i];
+      ctx.fillRect(x, height - h - cap, bar, h);
+      ctx.fillStyle = colors.action;
+      ctx.globalAlpha = 1;
+      ctx.fillRect(x, height - h - cap, bar, cap);
     }
+    ctx.globalAlpha = 1;
   }
 
   function updateProgress() {
@@ -147,26 +175,44 @@
   }
 
   let frameId = 0;
-  const frameInterval = 1000 / 60;
-  let nextDraw = 0;
-  function scheduleFrame() {
-    if (!frameId && !document.hidden) frameId = requestAnimationFrame(frame);
-  }
+  let lastDraw = 0;
+  const canDraw = () => visible && !document.hidden && !suspended;
   function frame(now) {
     frameId = 0;
-    const live = sampleEnergy();
-    if (energy.playing) updateProgress();
-    // Reduced motion keeps one static standby trace, but still publishes FFT data.
-    if (!nextDraw || (!motion.matches && now + 1 >= nextDraw)) {
-      const late = nextDraw ? Math.max(0, now - nextDraw) : 0;
-      drawSpectrum(now, live && !motion.matches, (frameInterval + late) * .018);
-      nextDraw = (late < frameInterval && nextDraw ? nextDraw : now) + frameInterval;
+    if (!canDraw()) return;
+    const animate = energy.playing && !motion.matches && !audio.muted && audio.volume > 0;
+    const elapsed = lastDraw ? now - lastDraw : 1000 / 60;
+    if (!lastDraw || elapsed >= 1000 / 60 - 1) {
+      const live = animate && sampleEnergy();
+      drawSpectrum(live, elapsed);
+      lastDraw = now;
+      if (animate && !progress.closest('[hidden]')) updateProgress();
     }
-    if (energy.playing || !motion.matches) scheduleFrame();
+    if (animate && analyser && context.state === 'running') frameId = requestAnimationFrame(frame);
   }
   function redraw() {
-    nextDraw = 0;
-    scheduleFrame();
+    cancelAnimationFrame(frameId);
+    frameId = lastDraw = 0;
+    sampledAt = -Infinity;
+    if (document.hidden || suspended || !audio.volume || audio.muted) {
+      energy.bass = energy.mid = energy.overall = 0;
+    }
+    if (canDraw()) frameId = requestAnimationFrame(frame);
+  }
+  if (ctx && 'IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      visible = entries.at(-1).isIntersecting;
+      redraw();
+    }).observe(spectrum);
+  }
+  if (ctx && 'ResizeObserver' in window) {
+    new ResizeObserver(([{ contentRect }]) => {
+      if (!contentRect.width || !contentRect.height) return;
+      const ratio = Math.max(1, Math.min(3, window.devicePixelRatio));
+      spectrum.width = Math.round(contentRect.width * ratio);
+      spectrum.height = Math.round(contentRect.height * ratio);
+      redraw();
+    }).observe(spectrum);
   }
 
   function savePosition(force = false) {
@@ -249,6 +295,7 @@
 
   function syncControls() {
     const { playing } = energy;
+    deck.classList.toggle('is-playing', playing);
     toggle.classList.toggle('is-playing', playing);
     toggle.setAttribute('aria-pressed', String(playing));
     label.textContent = 'MUSIC';
@@ -272,11 +319,13 @@
   }
 
   async function start(gesture = false) {
+    const request = ++playRequest;
     deferredPlay = document.hidden;
     if (deferredPlay) return false;
     if (gesture) prepareAnalysis();
     try {
       await audio.play();
+      if (request !== playRequest || !enabled) return false;
       if (!audio.paused && fadeOnPlay) {
         fadeOnPlay = false;
         if (output && context.state === 'running') {
@@ -288,7 +337,7 @@
       return !audio.paused;
     } catch {
       // Includes blocked autoplay and an in-flight play superseded by a track change.
-      if (audio.paused && enabled) toggle.title = '点击启用背景音乐';
+      if (request === playRequest && audio.paused && enabled) toggle.title = '点击启用背景音乐';
       return false;
     }
   }
@@ -300,6 +349,7 @@
     return start(true);
   }
   function pause() {
+    playRequest++;
     enabled = deferredPlay = false;
     write(keys.enabled, false);
     audio.pause();
@@ -366,6 +416,8 @@
   }
 
   function toggleDeck(force = deck.hidden) {
+    if (Boolean(force) === !deck.hidden) return !deck.hidden;
+    if (!force) window.SDMotion?.cancelWithin(deck);
     deck.hidden = !force;
     deckToggle.setAttribute('aria-expanded', String(!deck.hidden));
     if (!deck.hidden) updateProgress();
@@ -388,19 +440,21 @@
     if (!deck.hidden && !deck.contains(event.target) && !deckToggle.contains(event.target)) toggleDeck(false);
   }, true);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || deck.hidden) return;
+    if (event.key !== 'Escape' || deck.hidden || event.isComposing || event.defaultPrevented) return;
+    event.preventDefault();
     toggleDeck(false);
-    deckToggle.focus();
+    deckToggle.focus({ preventScroll: true });
   });
 
   audio.addEventListener('loadedmetadata', restorePosition);
+  audio.addEventListener('volumechange', redraw);
   audio.addEventListener('playing', () => {
     if (audio.paused) return;
     prepareAnalysis();
     setPlaying(true);
   });
   audio.addEventListener('pause', () => { if (audio.paused) setPlaying(false); });
-  audio.addEventListener('error', () => setPlaying(false));
+  audio.addEventListener('error', () => { if (audio.error) setPlaying(false); });
   audio.addEventListener('timeupdate', () => {
     updateProgress();
     savePosition();
@@ -418,15 +472,24 @@
     else if (enabled && deferredPlay) start();
     redraw();
   });
-  window.addEventListener('pagehide', () => savePosition(true));
-  window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
-  document.addEventListener('sod:themechange', redraw);
+  window.addEventListener('pagehide', () => {
+    suspended = true;
+    savePosition(true);
+    redraw();
+  });
+  window.addEventListener('pageshow', event => {
+    suspended = false;
+    if (event.persisted) restore();
+    else redraw();
+  });
+  document.addEventListener('sod:themechange', () => { cacheColors(); redraw(); });
   motion.addEventListener('change', redraw);
 
   window.SodAudio = {
     play, pause, fadeOut, toggle: togglePlayback, setTrack, getTrack: () => track,
     getTracks: () => tracks.map(item => ({ ...item })), setVolume,
-    getEnergy: () => ({ ...energy }), toggleDeck, subscribe
+    // The Desk widget and signal can still sample when Studio is off screen.
+    getEnergy() { sampleEnergy(); return { ...energy }; }, toggleDeck, subscribe
   };
   restore();
 })();

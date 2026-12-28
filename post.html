@@ -16,9 +16,12 @@
   <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
+  <link rel="stylesheet" href="./styles/motion.css">
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
 </head>
-<body class="article-page is-font-md">
-  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+<body class="classic-page article-page is-font-md">
+  <div class="reading-progress" id="reading-progress" role="progressbar" aria-label="阅读进度"></div>
   <div class="page-shell article-shell">
     <header class="topbar">
       <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
@@ -33,6 +36,7 @@
         <a class="nav-link" href="./#lab">实验终端</a>
         <a class="nav-link" href="./#identity">个人档案</a>
       </nav>
+      <button class="reader-menu-toggle" type="button" data-reader-menu-open aria-haspopup="dialog" aria-controls="reader-site-menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3H14M2 8H14M2 13H10"/></svg>导航</button>
       <div class="topbar-tools">
         <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
           <i aria-hidden="true"></i><kbd>CTRL K</kbd>
@@ -71,6 +75,7 @@
             <img src="./avatar-cutout.png" alt="" decoding="async">
             <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
           </div>
+          <time class="reader-date"></time>
           <div class="reading-controls" role="group" aria-label="阅读设置">
             <div class="segmented" role="group" aria-label="正文字号">
               <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
@@ -80,7 +85,7 @@
             <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
           </div>
         </header>
-        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <div class="markdown-body" id="article-content"><p class="article-loading is-waiting">正在读取档案内容……</p></div>
         <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
         <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
       </article>
@@ -91,7 +96,7 @@
     </main>
     <div class="mobile-reader-bar" role="group" aria-label="阅读工具">
       <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H16L20 8V20H4Z M15 4V9H20 M8 12H16 M8 16H14"/></svg>目录
       </button>
       <div class="segmented" role="group" aria-label="正文字号">
         <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
@@ -99,7 +104,7 @@
         <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
       </div>
       <button type="button" data-focus-toggle aria-pressed="false">专注</button>
-      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+      <button type="button" data-back-top aria-label="回到顶部"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20 M5 14L12 7L19 14 M12 7V21"/></svg></button>
     </div>
     <footer class="command-bar">
       <div class="command-left"><span class="status-pulse"></span><span id="channel-status">DOCUMENT CHANNEL</span></div>
@@ -126,6 +131,14 @@
   </div>
   <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
 
+  <dialog id="reader-site-menu" class="reader-site-menu" aria-labelledby="reader-menu-title">
+    <header><h2 id="reader-menu-title">站点导航</h2><button type="button" data-reader-menu-close autofocus>关闭</button></header>
+    <nav aria-label="站点目的地">
+      <a href="./#overview">关于本站</a><a href="./#intel">文章档案</a>
+      <a href="./#systems">解决方案</a><a href="./#lab">实验终端</a>
+      <a href="./#identity">个人档案</a><a href="./desk.html">Desk OS 桌面</a>
+    </nav>
+  </dialog>
   <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
     <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
     <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>

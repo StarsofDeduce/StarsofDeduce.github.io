@@ -12,7 +12,7 @@
   const compact = matchMedia('(max-width: 900px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const apps = {
-    aplomb: { code: 'APL', label: '窗口居中', title: 'Aplomb', logo: './aplomb-logo.png', w: 760, h: 590, mount: mountAplomb },
+    aplomb: { code: 'APL', label: '窗口居中', title: 'Aplomb', logo: './aplomb-logo.png', w: 760, h: 690, mount: mountAplomb },
     terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', logo: './assets/visuals/icons/app-terminal.svg', logoTitanium: './assets/visuals/icons/app-terminal-steel.svg', w: 920, h: 600, mount: mountTerminal },
     reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', logo: './assets/visuals/icons/app-reader.svg', logoTitanium: './assets/visuals/icons/app-reader-steel.svg', w: 920, h: 640, mount: mountReader },
     systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', logo: './assets/visuals/icons/app-systems.svg', logoTitanium: './assets/visuals/icons/app-systems-steel.svg', w: 880, h: 600, mount: mountSystems },
@@ -31,20 +31,76 @@
     if (text != null) node.textContent = text;
     return node;
   }
-  function centerIconSvg() {
+  const glyphPaths = {
+    center: 'M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11M4.5 5.5h7v5h-7Z',
+    minimize: 'M3 9.5h10',
+    maximize: 'M3 3h10v10H3Z',
+    restore: 'M5.5 5.5v-3h8v8h-3M2.5 5.5h8v8h-8Z',
+    close: 'M3.5 3.5l9 9m-9 0 9-9',
+    previous: 'M3 3v10m9-10-7 5 7 5Z',
+    next: 'M13 3v10M4 3l7 5-7 5Z',
+    play: 'M4.5 2.5 12.5 8l-8 5.5Z',
+    pause: 'M5 3v10m6-10v10'
+  };
+  function chromeIcon(kind) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     const attrs = {
-      class: 'icon-center', width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor',
-      'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true
+      class: 'win-control-glyph', width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor',
+      'stroke-width': 1.5, 'stroke-linecap': 'square', 'stroke-linejoin': 'round', 'aria-hidden': true
     };
     for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value);
     const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', 'M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11');
-    const rect = document.createElementNS(ns, 'rect');
-    for (const [name, value] of Object.entries({ x: 4.5, y: 5.5, width: 7, height: 5, rx: .75 })) rect.setAttribute(name, value);
-    svg.append(path, rect);
+    path.setAttribute('d', glyphPaths[kind]);
+    svg.append(path);
     return svg;
+  }
+  function cancelMotion(node) {
+    if (node) window.SDMotion?.cancelWithin(node);
+  }
+  function playMotion(key, target, start, settle) {
+    if (window.SDMotion) return window.SDMotion.play(key, target, start, settle);
+    settle();
+    return () => {};
+  }
+  const motionAdapter = instance => ({ stop: () => instance.pause(), finished: instance.then(() => undefined) });
+  function springGlyph(icon) {
+    const image = icon?.querySelector('.desk-icon-glyph > img, .tarv-tile-icon > img');
+    if (!image) return;
+    playMotion('icon-release', image, anime => motionAdapter(anime.animate(image, {
+      scale: [.97, 1], ease: anime.spring({ mass: 1, stiffness: 285, damping: 25 })
+    })), () => { image.style.transform = ''; });
+  }
+  function launcherEntrance() {
+    const glyphs = [...grid.querySelectorAll('.tarv-tile-icon')];
+    playMotion('launcher-in', grid, anime => {
+      // Prime the first paint before Anime's first animation frame.
+      for (const glyph of glyphs) glyph.style.opacity = '0';
+      return motionAdapter(anime.createTimeline().add(glyphs, {
+        opacity: [0, 1], translateY: [4, 0], duration: 120, delay: anime.stagger(24), ease: 'outQuad'
+      }));
+    }, () => glyphs.forEach(glyph => {
+      glyph.style.opacity = '1';
+      glyph.style.transform = '';
+    }));
+  }
+  function deskChange(action, win) {
+    if (win) document.dispatchEvent(new CustomEvent('sod:deskchange', {
+      bubbles: true, detail: { action, app: win.app, windowId: win.id }
+    }));
+  }
+  const arrivals = new Map();
+  function dockArrival(app) {
+    const item = dock?.querySelector('[data-app="' + app + '"]');
+    if (!item || reducedMotion.matches || document.hidden) return;
+    const prior = arrivals.get(item);
+    if (prior) { clearTimeout(prior.timer); prior.cue.remove(); }
+    const cue = element('span', 'dock-arrival');
+    cue.inert = true;
+    cue.setAttribute('aria-hidden', 'true');
+    item.append(cue);
+    const timer = setTimeout(() => { cue.remove(); arrivals.delete(item); }, 240);
+    arrivals.set(item, { cue, timer });
   }
   function logo(src, className, size = 24) {
     const image = element('img', className);
@@ -116,6 +172,8 @@
       if (!data) return;
       start = { ...data, id: event.pointerId, clientX: event.clientX, clientY: event.clientY };
       cancelDrag = finish;
+      resetDock();
+      cancelMotion(target);
       try { target.setPointerCapture?.(start.id); } catch { /* The pointer may already be up. */ }
     });
     target.addEventListener('pointermove', event => {
@@ -237,6 +295,7 @@
     activeId = layout.activeId;
     restoring = false;
     focusWindow(activeId);
+    for (const win of windows.values()) deskChange('open', win);
   }
   window.addEventListener('pagehide', saveLayout);
   window.addEventListener('beforeunload', saveLayout);
@@ -246,9 +305,13 @@
       !win.minimized && (win.maximized || win.y + win.h > limit));
     byId('desk-hotkey-hint')?.classList.toggle('is-occluded', occluded);
   }
+  // Full-stage presentation does not change the saved MRU ordering.
+  const layerOf = win => win.maximized && win.id === activeId ? 130 : win.z;
   function paint(win) {
+    stopCentering(win);
     syncHotkeyHint();
     const { x, y, w, h } = frameOf(win);
+    win.el.style.zIndex = layerOf(win);
     win.el.style.left = `${x}px`;
     win.el.style.top = `${y}px`;
     win.el.style.width = `${w}px`;
@@ -263,8 +326,10 @@
   }
   function safeCanvasRect() {
     const { w, h } = workArea();
-    const leftPad = 112;
-    const rightPad = widgets?.getBoundingClientRect().width && getComputedStyle(widgets).visibility !== 'hidden' ? 348 : 0;
+    // Short desktops wrap the five shortcuts into additional columns.
+    const columns = Math.ceil(iconKeys.length / iconGridBounds().rows);
+    const leftPad = Math.min(24 + columns * ICON_CELL_W, w - minW - 24);
+    const rightPad = widgets?.offsetWidth ? widgets.offsetWidth + 18 : 24;
     const usableW = Math.max(minW, w - leftPad - rightPad);
     return { w, h, leftPad, rightPad, usableW };
   }
@@ -291,7 +356,7 @@
     const maxSafeX = Math.max(leftPad, w - rightPad - win.w);
     const maxSafeY = Math.max(16, h - win.h - 16);
     Object.assign(win, {
-      x: clamp(Math.round((w - win.w) / 2), leftPad, maxSafeX),
+      x: clamp(Math.round(leftPad + (usableW - win.w) / 2), leftPad, maxSafeX),
       y: clamp(Math.round((h - win.h) / 2), 16, maxSafeY),
       autoPlaced: true
     });
@@ -303,8 +368,15 @@
     const active = windows.get(activeId);
     for (const win of windows.values()) {
       win.el.classList.toggle('is-focused', win === active);
+      win.el.style.zIndex = layerOf(win);
       win.el.classList.toggle('is-minimized', win.minimized);
-      win.el.hidden = win.minimized || (compact.matches && win !== active);
+      const hide = win.minimized || (compact.matches && win !== active);
+      if (hide && !win.el.hidden) {
+        stopCentering(win);
+        cancelMotion(win.el);
+      }
+      win.el.hidden = hide;
+      win.el.querySelector('.win-min')?.setAttribute('aria-pressed', String(win.minimized));
       win.el.inert = win.el.hidden;
     }
     for (const item of dock?.querySelectorAll('.dock-item') || []) {
@@ -312,6 +384,7 @@
       const running = [...windows.values()].filter(win => win.app === app);
       const wrap = item.parentElement;
       wrap.classList.toggle('is-running', !!running.length);
+      if (!running.length) hideDockPreview(wrap);
       setText(wrap.querySelector('.dock-preview-title'), latest(app)?.title || '');
       item.classList.toggle('is-running', !!running.length);
       item.classList.toggle('is-minimized', !!running.length && running.every(win => win.minimized));
@@ -319,11 +392,13 @@
       item.classList.toggle('is-focused', app === active?.app);
       item.setAttribute('aria-pressed', String(app === active?.app));
       item.dataset.count = running.length;
+      setText(wrap.querySelector('.dock-preview-state'), item.classList.contains('is-focused') ? 'CURRENT'
+        : item.classList.contains('is-minimized') ? 'MINIMIZED' : 'RUNNING');
     }
     setText(byId('desk-active-app'), active ? `${active.app.toUpperCase()} · READY` : 'DESKTOP · IDLE');
     updateAplomb();
   }
-  function focusWindow(id, keyboard = true) {
+  function focusWindow(id, keyboard = true, fallbackApp) {
     // Rebase long-running or restored sessions without changing their stacking order.
     if (topZ >= 120) {
       topZ = 0;
@@ -332,37 +407,68 @@
       }
     }
     const win = windows.get(id);
-    if (win && (activeId !== id || win.minimized)) {
+    const changed = activeId !== (win?.id ?? null);
+    const restored = !!win?.minimized;
+    if (win && (changed || restored)) {
       win.minimized = false;
       win.el.style.zIndex = win.z = ++topZ;
     }
     activeId = win?.id ?? null;
-    saveLayout();
-    syncWindows();
+    // Expose the destination and move focus before the outgoing window is hidden.
     if (keyboard && win) {
+      win.el.hidden = false;
+      win.el.inert = false;
+      win.el.classList.remove('is-minimized');
+      win.el.classList.add('is-focused');
       const input = win.el.querySelector('.term-input');
       (input && !compact.matches ? input : win.el).focus({ preventScroll: true });
+    } else if (keyboard && !win) {
+      (dock?.querySelector('[data-app="' + fallbackApp + '"]') || byId('tarv-launcher-toggle'))?.focus({ preventScroll: true });
     }
+    saveLayout();
+    syncWindows();
+    if (restored) deskChange('restore', win);
+    if (changed || restored) deskChange('focus', win);
     return win;
   }
   function toggleDesktop() {
     if (!windows.size) return;
+    const list = [...windows.values()];
     const minimize = visible().length > 0;
-    for (const win of windows.values()) win.minimized = minimize;
-    focusWindow(visible()[0]?.id);
+    const origin = windows.get(activeId)?.app;
+    const changed = list.filter(win => win.minimized !== minimize);
+    for (const win of changed) {
+      if (minimize) cancelMotion(win.el);
+      win.minimized = minimize;
+    }
+    focusWindow(visible()[0]?.id, true, origin);
+    for (const win of changed) deskChange(minimize ? 'minimize' : 'restore', win);
+    if (minimize) dockArrival(origin);
   }
   function dismiss(win, close) {
     if (!win) return;
+    stopCentering(win);
+    const preview = dock?.querySelector('[data-app="' + win.app + '"]')?.parentElement.querySelector('.dock-preview');
+    const transfer = activeId === win.id || win.el.contains(document.activeElement) || preview?.contains(document.activeElement);
+    cancelMotion(win.el);
     if (arrangement?.includes(win.id)) arrangement = null;
     if (close) {
       rememberFrame(win);
-      if (win.app === 'studio' && studio) byId('studio-host')?.append(studio);
       win.dispose?.();
+      // Transfer before removal so the browser never has to choose BODY as a target.
+      win.minimized = true;
+      if (transfer) focusWindow(visible()[0]?.id, true, win.app);
+      if (win.app === 'studio' && studio) byId('studio-host')?.append(studio);
       win.el.remove();
       windows.delete(win.id);
-    } else win.minimized = true;
-    if (activeId === win.id) focusWindow(visible()[0]?.id);
-    else { syncWindows(); saveLayout(); }
+    } else {
+      win.minimized = true;
+      if (transfer) focusWindow(visible()[0]?.id, true, win.app);
+    }
+    syncWindows();
+    saveLayout();
+    deskChange(close ? 'close' : 'minimize', win);
+    if (!close) dockArrival(win.app);
   }
   function setMaximized(win, value) {
     if (value) rememberFrame(win);
@@ -373,21 +479,24 @@
       toggle.title = value ? '还原' : '最大化';
       toggle.setAttribute('aria-label', toggle.title);
       toggle.setAttribute('aria-pressed', String(value));
-      toggle.textContent = value ? '❐' : '□';
+      toggle.replaceChildren(chromeIcon(value ? 'restore' : 'maximize'));
     }
     paint(win);
   }
   function toggleMaximized(win) {
     if (compact.matches) return;
     arrangement = null;
-    setMaximized(win, !win.maximized);
+    const restore = win.maximized;
+    setMaximized(win, !restore);
     saveLayout();
     updateAplomb();
+    deskChange(restore ? 'restore' : 'snap', win);
   }
   const snapLabels = { left: 'SNAP LEFT · 50%', right: 'SNAP RIGHT · 50%', max: 'MAXIMIZE · 100%' };
   function previewSnap(zone) {
     const preview = byId('snap-preview');
     if (!preview) return;
+    if (preview.dataset.snap === zone || (!zone && !preview.dataset.snap)) return;
     preview.classList.toggle('is-visible', !!zone);
     if (zone) {
       preview.hidden = false;
@@ -407,12 +516,14 @@
     }
     updateAplomb();
     saveLayout();
+    deskChange('snap', win);
   }
   function bindWindow(win) {
     const { el, id } = win;
     const titlebar = el.querySelector('.win-titlebar, [data-win-drag]');
     el.addEventListener('focusin', () => { if (activeId !== id) focusWindow(id, false); });
     el.addEventListener('pointerdown', event => {
+      stopCentering(win);
       if (activeId !== id && !event.target.closest('.minimap-win')) focusWindow(id, false);
     }, true);
     titlebar?.querySelector('.win-controls')?.addEventListener('click', event => {
@@ -444,6 +555,7 @@
         start.x = relX - win.w * start.grabX - dx;
         start.y = relY - start.grabY - dy;
         setMaximized(win, false);
+        start.restored = true;
       }
       arrangement = null;
       win.autoPlaced = false;
@@ -459,7 +571,10 @@
       el.classList.remove('is-dragging');
       previewSnap(null);
       if (commit && start.zone && !compact.matches) snapWindow(win, start.zone);
-      else saveLayout();
+      else {
+        saveLayout();
+        if (commit && start.restored) deskChange('restore', win);
+      }
     });
     for (const edge of el.querySelectorAll('.win-resize-edge[data-win-resize]')) {
       const dir = edge.dataset.winResize;
@@ -523,6 +638,9 @@
     const host = byId('desk-windows');
     if (!body || !host) return null;
     const win = { id, app, code, title, el, w, h, x: 0, y: 0, z: 0, minimized: false, maximized: false };
+    for (const control of el.querySelectorAll('[data-win-action]')) {
+      control.replaceChildren(chromeIcon(control.dataset.winAction));
+    }
     if (app === 'reader') {
       const number = Number(id.slice(7));
       readerNumber = Math.max(readerNumber, number);
@@ -555,15 +673,32 @@
     host.append(el);
     mount(body, win, options?.postId);
     if (app === 'terminal') win.exec?.(options?.command || 'criterion check');
-    return saved ? win : focusWindow(id);
+    if (saved) return win;
+    focusWindow(id);
+    deskChange('open', win);
+    return win;
   }
 
   // Aplomb operates on the same frames as pointer dragging, never on a mock list.
-  let guideTimeout;
+  function stopCentering(win) {
+    if (!win.el.classList.contains('is-centering')) return;
+    win.centerMotion?.cancel();
+    win.centerMotion = null;
+    clearTimeout(win.pulse);
+    win.el.classList.remove('is-centering');
+    byId('dwm-guides')?.classList.remove('is-visible');
+  }
+  function settleCenters() {
+    for (const win of windows.values()) stopCentering(win);
+  }
+  reducedMotion.addEventListener('change', settleCenters);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) settleCenters(); });
   function centerWindow(win) {
     if (!win) return;
     arrangement = null;
     focusWindow(win.id);
+    const restored = win.maximized;
+    settleCenters();
     setMaximized(win, false);
     const { w, h } = workArea();
     const { x, y } = win;
@@ -573,24 +708,22 @@
       win.y = (h - win.h) / 2;
       rememberFrame(win);
       paint(win);
-      if (!reducedMotion.matches) {
-        win.el.animate?.([{ left: `${x}px`, top: `${y}px` }, { left: `${win.x}px`, top: `${win.y}px` }],
-          { duration: 250, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (!reducedMotion.matches && !document.hidden && !restored && (x !== win.x || y !== win.y)) {
+        // Commit coordinates immediately and ease only the visual offset.
+        win.centerMotion = win.el.animate?.([
+          { transform: 'translate(' + (x - win.x) + 'px,' + (y - win.y) + 'px)' }, { transform: 'none' }
+        ], { duration: 210, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
     saveLayout();
-    const guides = byId('dwm-guides');
-    setText(byId('dwm-badge'), 'DWM EXTENDED FRAME · ΔX 0px / ΔY 0px · COMPENSATED +7px/+9px SHADOW');
-    guides?.classList.add('is-visible');
-    clearTimeout(guideTimeout);
-    guideTimeout = setTimeout(() => guides?.classList.remove('is-visible'), 1100);
+    byId('dwm-guides')?.classList.add('is-visible');
     win.el.classList.add('is-centering');
-    clearTimeout(win.pulse);
-    win.pulse = setTimeout(() => win.el.classList.remove('is-centering'), 1100);
+    win.pulse = setTimeout(() => stopCentering(win), 1100);
     updateAplomb();
+    if (restored) deskChange('restore', win);
   }
   const centerActive = () => centerWindow(windows.get(activeId));
-  function arrange(list) {
+  function arrange(list, notify = true) {
     if (!list.length || compact.matches || list.some(win => !win)) return;
     arrangement = list.map(win => win.id);
     const { w, h } = workArea();
@@ -613,6 +746,7 @@
     });
     updateAplomb();
     saveLayout();
+    if (notify) for (const win of list) deskChange('snap', win);
   }
   function splitDual() {
     let pair = visible().slice(0, 2);
@@ -622,9 +756,11 @@
       if (!reader) return;
       pair.push(reader);
     } else pair.reverse();
-    for (const w of windows.values()) if (!pair.includes(w)) w.minimized = true;
+    const minimized = [...windows.values()].filter(win => !pair.includes(win) && !win.minimized);
+    for (const win of minimized) { cancelMotion(win.el); win.minimized = true; }
     syncWindows();
     arrange(pair);
+    for (const win of minimized) deskChange('minimize', win);
   }
   const tileGrid = () => arrange(visible().reverse());
   function resetLayout() {
@@ -635,12 +771,14 @@
     try { localStorage.removeItem(layoutKey); } catch { /* Storage may be disabled. */ }
     if (!windows.size) openApp('terminal');
     const current = activeId || [...windows.values()].sort((a, b) => b.z - a.z)[0]?.id;
+    const restored = [...windows.values()].filter(win => win.minimized || win.maximized);
     for (const win of windows.values()) {
       win.minimized = false;
       initialFrame(win, false);
       setMaximized(win, false);
     }
     focusWindow(current);
+    for (const win of restored) deskChange('restore', win);
   }
   const actions = { center: centerActive, split: splitDual, grid: tileGrid, reset: resetLayout };
   function mountAplomb(body) {
@@ -650,12 +788,6 @@
       const action = control.dataset.arrange;
       if (Object.hasOwn(actions, action)) control.addEventListener('click', actions[action]);
     });
-    // Give the crosshairs and window percentages a shared, stable coordinate space.
-    const map = app.querySelector('.aplomb-minimap');
-    if (map) Object.assign(map.style, {
-      position: 'relative', isolation: 'isolate', margin: '8px auto 0', width: '100%',
-      background: 'var(--desk-bg)', outline: '1px solid var(--win-border)'
-    });
     body.append(app);
   }
   function minimapBlock(map, win, controller) {
@@ -664,11 +796,6 @@
     block.dataset.target = win.id;
     block.title = win.title;
     block.setAttribute('aria-label', win.title);
-    Object.assign(block.style, {
-      position: 'absolute', display: 'flex', alignItems: 'start', overflow: 'hidden',
-      border: '1px solid var(--win-border-active)', color: 'var(--blue-dark)',
-      font: '600 11px/1.5 var(--mono)', textIndent: '4px', cursor: 'grab'
-    });
     bindDrag(block, event => {
       if (compact.matches) return;
       event.preventDefault();
@@ -702,7 +829,7 @@
       updateAplomb();
     }, () => {
       saveLayout();
-      controller.el.style.zIndex = controller.z;
+      controller.el.style.zIndex = layerOf(controller);
       block.style.cursor = 'grab';
       block.classList.remove('is-dragging');
     });
@@ -728,7 +855,7 @@
     const map = root.querySelector('.aplomb-minimap');
     if (map && w && h) {
       map.style.aspectRatio = `${w} / ${h}`;
-      map.style.maxWidth = `${200 * w / h}px`;
+      map.style.maxWidth = `${156 * w / h}px`;
       // Patch proxies in place: reparenting or replacing a captured node loses the drag.
       const blocks = new Map();
       for (const block of map.querySelectorAll('.minimap-win')) {
@@ -741,11 +868,10 @@
         const block = blocks.get(win) || minimapBlock(map, win, controller);
         const rect = frameOf(win);
         block.classList.toggle('is-focused', win === active);
+        block.setAttribute('aria-pressed', String(win === active));
         Object.assign(block.style, {
-          background: win === active ? 'color-mix(in srgb, var(--desk-accent) 24%, transparent)' : 'var(--desk-line)',
-          boxShadow: win === active ? 'inset 0 2px var(--desk-accent)' : 'none',
           left: `${rect.x / w * 100}%`, top: `${rect.y / h * 100}%`,
-          width: `${rect.w / w * 100}%`, height: win.maximized ? '100%' : `${rect.h / h * 100}%`, zIndex: win.z
+          width: `${rect.w / w * 100}%`, height: win.maximized ? '100%' : `${rect.h / h * 100}%`, zIndex: win === active ? topZ + 2 : win.z
         });
       }
     }
@@ -782,7 +908,7 @@
       else if (!compact.matches) constrain(win);
       paint(win);
     }
-    if (arrangement) arrange(arrangement.map(id => windows.get(id)));
+    if (arrangement) arrange(arrangement.map(id => windows.get(id)), false);
     syncWindows();
     if (!compact.matches) scheduleLayout();
   }
@@ -1155,6 +1281,7 @@
       reading.reset();
       win.postId = id;
       if (activeId === win.id || win.z > 0) saveLayout();
+      cancelMotion(article);
       toc?.replaceChildren();
       article.setAttribute('aria-busy', 'true');
       article.replaceChildren(element('p', 'article-loading', '正在读取档案内容……'));
@@ -1192,11 +1319,17 @@
     });
     const sizes = app.querySelectorAll('.reader-font [data-font-size]');
     sizes.forEach(control => control.addEventListener('click', () => {
+      if (control.getAttribute('aria-pressed') === 'true') return;
+      // Hold the first readable block at the same inset when lines reflow.
+      const top = article.getBoundingClientRect().top;
+      const anchor = article.scrollTop > 0 && [...article.children].find(node => node.getBoundingClientRect().bottom > top + 16);
+      const before = anchor && anchor.getBoundingClientRect().top;
       sizes.forEach(item => {
         if (!['sm', 'md', 'lg'].includes(item.dataset.fontSize)) return;
         pressed(item, item === control);
         article.classList.toggle(`is-font-${item.dataset.fontSize}`, item === control);
       });
+      if (anchor) article.scrollTop += anchor.getBoundingClientRect().top - before;
       reading.schedule();
     }));
     const initialPosts = posts;
@@ -1258,6 +1391,7 @@
       }));
       else actions.append(button('sys-note-link', '手记 ↗', () => openApp('reader', { postId })));
     }
+    if (inspecting) (actions.querySelector('.sys-live-btn, .sys-compare-btn') || actions.firstElementChild)?.classList.add('is-primary');
     return actions;
   }
   function systemCard(project, sysWin) {
@@ -1276,7 +1410,8 @@
   }
   function renderInspector(inspector, project, sysWin, close) {
     const head = systemHead(project, true);
-    const dismiss = button('sys-inspector-close', '×', close);
+    const dismiss = button('sys-inspector-close', '', close);
+    dismiss.append(chromeIcon('close'));
     dismiss.setAttribute('aria-label', '关闭架构检视');
     head.append(dismiss);
     const summary = element('div', 'sys-inspector-summary');
@@ -1339,7 +1474,9 @@
         if (active) selected = card;
       }
       sysWin.projectId = selected ? id : null;
+      if (!selected) cancelMotion(inspector);
       inspector.hidden = !selected;
+      app.classList.toggle('is-inspecting', !!selected);
       if (!selected) {
         inspector.replaceChildren();
         delete inspector.dataset.systemId;
@@ -1350,6 +1487,7 @@
     function closeInspector() {
       const trigger = grid.querySelector('.is-highlighted .sys-inspect-btn');
       selectCard(null);
+      app.classList.remove('is-inspecting');
       trigger?.focus({ preventScroll: true });
       trigger?.scrollIntoView({ block: 'nearest' });
     }
@@ -1368,7 +1506,9 @@
       if (!project) return;
       if (layer !== 'all' && layer !== project.layer) filterBy('all');
       const card = selectCard(id);
+      cancelMotion(inspector);
       renderInspector(inspector, project, sysWin, closeInspector);
+      app.classList.add('is-inspecting');
       inspector.scrollTop = 0;
       card?.scrollIntoView({ block: 'nearest' });
       inspector.focus({ preventScroll: true });
@@ -1404,11 +1544,11 @@
       ['git-sync', '分支与远端同步'], ['scope-guard', '变更范围符合约定'],
       ['security-gate', '敏感文件检查通过'], ['pr-craft', '提交说明与交付清单完整']
     ]) {
-      const row = line('');
-      row.append(element('span', 'term-ok', '✓ PASS  '), element('strong', '', group), element('span', 'term-muted', `  ·  ${detail}`));
+      const row = line('', 'term-audit');
+      row.append(element('span', 'term-ok', '✓ PASS'), element('strong', '', group), element('span', 'term-muted', detail));
       output.append(row);
     }
-    output.append(line('< 38 ms · 0 Token · tier=standard · L1 Fast-Path · 19/19 rules evaluated', 'term-ok'));
+    output.append(line('< 38 ms · 0 Token · tier=standard · L1 Fast-Path · 19/19 rules evaluated', 'term-ok term-summary'));
   }
   function renderSkills(output, domain, query) {
     const matches = skills.filter(skill => {
@@ -1626,6 +1766,35 @@
       }
     });
     body.append(app);
+    function fitTerminal() {
+      const height = app.clientHeight;
+      app.style.setProperty('--term-client-h', height + 'px');
+      app.classList.toggle('is-short', height < 300);
+    }
+    function revealChip(chip) {
+      if (!chip || chip.parentElement !== chips) return;
+      const strip = chips.getBoundingClientRect();
+      const rect = chip.getBoundingClientRect();
+      if (rect.top < strip.top + 4) chips.scrollTop -= strip.top + 4 - rect.top;
+      else if (rect.bottom > strip.bottom - 4) chips.scrollTop += rect.bottom - strip.bottom + 4;
+    }
+    chips.addEventListener('focusin', event => revealChip(event.target.closest('.term-chip')));
+    chips.addEventListener('keydown', event => {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (!keys.includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      const children = [...chips.children];
+      const index = children.indexOf(event.target);
+      if (index < 0) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? children[0] : event.key === 'End' ? children.at(-1)
+        : children[clamp(index + (event.key === 'ArrowLeft' ? -1 : 1), 0, children.length - 1)];
+      next.focus({ preventScroll: true });
+      revealChip(next);
+    });
+    const observer = window.ResizeObserver && new ResizeObserver(fitTerminal);
+    observer?.observe(app);
+    fitTerminal();
+    termWin.dispose = () => observer?.disconnect();
     termWin.exec = command => submit(command, true);
   }
 
@@ -1640,19 +1809,25 @@
   let spectrumFrame = 0;
   let track = 0;
   let playing = false;
+  let spectrumAccent = '#1267b5';
+  function cacheSpectrumColor() {
+    spectrumAccent = getComputedStyle(document.body).getPropertyValue('--sd-action').trim() ||
+      getComputedStyle(document.body).getPropertyValue('--desk-accent').trim() || '#1267b5';
+  }
+  cacheSpectrumColor();
   function drawSpectrum(now) {
     spectrumFrame = 0;
     if (!spectrumCtx || document.hidden || compact.matches) return;
     const { width, height } = spectrum;
     const energy = playing && window.SodAudio?.getEnergy?.();
-    const step = width / 12;
+    const bars = 24;
+    const step = width / bars;
     const bar = Math.max(1, Math.round(step * .64));
     const base = Math.max(1, Math.round(height * .09));
     spectrumCtx.clearRect(0, 0, width, height);
-    const accent = isTitaniumTheme() ? '#d9b47a' : getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
-    spectrumCtx.fillStyle = accent || (window.SodTheme?.get?.() === 'dark' ? '#4fb9ee' : '#1267b5');
-    for (let i = 0; i < 12; i++) {
-      const band = i < 4 ? energy?.bass : i < 8 ? energy?.mid : energy?.overall;
+    spectrumCtx.fillStyle = spectrumAccent;
+    for (let i = 0; i < bars; i++) {
+      const band = i < bars / 3 ? energy?.bass : i < 2 * bars / 3 ? energy?.mid : energy?.overall;
       const gain = .85 + .22 * Math.sin(i * 2.3 + now * .005);
       const level = clamp(((band || 0) + (energy?.overall || 0) * .55) * gain, 0, 1);
       const h = base + Math.round(level * (height - base));
@@ -1673,14 +1848,16 @@
   function syncAudio(state) {
     playing = state?.playing ?? window.SodAudio?.getEnergy?.()?.playing ?? false;
     track = state?.track ?? window.SodAudio?.getTrack?.() ?? 0;
-    const label = playing ? 'Ⅱ 暂停' : '▶ 播放';
+    const label = playing ? '暂停' : '播放';
     setText(byId('desk-signal-state'), playing ? 'LIVE' : 'STANDBY');
-    setText(byId('studio-play-label'), label);
+    byId('studio-play-label')?.replaceChildren(chromeIcon(playing ? 'pause' : 'play'), document.createTextNode(label));
     setText(byId('widget-audio-track'), trackNames[track] || trackNames[0]);
-    setText(widgetPlay, label);
+    widgetPlay?.replaceChildren(chromeIcon(playing ? 'pause' : 'play'), document.createTextNode(playing ? '暂停' : '播放'));
     widgetPlay?.setAttribute('aria-pressed', String(playing));
     refreshSpectrum();
   }
+  byId('widget-audio-prev')?.replaceChildren(chromeIcon('previous'));
+  byId('widget-audio-next')?.replaceChildren(chromeIcon('next'));
   widgetPlay?.addEventListener('click', () => window.SodAudio?.toggle?.());
   byId('widget-audio-prev')?.addEventListener('click', () => window.SodAudio?.setTrack?.((track + 2) % 3, true));
   byId('widget-audio-next')?.addEventListener('click', () => window.SodAudio?.setTrack?.((track + 1) % 3, true));
@@ -1755,6 +1932,7 @@
     setText(byId('studio-void-label'), dark ? '纯净零纹暗室' : '纯净零纹光室');
   }
   function syncTheme() {
+    cacheSpectrumColor();
     syncAppIcons();
     syncWallpaperPreviews();
     refreshSpectrum();
@@ -1809,13 +1987,16 @@
   let previousFocus;
   function showLauncher(show) {
     if (!panel || !launcher || !grid || show === !panel.hidden) return;
+    resetDock();
+    if (!show) cancelMotion(panel);
     panel.hidden = !show;
     launcher.setAttribute('aria-expanded', String(show));
     if (show) {
       previousFocus = document.activeElement;
       grid.firstElementChild?.focus({ preventScroll: true });
+      launcherEntrance();
     } else if (panel.contains(document.activeElement) || document.activeElement === document.body) {
-      (previousFocus?.isConnected ? previousFocus : launcher).focus({ preventScroll: true });
+      (previousFocus?.isConnected && previousFocus !== document.body && !previousFocus.closest('[hidden], [inert]') ? previousFocus : launcher).focus({ preventScroll: true });
     }
   }
   launcher?.addEventListener('click', () => showLauncher(panel?.hidden));
@@ -1845,15 +2026,125 @@
     item.append(appGlyph(key, element('span', 'dock-glyph dock-icon'), 'dock-app-logo'), element('span', 'dock-label', app.label));
     const wrap = element('div', 'dock-item-wrap');
     const preview = element('div', 'dock-preview');
+    const info = element('div', 'dock-preview-info');
+    info.append(element('strong', 'dock-preview-title'), element('span', 'dock-preview-state'));
     const center = button('dock-preview-btn dock-preview-center', '', () => centerWindow(latest(key)));
-    center.append(centerIconSvg());
-    const close = button('dock-preview-btn dock-preview-close', '×', () => dismiss(latest(key), true));
+    center.append(chromeIcon('center'));
+    const close = button('dock-preview-btn dock-preview-close', '', () => dismiss(latest(key), true));
+    close.append(chromeIcon('close'));
     center.setAttribute('aria-label', `居中 ${app.label}`);
     close.setAttribute('aria-label', `关闭 ${app.label}`);
-    preview.append(element('strong', 'dock-preview-title'), center, close);
+    preview.append(info, center, close);
     wrap.append(item, preview);
     dock?.append(wrap);
+    bindDockPreview(wrap);
   }
+
+  const dockSurface = byId('tarv-dock');
+  let dockCenters = [];
+  let dockFrame = 0;
+  let dockPointer = null;
+  const dockPreviewTimers = new Map();
+  function hideDockPreview(wrap) {
+    clearTimeout(dockPreviewTimers.get(wrap));
+    dockPreviewTimers.delete(wrap);
+    wrap.classList.remove('is-previewing');
+    const preview = wrap.querySelector('.dock-preview');
+    if (preview) preview.inert = true;
+  }
+  function resetDock(keepFocus = false) {
+    if (dockFrame) cancelAnimationFrame(dockFrame);
+    dockSurface?.classList.add('is-proximity-reset');
+    dockFrame = 0;
+    dockPointer = null;
+    for (const { glyph } of dockCenters) glyph.style.transform = '';
+    for (const wrap of dock?.children || []) {
+      if (keepFocus !== true && wrap.querySelector('.dock-preview')?.contains(document.activeElement)) {
+        wrap.querySelector('.dock-item').focus({ preventScroll: true });
+      }
+      if (keepFocus !== true || !wrap.contains(document.activeElement)) hideDockPreview(wrap);
+    }
+  }
+  function cacheDockCenters() {
+    resetDock(true);
+    dockCenters = [...dockSurface.querySelectorAll('.dock-item, .dock-launcher-btn')].map(item => {
+      const rect = item.getBoundingClientRect();
+      return { glyph: item.querySelector('.dock-glyph, img'), center: rect.left + rect.width / 2 };
+    }).filter(item => item.glyph);
+    const preview = dock.querySelector('.is-previewing');
+    if (preview) {
+      if (compact.matches) {
+        if (preview.contains(document.activeElement)) preview.querySelector('.dock-item').focus({ preventScroll: true });
+        hideDockPreview(preview);
+      } else showDockPreview(preview);
+    }
+  }
+  function showDockPreview(wrap) {
+    if (compact.matches || cancelDrag || !panel.hidden || byId('cmd-palette')?.open ||
+        !byId('desk-context-menu').hidden || !byId('alt-tab-overlay').hidden || !wrap.classList.contains('is-running')) return;
+    const preview = wrap.querySelector('.dock-preview');
+    preview.style.setProperty('--preview-offset', '0px');
+    const rect = preview.getBoundingClientRect();
+    const offset = rect.left < 8 ? 8 - rect.left : rect.right > innerWidth - 8 ? innerWidth - 8 - rect.right : 0;
+    preview.style.setProperty('--preview-offset', offset + 'px');
+    preview.inert = false;
+    wrap.classList.add('is-previewing');
+  }
+  function bindDockPreview(wrap) {
+    wrap.querySelector('.dock-preview').inert = true;
+    wrap.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(dockPreviewTimers.get(wrap));
+      dockPreviewTimers.set(wrap, setTimeout(() => { dockPreviewTimers.delete(wrap); showDockPreview(wrap); }, 180));
+    });
+    wrap.addEventListener('pointerleave', () => {
+      if (!wrap.contains(document.activeElement)) hideDockPreview(wrap);
+    });
+    wrap.addEventListener('focusin', () => {
+      clearTimeout(dockPreviewTimers.get(wrap));
+      showDockPreview(wrap);
+    });
+    wrap.addEventListener('focusout', event => {
+      if (!wrap.contains(event.relatedTarget)) hideDockPreview(wrap);
+    });
+  }
+  dockSurface?.addEventListener('pointermove', event => {
+    if (reducedMotion.matches || event.target.closest('.dock-preview')) return;
+    if (compact.matches || event.pointerType === 'touch' || event.buttons ||
+        cancelDrag || !panel.hidden || !byId('desk-context-menu').hidden || !byId('alt-tab-overlay').hidden ||
+        byId('cmd-palette')?.open) return resetDock();
+    dockSurface.classList.remove('is-proximity-reset');
+    dockPointer = event.clientX;
+    if (dockFrame) return;
+    dockFrame = requestAnimationFrame(() => {
+      dockFrame = 0;
+      for (const { glyph, center } of dockCenters) {
+        const weight = Math.max(0, 1 - Math.abs(dockPointer - center) / 92) ** 2;
+        glyph.style.transform = 'translateY(' + (-2 * weight).toFixed(3) + 'px) scale(' + (1 + .1 * weight).toFixed(4) + ')';
+      }
+    });
+  }, { passive: true });
+  dockSurface?.addEventListener('pointerleave', () => resetDock(true));
+  dockSurface?.addEventListener('pointercancel', resetDock);
+  dockSurface?.addEventListener('focusout', event => {
+    if (!dockSurface.contains(event.relatedTarget)) resetDock();
+  });
+  dockSurface?.addEventListener('pointerdown', () => resetDock(true));
+  window.addEventListener('blur', resetDock);
+  window.addEventListener('resize', cacheDockCenters);
+  reducedMotion.addEventListener('change', resetDock);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetDock(); });
+  document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') resetDock(); }, true);
+  document.addEventListener('focusin', event => { if (event.target.closest('#cmd-palette')) resetDock(); });
+  window.addEventListener('pagehide', () => {
+    resetDock();
+    cancelMotion(shell);
+    for (const { cue, timer } of arrivals.values()) { clearTimeout(timer); cue.remove(); }
+    arrivals.clear();
+  });
+  if (window.ResizeObserver) new ResizeObserver(cacheDockCenters).observe(dockSurface);
+  document.fonts?.ready.then(cacheDockCenters);
+  cacheDockCenters();
 
   // Launcher tiles retain their own linear order.
   function savedOrder(key, defaults) {
@@ -1872,6 +2163,10 @@
       else target.before(tile);
       tile.focus({ preventScroll: true });
       save(storageKey, JSON.stringify([...host.children].map(item => item.dataset.app)));
+      const position = [...host.children].indexOf(tile) + 1;
+      setText(byId('tarv-order-status'), apps[tile.dataset.app].label + '，第 ' + position + ' 位');
+      tile.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      springGlyph(tile);
     }
     tile.addEventListener('keydown', event => {
       const keys = ['ArrowLeft', 'ArrowRight'];
@@ -1907,6 +2202,7 @@
     const app = apps[key];
     const tile = button('tarv-tile', '', () => openApp(key));
     tile.dataset.app = tile.dataset.openApp = key;
+    tile.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
     tile.title = `${app.title} · Alt+← / → 调整顺序`;
     tile.append(appGlyph(key, element('span', 'tarv-tile-icon tarv-icon'), 'tarv-app-logo'),
       element('strong', '', app.label), element('small', '', app.title));
@@ -2036,9 +2332,10 @@
     }, true);
     icon.addEventListener('dblclick', () => { if (!suppressClick) openApp(key); });
     icon.addEventListener('keydown', event => {
+      cancelMotion(icon);
       if (event.key === 'Enter') {
         event.preventDefault();
-        if (!event.repeat) openApp(key);
+        if (!event.repeat) { openApp(key); springGlyph(icon); }
       } else if (event.altKey && Object.hasOwn(arrowSteps, event.key) && renderedCells.has(key)) {
         event.preventDefault();
         const [dx, dy] = arrowSteps[event.key];
@@ -2072,7 +2369,7 @@
       icon.style.transform = '';
       iconGhost.hidden = true;
       suppressClick = start.moved || start.touch;
-      if (commit && start.moved) moveIcon(key, start.target);
+      if (commit && start.moved) { moveIcon(key, start.target); springGlyph(icon); }
       else if (start.moved) renderIcons();
       else if (commit && start.touch) {
         selectIcon(icon);
@@ -2093,21 +2390,30 @@
     'reset-layout': resetLayout,
     'reset-icons': resetIcons,
     'toggle-desktop': toggleDesktop,
+    'switch-window': () => { if (windows.size) cycleSwitcher(false); },
     'next-wallpaper': () => setWallpaper(wallpapers[(wallpapers.indexOf(document.body.dataset.wallpaper) + 1) % wallpapers.length]),
     'toggle-theme': () => window.SodTheme?.toggle?.(),
     'open-studio': () => openApp('studio')
   };
+  let menuFocus;
   function closeMenu() {
-    if (menu) menu.hidden = true;
+    if (!menu || menu.hidden) return;
+    const restoreFocus = menu.contains(document.activeElement);
+    cancelMotion(menu);
+    menu.hidden = true;
+    if (restoreFocus) (menuFocus?.isConnected && menuFocus !== document.body && !menuFocus.closest('[hidden], [inert]') ? menuFocus : launcher)?.focus({ preventScroll: true });
   }
   shell.addEventListener('contextmenu', event => {
     if (!menu || event.target.closest('.os-window, .desk-capsule, .tarv-dock, .tarv-panel-card, .desk-widget, input, textarea')) return;
     event.preventDefault();
     showLauncher(false);
     closeSwitcher();
+    resetDock();
+    if (menu.hidden) menuFocus = document.activeElement;
+    menu.scrollTop = 0;
     menu.hidden = false;
-    menu.style.left = `${clamp(event.clientX, 0, Math.max(0, innerWidth - menu.offsetWidth))}px`;
-    menu.style.top = `${clamp(event.clientY, 0, Math.max(0, innerHeight - menu.offsetHeight))}px`;
+    menu.style.left = `${clamp(event.clientX, 8, Math.max(8, innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${clamp(event.clientY, 8, Math.max(8, innerHeight - menu.offsetHeight - 8))}px`;
     menu.querySelector('[data-ctx-action]')?.focus({ preventScroll: true });
   });
   menu?.addEventListener('click', event => {
@@ -2116,12 +2422,28 @@
     closeMenu();
     contextActions[action]();
   });
+  menu?.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = [...menu.querySelectorAll('[role="menuitem"]')];
+    const index = items.indexOf(document.activeElement);
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+      : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+    items[next]?.focus({ preventScroll: true });
+    items[next]?.scrollIntoView({ block: 'nearest' });
+  });
   document.addEventListener('pointerdown', event => {
     if (!menu?.contains(event.target)) closeMenu();
     if (!icons?.contains(event.target)) selectIcon(null);
   }, true);
   document.addEventListener('click', event => { if (!menu?.contains(event.target)) closeMenu(); });
-  window.addEventListener('scroll', closeMenu, true);
+  window.addEventListener('scroll', event => {
+    if (event.target !== menu) closeMenu();
+  }, true);
+  window.addEventListener('resize', closeMenu);
+  menu?.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) queueMicrotask(closeMenu);
+  });
   window.addEventListener('blur', closeMenu);
 
   // Freeze MRU order until Alt is released. Cycling alone never changes focus or z.
@@ -2129,20 +2451,24 @@
   const switchList = byId('alt-tab-list');
   let switchIndex = -1;
   function closeSwitcher(id) {
-    if (overlay) overlay.hidden = true;
+    const restoreFocus = overlay?.contains(document.activeElement);
+    if (overlay) { cancelMotion(overlay); overlay.hidden = true; }
     switchIndex = -1;
     if (windows.has(id)) focusWindow(id);
+    else if (restoreFocus) focusWindow(activeId);
   }
   function cycleSwitcher(backward) {
     if (switchIndex < 0) {
       closeMenu();
       showLauncher(false);
+      resetDock();
       const ordered = [...windows.values()].sort((a, b) => b.z - a.z);
       switchList.replaceChildren(...ordered.map(win => {
         const item = button('alt-tab-item', '', () => closeSwitcher(win.id));
         item.dataset.winId = win.id;
         item.append(appGlyph(win.app, element('span', 'alt-tab-code'), 'win-app-logo', 18), element('strong', 'alt-tab-title', win.title),
-          element('small', 'alt-tab-state', win.minimized ? 'MINIMIZED' : 'ACTIVE'));
+          element('small', 'alt-tab-state', win.minimized ? 'MINIMIZED' : win.id === activeId ? 'CURRENT' : 'RUNNING'),
+          element('span', 'alt-tab-candidate', 'SELECTED'));
         return item;
       }));
       overlay.hidden = false;
@@ -2154,6 +2480,7 @@
       item.classList.toggle('is-selected', index === switchIndex);
       item.setAttribute('aria-pressed', String(index === switchIndex));
     });
+    items[switchIndex]?.focus({ preventScroll: true });
     items[switchIndex]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
   document.addEventListener('keyup', event => {

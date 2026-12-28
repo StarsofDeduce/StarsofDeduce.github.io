@@ -20,6 +20,13 @@
   const reader = shell.querySelector('.article-stage');
   const systemIndex = byId('system-index');
   const meter = systemIndex.closest('.signal-meter');
+  systemIndex.setAttribute('aria-hidden', 'true');
+  meter.setAttribute('aria-label', '系统索引 2410 · 在线');
+  function play(key, target, start, settle) {
+    if (window.SDMotion) window.SDMotion.play(key, target, start, settle);
+    else settle();
+  }
+  const adapter = instance => ({ stop: () => instance.pause(), finished: instance.then(() => undefined) });
   const classicElements = [stage, byId('clock'), byId('next-panel').parentElement,
     byId('mobile-audio-toggle'), systemIndex.parentElement];
   const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
@@ -27,10 +34,36 @@
   let currentView;
   let indexedPosts = [];
   let returnFocus, returnScroll = 0;
+  let chainDrawn = false;
+  const chainPath = document.querySelector('.chain-route path');
   history.scrollRestoration = 'manual';
+
+  function drawPublishingChain() {
+    if (chainDrawn) return;
+    chainDrawn = true;
+    const path = chainPath;
+    if (!path) return;
+    play('publishing-route', path, anime => {
+      const drawable = anime.svg.createDrawable(path);
+      return adapter(anime.animate(drawable, { draw: ['0 0', '0 1'], duration: 260, ease: 'outQuad' }));
+    }, () => {
+      for (const name of ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset']) path.removeAttribute(name);
+    });
+  }
+
+  // In a single column the publishing diagram may be several screens below the name.
+  if (chainPath && window.IntersectionObserver) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || currentView !== 'identity' || !reader.hidden) return;
+      observer.disconnect();
+      drawPublishingChain();
+    }, { rootMargin: '0px 0px -58px' });
+    observer.observe(chainPath.parentElement);
+  }
 
   // The player, spectrum and header stay attached throughout the reader's lifetime.
   function showPage(view, reading) {
+    document.querySelectorAll('.view-panel.is-active, .article-stage:not([hidden])').forEach(panel => window.SDMotion?.cancelWithin(panel));
     document.body.classList.toggle('article-page', reading);
     shell.classList.toggle('article-shell', reading);
     classicElements.forEach(node => { node.hidden = reading; });
@@ -49,7 +82,7 @@
       } else link.removeAttribute('aria-current');
     });
     byId('channel-status').textContent = reading ? 'DOCUMENT CHANNEL' : channels[view];
-    meter.setAttribute('aria-label', reading ? '读取权限' : `系统索引 ${systemIndex.textContent}`);
+    meter.setAttribute('aria-label', reading ? '读取权限' : '系统索引 2410 · 在线');
     if (reading) return syncMotion();
     description.content = indexDescription;
     document.dispatchEvent(new CustomEvent('sod:viewchange', { bubbles: true, detail: { view } }));
@@ -72,12 +105,20 @@
         history.pushState({ view, scrollY: top }, '', url);
       }
     }
-    if (!returning && same) return;
+    if (!returning && same) {
+      if (traversal) window.scrollTo({ top: top || 0, behavior: 'instant' });
+      return;
+    }
     if (returning) window.SodPost.closeArticle();
-    if (view !== 'systems') window.SodSystems?.closeDrawer();
+    if (view !== 'systems') window.SodSystems?.closeDrawer(false);
     currentView = view;
     stage.classList.toggle('is-returning', returning);
     showPage(view, false);
+    const brief = document.querySelector(`[data-panel="${view}"] .section-brief`);
+    if (brief) play('route-rule', brief, anime => adapter(anime.animate(brief, {
+      '--relay': [0, 1], delay: 120, duration: 90, ease: 'outQuad'
+    })), () => brief.style.setProperty('--relay', '1'));
+    if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
     if (returning && same) returnFocus?.focus({ preventScroll: true });
     window.scrollTo({ top: top || 0, behavior: 'instant' });
   }
@@ -94,7 +135,7 @@
       returnScroll = window.scrollY;
       if (!traversal) savePanel();
     }
-    window.SodSystems?.closeDrawer();
+    window.SodSystems?.closeDrawer(false);
     if (reader.hidden) returnFocus = document.activeElement;
     if (!traversal) {
       // Keep one reader entry so Back always reaches the originating panel, even after paging.
@@ -133,8 +174,8 @@
     const trigger = event.target.closest('[data-view], [data-jump], .topbar .brand, .article-error a');
     if (trigger) {
       event.preventDefault();
+      if (trigger.matches('.feature-card[data-feature="tar-v"]') && window.SodSystems?.openDrawer('tar-v', trigger)) return;
       setView(trigger.dataset.view || trigger.dataset.jump || trigger.hash?.slice(1) || 'overview');
-      if (trigger.matches('.feature-card[data-feature="tar-v"]')) window.SodSystems?.openDrawer('tar-v');
       return;
     }
     if (!link || link.pathname !== postPath || !link.matches('a.dispatch-card, a.forum-row, a.build-log-link, a.capability-note-link, #drawer-actions a, .article-pager a, .related-list a, .markdown-body a')) return;
@@ -185,15 +226,26 @@
   const sequence = overview.querySelector('.hero-sequence');
   const slides = overview.querySelectorAll('[data-hero-slide]');
   const dots = sequence.querySelectorAll('[data-hero-to]');
+  const playback = byId('hero-playback');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const compact = matchMedia('(max-width: 920px)');
   const motionBlocked = () => !reader.hidden || currentView !== 'overview' || document.hidden || reducedMotion.matches;
   const overlayOpen = () => document.querySelector('dialog[open], #boot-sequence:not([hidden])');
   let activeHero = 0, elapsed = 0, duration = 5200, lastTick = 0, autoplayFrame = 0;
-  let controlsHovered = false, wheelUnlock = 0;
+  let controlsHovered = false, heroFocused = false, userPaused = false, wheelUnlock = 0;
+  let explicitPlay = false;
   let px = 0, py = 0, targetX = 0, targetY = 0, pointerFrame = 0;
 
+  let slideRevision = 0;
   function setHero(index, manual = true) {
+    const revision = ++slideRevision;
+    const outgoing = slides[activeHero];
+    const changed = activeHero !== (index + slides.length) % slides.length;
+    window.SDMotion?.cancelWithin(outgoing);
     activeHero = (index + slides.length) % slides.length;
+    if (outgoing !== slides[activeHero] && outgoing.contains(document.activeElement)) {
+      dots[activeHero].focus({ preventScroll: true });
+    }
     slides.forEach((slide, i) => {
       const active = i === activeHero;
       slide.classList.toggle('is-active', active);
@@ -209,9 +261,28 @@
     elapsed = 0;
     lastTick = performance.now();
     sequence.style.setProperty('--hero-progress', '0');
+    if (changed) {
+      const phrases = slides[activeHero].querySelectorAll('.hero-copy .micro-label, .hero-copy h1, .hero-lead');
+      phrases.forEach((phrase, i) => play('hero-phrase', phrase, anime => adapter(anime.animate(phrase, {
+        opacity: [0, 1], translateY: [8, 0], delay: i * 35, duration: 160, ease: 'outQuad'
+      })), () => { phrase.style.opacity = '1'; phrase.style.transform = 'none'; }));
+      const art = slides[activeHero].querySelector('.hero-character');
+      const portrait = art.parentElement;
+      const reveal = () => {
+        if (revision !== slideRevision || motionBlocked()) return;
+        play('hero-art', portrait, anime => adapter(anime.animate(portrait, {
+          opacity: [.38, 1], duration: 220, ease: 'outQuad'
+        })), () => { portrait.style.opacity = ''; });
+      };
+      if (!motionBlocked()) art.decode().then(reveal).catch(() => {});
+    }
   }
 
   function advance(now) {
+    if (motionBlocked() || overlayOpen() || heroFocused || userPaused) {
+      autoplayFrame = 0;
+      return;
+    }
     elapsed += Math.max(0, now - lastTick);
     lastTick = now;
     if (elapsed >= duration) setHero(activeHero + 1, false);
@@ -242,7 +313,10 @@
       if (px || py) translate(0, 0);
     }
     if (!reader.hidden || currentView !== 'overview') controlsHovered = false;
-    if (blocked || controlsHovered) {
+    heroFocused = overview.querySelector('.hero-slides').contains(document.activeElement);
+    if (document.activeElement !== playback) explicitPlay = false;
+    if (explicitPlay) heroFocused = false;
+    if (blocked || (controlsHovered && !explicitPlay) || heroFocused || userPaused) {
       cancelAnimationFrame(autoplayFrame);
       autoplayFrame = 0;
     } else if (!autoplayFrame) {
@@ -252,7 +326,7 @@
   }
 
   overview.addEventListener('pointermove', event => {
-    if (motionBlocked() || event.pointerType === 'touch' || overlayOpen()) return;
+    if (motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
     const rect = overview.getBoundingClientRect();
     const clamp = n => Math.max(-1, Math.min(1, n));
     targetX = clamp(2 * (event.clientX - rect.left) / rect.width - 1);
@@ -276,24 +350,36 @@
     if (!pointerFrame && (px || py)) pointerFrame = requestAnimationFrame(easePointer);
   });
   dots.forEach(dot => dot.addEventListener('click', () => setHero(Number(dot.dataset.heroTo))));
+  overview.addEventListener('focusin', syncMotion);
+  overview.addEventListener('focusout', () => queueMicrotask(syncMotion));
+  playback.addEventListener('click', () => {
+    userPaused = !userPaused;
+    explicitPlay = !userPaused;
+    playback.textContent = userPaused ? '播放' : '暂停';
+    playback.setAttribute('aria-pressed', String(userPaused));
+    playback.setAttribute('aria-label', userPaused ? '播放自动轮播' : '暂停自动轮播');
+    syncMotion();
+  });
   overview.addEventListener('wheel', event => {
     if (compact.matches || currentView !== 'overview' || overlayOpen() || event.ctrlKey || event.metaKey) return;
     if (!event.deltaY || (!event.deltaMode && Math.abs(event.deltaY) < 12)) return;
     // On short desktop viewports the lower band must still be reachable by scrolling.
-    if (document.documentElement.scrollHeight > innerHeight + 2 && !event.target.closest('.hero-slides')) return;
+    if (document.documentElement.scrollHeight > innerHeight + 2 || heroFocused) return;
     event.preventDefault();
     const now = performance.now();
     if (now < wheelUnlock) return;
     wheelUnlock = now + 620;
     setHero(activeHero + Math.sign(event.deltaY));
   }, { passive: false });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  sequence.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     if (!reader.hidden || currentView !== 'overview' || event.defaultPrevented || event.isComposing || overlayOpen()) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (document.activeElement.matches('input, select, textarea, [role="textbox"]') || document.activeElement.isContentEditable) return;
     event.preventDefault();
-    setHero(activeHero + (event.key === 'ArrowDown' ? 1 : -1));
+    const next = (activeHero + (event.key === 'ArrowRight' ? 1 : -1) + slides.length) % slides.length;
+    dots[next].focus({ preventScroll: true });
+    setHero(next);
   });
   const overlayObserver = new MutationObserver(syncMotion);
   document.querySelectorAll('dialog, #boot-sequence').forEach(node => {
@@ -302,6 +388,9 @@
   document.addEventListener('sod:viewchange', syncMotion);
   document.addEventListener('visibilitychange', syncMotion);
   reducedMotion.addEventListener('change', syncMotion);
+  document.addEventListener('sod:motionchange', syncMotion);
+  window.addEventListener('pagehide', () => { cancelAnimationFrame(autoplayFrame); cancelAnimationFrame(pointerFrame); autoplayFrame = pointerFrame = 0; });
+  window.addEventListener('pageshow', syncMotion);
   setHero(0, false);
   setView(location.hash.slice(1));
   document.documentElement.dataset.viewHydrated = '1';
@@ -377,63 +466,148 @@
     if (!counts.has(selectedTag)) selectedTag = '';
     tagRail.innerHTML = ['', ...tags].map(tag => `<button type="button" class="filter-pill" data-tag="${escapeHTML(tag)}">${escapeHTML(tag || '全部')}</button>`).join('');
     syncTags();
-    syncTagRail();
+    scheduleTagRail(true);
   }
 
   function syncTags() {
     tagRail.querySelectorAll('[data-tag]').forEach(button => press(button, button.dataset.tag === selectedTag));
   }
 
-  function syncTagRail() {
-    const expanded = tagRail.classList.contains('is-expanded');
-    const width = tagRail.clientWidth;
-    let overflowCount = 0;
-    if (!expanded && width) {
-      // Count pills beyond the first viewport, independent of the current scroll position.
-      const edge = tagRail.getBoundingClientRect().left + tagRail.clientLeft + width - tagRail.scrollLeft;
-      for (const pill of tagRail.querySelectorAll('.filter-pill')) {
-        if (pill.getBoundingClientRect().right > edge + .5) overflowCount++;
-      }
-    }
-    tagRail.classList.toggle('is-overflowing', !expanded && overflowCount > 0);
-    if (!tagToggle) return;
-    tagToggle.hidden = !expanded && !overflowCount;
-    tagToggle.setAttribute('aria-expanded', String(expanded));
-    const label = expanded ? '收起' : `展开全部 (+${overflowCount})`;
-    if (tagToggle.textContent !== label) tagToggle.textContent = label;
+  // Read full pills once per frame, then write the viewport and its own scroll.
+  // The observed parent never depends on the width that is written to the rail.
+  const tagGroup = tagRail.parentElement;
+  let tagFrame = 0, tagScrollTimer = 0, tagStart = 0, tagEnd = 0, tagPivot = null, tagScrolling = false;
+  let railMoving = false, railTarget = 0;
+  function stopRail() {
+    clearTimeout(tagScrollTimer);
+    if (railMoving) window.SDMotion?.cancel('tag-reveal', tagRail);
   }
-
-  let tagFrame = 0;
-  function scheduleTagRail() {
-    if (tagFrame) return;
-    tagFrame = requestAnimationFrame(() => {
-      tagFrame = 0;
-      syncTagRail();
+  function revealRun(left, animate) {
+    railTarget = left;
+    const position = { x: tagRail.scrollLeft };
+    if (!animate || reducedMotion.matches || Math.abs(position.x - left) < 2) {
+      tagRail.scrollLeft = left;
+      return;
+    }
+    railMoving = true;
+    play('tag-reveal', tagRail, anime => adapter(anime.animate(position, {
+      x: left, duration: 130, ease: 'outQuad', onUpdate: () => { tagRail.scrollLeft = position.x; }
+    })), () => {
+      railMoving = false;
+      tagRail.scrollLeft = left;
     });
   }
+  function syncTagRail() {
+    if (!tagGroup.clientWidth) return;
+    if (!tagScrolling && railMoving && tagPivot == null) return;
+    stopRail();
+    const pills = [...tagRail.querySelectorAll('.filter-pill')];
+    if (!pills.length) return;
+    const expanded = tagRail.classList.contains('is-expanded');
+    const groupStyle = getComputedStyle(tagGroup);
+    const gap = parseFloat(getComputedStyle(tagRail).columnGap) || 7;
+    const capacity = Math.max(0, tagGroup.getBoundingClientRect().width - tagToggle.getBoundingClientRect().width - (parseFloat(groupStyle.columnGap) || 9));
+    const widths = pills.map(pill => pill.getBoundingClientRect().width);
+    const reachedEnd = tagRail.scrollWidth - tagRail.clientWidth - tagRail.scrollLeft <= 1;
+    const starts = [];
+    let total = 0;
+    widths.forEach((width, i) => { starts.push(total); total += width + (i < widths.length - 1 ? gap : 0); });
+    let start = Math.min(tagStart, pills.length - 1);
+    if (tagScrolling) {
+      const offset = tagRail.scrollLeft;
+      start = reachedEnd ? pills.length - 1 : starts.reduce((best, position, i) => Math.abs(position - offset) < Math.abs(starts[best] - offset) ? i : best, 0);
+    }
+    if (tagPivot != null && (tagPivot < tagStart || tagPivot > tagEnd || expanded)) start = tagPivot;
+    let end = start, size = widths[start] + 8;
+    while (end + 1 < pills.length && size + gap + widths[end + 1] <= capacity + .1) size += gap + widths[++end];
+    // At the tail, fill the run backwards; a selected pivot stays fully visible.
+    while (start > 0 && size + gap + widths[start - 1] <= capacity + .1) size += gap + widths[--start];
+    if (tagPivot != null && tagPivot > end) {
+      start = end = tagPivot; size = widths[start] + 8;
+      while (start > 0 && size + gap + widths[start - 1] <= capacity + .1) size += gap + widths[--start];
+    }
+    const outside = expanded ? 0 : pills.length - (end - start + 1);
+    tagToggle.hidden = false;
+    tagToggle.disabled = !expanded && !outside;
+    tagToggle.classList.toggle('is-unneeded', tagToggle.disabled);
+    tagToggle.setAttribute('aria-expanded', String(expanded));
+    tagToggle.textContent = expanded ? '收起' : `展开 +${outside}`;
+    tagToggle.setAttribute('aria-label', expanded ? '收起标签，保留所选标签' : `展开全部标签，当前还有 ${outside} 个标签在可见范围外`);
+    tagGroup.classList.add('is-measured');
+    tagRail.classList.toggle('is-overflowing', !expanded && outside > 0);
+    tagRail.style.setProperty('--rail-size', `${Math.min(capacity, size).toFixed(2)}px`);
+    revealRun(expanded ? 0 : starts[start], !expanded && (tagPivot != null || tagScrolling));
+    tagStart = start; tagEnd = end; tagPivot = null; tagScrolling = false;
+  }
+
+  function activePillIndex() {
+    const pill = tagRail.querySelector(':focus') || tagRail.querySelector('.is-active');
+    return pill ? [...tagRail.children].indexOf(pill) : null;
+  }
+
+  function scheduleTagRail(pivot = false) {
+    if (pivot === true) tagPivot = activePillIndex();
+    if (tagFrame) return;
+    tagFrame = requestAnimationFrame(() => { tagFrame = 0; syncTagRail(); });
+  }
+  document.fonts?.ready.then(() => scheduleTagRail(true));
 
   if (tagToggle) {
     try { tagRail.classList.toggle('is-expanded', localStorage.getItem(tagsExpandedKey) === 'true'); } catch { /* Storage is optional. */ }
     tagToggle.addEventListener('click', () => {
       const expanded = tagRail.classList.toggle('is-expanded');
-      syncTagRail();
+      scheduleTagRail(true);
       try { localStorage.setItem(tagsExpandedKey, String(expanded)); } catch { /* Keep this page's state. */ }
     });
   }
-  if (window.ResizeObserver) new ResizeObserver(scheduleTagRail).observe(tagRail);
+  if (window.ResizeObserver) {
+    let previousWidth = 0;
+    new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === previousWidth) return;
+      previousWidth = entry.contentRect.width;
+      // ResizeObserver runs before paint. Refit the new width without a frame of clipped text.
+      if (previousWidth) {
+        cancelAnimationFrame(tagFrame);
+        tagFrame = 0;
+        tagPivot = activePillIndex();
+        syncTagRail();
+      }
+    }).observe(tagGroup);
+  }
   window.addEventListener('resize', scheduleTagRail);
   document.fonts?.addEventListener('loadingdone', scheduleTagRail);
   document.addEventListener('sod:viewchange', event => {
     if (event.detail.view === 'intel') scheduleTagRail();
   });
+  tagRail.addEventListener('pointerdown', stopRail);
   tagRail.addEventListener('wheel', event => {
     if (!tagRail.classList.contains('is-overflowing') || event.ctrlKey || event.metaKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    stopRail();
     const maxScroll = tagRail.scrollWidth - tagRail.clientWidth;
     if (event.deltaY > 0 ? tagRail.scrollLeft >= maxScroll - .5 : tagRail.scrollLeft <= .5) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? tagRail.clientWidth : 1;
     tagRail.scrollLeft += event.deltaY * unit;
   }, { passive: false });
+  function snapRail() {
+    clearTimeout(tagScrollTimer);
+    if (railMoving || Math.abs(tagRail.scrollLeft - railTarget) <= 1 || tagRail.classList.contains('is-expanded')) return;
+    tagScrolling = true;
+    scheduleTagRail();
+  }
+  tagRail.addEventListener('scroll', () => {
+    clearTimeout(tagScrollTimer);
+    if (railMoving || Math.abs(tagRail.scrollLeft - railTarget) <= 1) return;
+    tagScrollTimer = setTimeout(snapRail, 90);
+  }, { passive: true });
+  tagRail.addEventListener('scrollend', snapRail);
+  tagRail.addEventListener('focusin', event => {
+    const pill = event.target.closest('[data-tag]');
+    if (!pill) return;
+    if (tagRail.classList.contains('is-expanded')) return;
+    tagPivot = [...tagRail.children].indexOf(pill);
+    scheduleTagRail();
+  });
 
   function renderForum() {
     const terms = [...new Set(search.value.toLowerCase().split(/\s+/).filter(Boolean))];
@@ -446,6 +620,7 @@
     if (sort.value === 'oldest') matches.sort((a, b) => a.date.localeCompare(b.date));
     const total = `${pad(indexedPosts.length)} 份记录`;
     byId('archive-count').textContent = selectedTag || terms.length ? `${pad(matches.length)} / ${total}` : total;
+    list.classList.toggle('is-empty', !matches.length);
     const grid = list.classList.contains('is-grid');
     const searchHits = text => terms.some(term => text.toLowerCase().includes(term));
     list.innerHTML = matches.map((post, i) => {
@@ -458,16 +633,19 @@
           <small>${mark(post.tags.join(' / ') || '未分类')}</small>
         </div>
         <time>${mark(post.date || '—')}</time>
-        <span class="forum-status">${post === indexedPosts[0] ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span>
+        <span class="forum-status${post === indexedPosts[0] ? ' is-new' : ''}">${post === indexedPosts[0] ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span>
       </a>`;
-    }).join('') || '<div class="forum-loading">没有匹配的档案，请尝试其他关键词。</div>';
+    }).join('') || '<div class="forum-loading forum-empty"><strong>没有匹配的档案</strong><p>换一个关键词，或清除筛选查看全部文章。</p><button type="button" class="action-button" data-clear-filters>清除筛选</button></div>';
     window.applyLinkPolicy?.(list);
   }
 
   function setLayout(layout) {
     list.classList.toggle('is-grid', layout === 'grid');
     document.querySelectorAll('[data-layout]').forEach(button => press(button, button.dataset.layout === layout));
-    if (indexedPosts.length) renderForum();
+    if (indexedPosts.length) {
+      renderForum();
+      if (currentView === 'intel') play('archive-layout', list, anime => adapter(anime.animate(list, { opacity: [.55, 1], duration: 140 })), () => { list.style.opacity = '1'; });
+    }
   }
   let layout;
   try { layout = localStorage.getItem(layoutKey); } catch { /* Storage is optional. */ }
@@ -481,10 +659,18 @@
     if (!button) return;
     selectedTag = button.dataset.tag;
     syncTags();
+    scheduleTagRail(true);
     renderForum();
   });
+  list.addEventListener('click', event => {
+    if (!event.target.closest('[data-clear-filters]')) return;
+    search.value = ''; selectedTag = '';
+    syncTags(); scheduleTagRail(true); renderForum();
+    search.focus({ preventScroll: true });
+  });
   sort.addEventListener('change', renderForum);
-  search.addEventListener('input', renderForum);
+  search.addEventListener('input', event => { if (!event.isComposing) renderForum(); });
+  search.addEventListener('compositionend', renderForum);
   search.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
@@ -613,22 +799,32 @@
   loadMatrix();
   loadSystemCount();
 
-  const digits = '0123456789ABCDEF';
-  function scramble() {
-    if (!reader.hidden || document.hidden || reducedMotion.matches) return;
-    let frame = 0;
-    const timer = window.setInterval(() => {
-      if (++frame < 7 && !document.hidden && !reducedMotion.matches) {
-        systemIndex.textContent = Array.from({ length: 4 }, () => digits[Math.floor(Math.random() * 16)]).join('');
-      } else {
-        window.clearInterval(timer);
-        systemIndex.textContent = String(Math.floor(2100 + Math.random() * 7700));
-        if (reader.hidden) meter.setAttribute('aria-label', `系统索引 ${systemIndex.textContent}`);
-      }
-    }, 78);
+  // Give each reading its own hold even when the first paint is slow.
+  function resolveIndex() {
+    const boot = byId('boot-sequence');
+    if (!boot.hidden) {
+      const observer = new MutationObserver(() => {
+        if (!boot.hidden) return;
+        observer.disconnect();
+        resolveIndex();
+      });
+      observer.observe(boot, { attributes: true, attributeFilter: ['hidden'] });
+      return;
+    }
+    if (!systemIndex.getClientRects().length) return;
+    play('diagnostic', systemIndex, () => {
+      let timer;
+      const finished = new Promise(resolve => {
+        systemIndex.textContent = '24··';
+        timer = setTimeout(() => {
+          systemIndex.textContent = '241·';
+          timer = setTimeout(resolve, 80);
+        }, 80);
+      });
+      return { stop: () => clearTimeout(timer), finished };
+    }, () => { systemIndex.textContent = '2410'; });
   }
-  scramble();
-  window.setInterval(scramble, 2400);
+  window.addEventListener('load', resolveIndex, { once: true });
   const clock = byId('clock');
   function updateClock() {
     const now = new Date();

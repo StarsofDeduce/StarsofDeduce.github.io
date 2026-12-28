@@ -5,17 +5,21 @@
   const isDesk = document.body.classList.contains('desk-page');
 
   let departing = false;
-  async function leavePage(href, warp = false) {
+  function leavePage(href, warp = false) {
     if (departing || document.body.matches('.is-leaving, .is-leaving-back')) return;
     departing = true;
     if (warp && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.body.classList.add('is-leaving', 'is-warping');
-      await new Promise(resolve => setTimeout(resolve, 100));
     }
-    try { await window.SodAudio?.fadeOut?.(120); }
-    finally { location.assign(href); }
+    // The existing audio fade runs independently of the committed navigation.
+    try { window.SodAudio?.fadeOut?.(120)?.catch?.(() => {}); }
+    catch { /* A failed optional fade must not block departure. */ }
+    location.assign(href);
   }
-  window.addEventListener('pageshow', () => { departing = false; });
+  window.addEventListener('pageshow', () => {
+    departing = false;
+    document.body.classList.remove('is-leaving', 'is-leaving-back', 'is-warping');
+  });
 
   // Both classic pages share the signal meter and the page departure overlay.
   if (!isDesk) {
@@ -29,7 +33,6 @@
     document.querySelector('.topbar .signal-meter')?.addEventListener('dblclick', event => {
       if (event.button === 0) leavePage('./desk.html', true);
     });
-    window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving', 'is-leaving-back', 'is-warping'));
   }
 
   const dialog = document.getElementById('cmd-palette');
@@ -38,12 +41,14 @@
   if (!dialog || !input || !results) return;
 
   const isOpen = () => dialog.open;
+  const hints = dialog.querySelector('.cmd-hints');
   let posts = [];
   let projects = [];
   let loaded = false;
   let entries = [];
   let active = -1;
-  let moved = false;
+  let returnFocus;
+  let composing = false;
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
@@ -61,6 +66,20 @@
     window.SodPost?.setFontSize(sizes[(current + 1) % sizes.length]);
   }
 
+  function visitProfile() {
+    const link = document.querySelector('[data-github="StarsofDeduce"][href]');
+    if (link) return link.click();
+    // Reuse a locally configured repository origin, without a runtime URL literal.
+    const repository = projects.find(project => typeof project.repository === 'string')?.repository;
+    if (repository) {
+      const url = new URL(repository, location.href);
+      if (url.protocol === 'https:' && url.hostname === 'github.com' && /^\/starsofdeduce\//i.test(url.pathname)) {
+        return window.open(new URL('./', url).href, '_blank', 'noopener,noreferrer');
+      }
+    }
+    navigate('identity');
+  }
+
   const navigation = [
     ['关于本站', 'overview', '首页 总览 home about'],
     ['文章档案', 'intel', '文章目录 archive posts'],
@@ -75,7 +94,7 @@
 
   navigation.push({
     label: '移动端同步展示台 · Mobile Preview', hint: 'MOBILE', keywords: 'mobile phone 手机 移动端 预览 展台',
-    run: () => location.assign('./mobile.html')
+    run: () => leavePage('./mobile.html')
   });
 
   const deskApps = [
@@ -97,8 +116,8 @@
     ...['01 Original', '02 Restrained', '03 Tactical Groove'].map((label, i) => ({
       label, hint: '切换音轨', keywords: 'track music audio 音乐', run: () => window.SodAudio?.setTrack(i, true)
     })),
-    { label: '打开 Sveltia CMS', hint: 'ADMIN', keywords: '内容管理 后台 写作', run: () => location.assign('./admin/') },
-    { label: '访问 GitHub', hint: 'STARSOFDEDUCE', keywords: '主页 仓库', run: () => window.open('https://github.com/StarsofDeduce', '_blank', 'noopener,noreferrer') }
+    { label: '打开 Sveltia CMS', hint: 'ADMIN', keywords: '内容管理 后台 写作', run: () => leavePage('./admin/') },
+    { label: '访问 GitHub', hint: 'STARSOFDEDUCE', keywords: '主页 仓库', run: visitProfile }
   ];
   const readerControls = [
     { label: '专注阅读模式', hint: 'FOCUS', keywords: '阅读器 reader', run: () => window.SodPost?.toggleFocus() },
@@ -212,26 +231,49 @@
     }
     // An exact project name should beat a longer article title starting with that name.
     if (fields[0].toLowerCase().replace(/\s+/g, '') === terms.join('')) score = -1;
-    const details = fields.slice(2).flatMap((text, i) => hits[i + 2].length ? [highlight(text, hits[i + 2])] : []);
+    // Standalone search aliases are redundant below the matching command.
+    const details = fields.slice(2).flatMap((text, i) =>
+      hits[i + 2].length && !terms.includes(text.toLowerCase()) ? [highlight(text, hits[i + 2])] : []);
     return { command, score, label: highlight(fields[0], hits[0]), hint: highlight(fields[1], hits[1]), details: details.join(' · ') };
   }
 
   function select(index, scroll = true) {
-    if (!entries.length) return;
+    if (!entries.length) {
+      if (hints) hints.dataset.count = '00';
+      return;
+    }
     entries[active]?.option.setAttribute('aria-selected', 'false');
     active = (index + entries.length) % entries.length;
     const option = entries[active].option;
     option.setAttribute('aria-selected', 'true');
+    if (hints) hints.dataset.count = [active + 1, entries.length].map(n => String(n).padStart(2, '0')).join(' / ');
     input.setAttribute('aria-activedescendant', option.id);
-    if (scroll) option.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (scroll) {
+      const list = results.getBoundingClientRect();
+      const row = option.getBoundingClientRect();
+      if (row.top < list.top + 10) results.scrollTop -= list.top + 10 - row.top;
+      else if (row.bottom > list.bottom - 10) results.scrollTop += row.bottom - list.bottom + 10;
+    }
   }
 
   function render(refresh = false) {
+    if (composing || !isOpen()) return;
     const terms = [...new Set(input.value.toLowerCase().split(/\s+/).filter(Boolean))];
-    const previous = refresh && moved ? entries[active]?.command : null;
-    if (!refresh) moved = false;
+    const previous = entries[active];
+    const scrollTop = results.scrollTop;
+    // Anchor the first visible row on a late network response, even if the
+    // user scrolled the keyboard selection completely out of the viewport.
+    const top = results.getBoundingClientRect().top;
+    const anchor = refresh && scrollTop > 0
+      ? entries.find(item => item.option.getBoundingClientRect().bottom > top)
+      : previous;
+    const offset = anchor && anchor.option.getBoundingClientRect().top - top;
     const sections = groups().map(([title, commands]) => ({
-      title, items: commands.map(command => match(command, terms)).filter(Boolean).sort((a, b) => a.score - b.score)
+      title, items: commands.map(command => {
+        const item = match(command, terms);
+        if (item) item.key = `${title}::${command.label}::${command.hint || ''}`;
+        return item;
+      }).filter(Boolean).sort((a, b) => a.score - b.score)
     })).filter(group => group.items.length).sort((a, b) => a.items[0].score - b.items[0].score);
 
     entries = [];
@@ -246,14 +288,30 @@
       return `<div role="group" aria-labelledby="cmd-group-${group}"><div class="cmd-group-title" id="cmd-group-${group}">${escapeHTML(title)}</div>${options}</div>`;
     }).join('') || '<div class="cmd-empty" role="status">没有匹配的命令</div>';
     results.querySelectorAll('[role="option"]').forEach((option, i) => { entries[i].option = option; });
-    results.scrollTop = 0;
-    const restored = previous ? entries.findIndex(item => item.command.label === previous.label && item.command.hint === previous.hint) : -1;
-    select(Math.max(0, restored), restored > 0);
+    const restored = previous ? entries.findIndex(item => item.key === previous.key) : -1;
+    const target = anchor && entries.find(item => item.key === anchor.key);
+    if (target && scrollTop > 0) {
+      results.scrollTop += target.option.getBoundingClientRect().top - results.getBoundingClientRect().top - offset;
+    } else results.scrollTop = 0;
+    select(Math.max(0, restored), !refresh || !target);
   }
 
   function open(initialQuery = '') {
     window.SodIntro?.skip?.();
-    if (!isOpen()) dialog.showModal();
+    if (isOpen() && composing) return;
+    if (!isOpen()) {
+      composing = false;
+      if (document.activeElement?.closest('#audio-deck')) {
+        document.getElementById('audio-deck-toggle')?.focus({ preventScroll: true });
+      }
+      window.SodAudio?.toggleDeck?.(false);
+      returnFocus = document.activeElement;
+      entries = [];
+      active = -1;
+      results.scrollTop = 0;
+      dialog.showModal();
+    }
+    document.querySelectorAll('[data-cmd-open]').forEach(button => button.setAttribute('aria-expanded', 'true'));
     input.value = initialQuery;
     input.setAttribute('aria-expanded', 'true');
     input.focus({ preventScroll: true });
@@ -262,31 +320,42 @@
   }
 
   function close() {
+    if (!isOpen() && !returnFocus) return;
+    composing = false;
+    const restore = returnFocus;
+    returnFocus = null;
+    window.SDMotion?.cancelWithin(dialog);
     if (isOpen()) dialog.close();
+    if (isOpen()) return; // A focus handler reopened the dialog.
+    document.querySelectorAll('[data-cmd-open]').forEach(button => button.setAttribute('aria-expanded', 'false'));
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
+    if (restore?.isConnected && !restore.closest('[inert], [hidden]') && document.activeElement !== restore) {
+      restore.focus({ preventScroll: true });
+    }
   }
 
   function toggle() { if (isOpen()) close(); else open(); }
 
   function execute(index) {
     const entry = entries[index];
-    if (!entry) return;
+    if (!entry || composing || !isOpen()) return;
     close();
     entry.command.run();
   }
 
   input.setAttribute('aria-expanded', 'false');
-  input.addEventListener('input', () => render());
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; render(); });
+  input.addEventListener('input', event => { if (!event.isComposing) render(); });
   input.addEventListener('keydown', event => {
-    if (event.isComposing || event.keyCode === 229) return;
+    if (composing || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
     const keys = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: entries.length - 1 };
     if (event.key === 'Enter') {
       event.preventDefault();
-      execute(active);
-    } else if (Object.hasOwn(keys, event.key)) {
+      if (!event.repeat) execute(active);
+    } else if (!event.shiftKey && !event.metaKey && !event.ctrlKey && Object.hasOwn(keys, event.key)) {
       event.preventDefault();
-      moved = true;
       select(keys[event.key]);
     }
   });
@@ -295,7 +364,9 @@
     if (option) execute(Number(option.dataset.index));
   });
   document.getElementById('cmd-close')?.addEventListener('click', close);
-  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  // A queued native close event may arrive after the next open().
+  dialog.addEventListener('close', () => { if (!isOpen()) close(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); if (!composing) close(); });
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
@@ -305,10 +376,11 @@
     if (event.target.closest('[data-cmd-open]')) open();
   });
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || composing || event.keyCode === 229) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       if (!event.repeat) toggle();
-    } else if (isOpen() && event.key === 'Escape' && !event.isComposing) {
+    } else if (isOpen() && event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       close();

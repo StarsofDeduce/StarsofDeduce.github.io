@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
   <link rel="stylesheet" href="./styles/desk.css">
+  <link rel="stylesheet" href="./styles/motion.css">
 </head>
 <body class="desk-page" data-wallpaper="grid" data-layout-mode="desktop">
   <div class="desk-shell" id="desk-shell">
@@ -48,7 +49,7 @@
       <aside class="desk-icons" id="desk-icons" aria-label="桌面快捷图标"></aside>
       <aside class="desk-widgets" aria-label="桌面状态">
         <section class="desk-widget widget-identity">
-          <div class="widget-head"><span>OPERATOR // ONLINE</span><i class="status-pulse" aria-hidden="true"></i></div>
+          <div class="widget-head"><span>OPERATOR</span><span class="widget-online"><i aria-hidden="true"></i>ONLINE</span></div>
           <div class="widget-profile widget-operator">
             <img class="widget-avatar" src="./avatar-cutout.png" alt="" width="48" height="48">
             <div><strong>StarsofDeduce</strong><p>Windows · AI Agent · System UI</p></div>
@@ -61,16 +62,16 @@
           <div class="widget-win-bar"><span>ACTIVE FRAME</span><output id="widget-win-telemetry">TERMINAL · READY</output></div>
         </section>
         <section class="desk-widget widget-signal">
-          <div class="widget-head"><span>SIGNAL TELEMETRY</span><span id="desk-signal-state">STANDBY</span></div>
+          <div class="widget-head"><span>SIGNAL TELEMETRY</span><span id="desk-signal-state" role="status">STANDBY</span></div>
           <div class="widget-signal-body">
             <canvas class="signal-polyhedron desk-polyhedron" id="desk-polyhedron" width="140" height="140" title="拖动旋转 3D 多面体" aria-label="可拖拽 3D 信号多面体"></canvas>
             <div class="widget-audio-deck">
               <div class="widget-audio-head"><span id="widget-audio-track">01 Original</span><canvas id="widget-audio-canvas" class="widget-audio-canvas" width="96" height="24" aria-hidden="true"></canvas></div>
               <div class="widget-audio-controls">
                 <button type="button" class="widget-mini-btn" id="widget-audio-prev" aria-label="上一首">|◀</button>
-                <button type="button" class="widget-mini-btn widget-mini-primary" id="widget-audio-play" aria-label="播放或暂停">▶ 播放</button>
+                <button type="button" class="widget-mini-btn widget-mini-primary" id="widget-audio-play" aria-label="播放或暂停" aria-pressed="false">播放</button>
                 <button type="button" class="widget-mini-btn" id="widget-audio-next" aria-label="下一首">▶|</button>
-                <button type="button" class="widget-mini-btn" data-open-app="studio">外观 →</button>
+                <button type="button" class="widget-mini-btn" data-open-app="studio" aria-label="打开声学与外观" title="声学与外观"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h3m3 0h8M1 11h8m3 0h3M5 3v4m6 2v4"/></svg></button>
               </div>
             </div>
           </div>
@@ -100,10 +101,11 @@
       <div class="tarv-panel-card">
         <header class="tarv-header">
           <img src="./tar-v-logo.png" alt="" width="42" height="42">
-          <div><h2 id="tarv-title">Tar V Launcher</h2><p>拖动卡片调整顺序 · 点击即启 · 失焦自动收起</p></div>
+          <div><h2 id="tarv-title">Tar V Launcher</h2><p id="tarv-hint">拖动或按 <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> 调整顺序</p></div>
           <kbd>ALT + V</kbd>
         </header>
-        <div class="tarv-grid" id="tarv-grid"></div>
+        <div class="tarv-grid" id="tarv-grid" aria-describedby="tarv-hint"></div>
+        <span class="sr-only" id="tarv-order-status" role="status"></span>
       </div>
     </section>
     <div class="desk-context-menu" id="desk-context-menu" role="menu" aria-label="桌面快捷菜单" hidden>
@@ -113,6 +115,7 @@
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="center-active"><span>Aplomb 0px 居中当前</span><kbd>Alt+C</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="split-dual"><span>双栏对照分屏</span><kbd>Alt+D</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="tile-grid"><span>智能网格整理</span><kbd>Alt+G</kbd></button>
+      <button type="button" class="ctx-item" role="menuitem" data-ctx-action="switch-window"><span>切换窗口</span><kbd>Alt+Tab</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="toggle-desktop"><span>显示 / 还原桌面</span><kbd>DESK</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="reset-layout"><span>重置窗口布局</span><kbd>RESET</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="reset-icons"><span>整理桌面图标</span><kbd>GRID</kbd></button>
@@ -133,16 +136,11 @@
     <section class="os-window" tabindex="-1">
       <header class="win-titlebar" data-win-drag>
         <div class="win-title-group"><span class="win-code"></span><strong class="win-title"></strong></div>
-        <div class="win-controls">
-          <button type="button" class="win-btn win-center" data-win-action="center" title="0px 居中 (Alt+C)" aria-label="居中">
-            <svg class="icon-center" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/>
-              <rect x="4.5" y="5.5" width="7" height="5" rx=".75"/>
-            </svg>
-          </button>
-          <button type="button" class="win-btn win-min" data-win-action="minimize" title="最小化" aria-label="最小化">−</button>
-          <button type="button" class="win-btn win-max" data-win-action="maximize" title="最大化" aria-label="最大化" aria-pressed="false">□</button>
-          <button type="button" class="win-btn win-close" data-win-action="close" title="关闭" aria-label="关闭">×</button>
+        <div class="win-controls" role="group" aria-label="窗口控制">
+          <button type="button" class="win-btn win-center" data-win-action="center" title="0px 居中 (Alt+C)" aria-label="居中"></button>
+          <button type="button" class="win-btn win-min" data-win-action="minimize" title="最小化" aria-label="最小化" aria-pressed="false"></button>
+          <button type="button" class="win-btn win-max" data-win-action="maximize" title="最大化" aria-label="最大化" aria-pressed="false"></button>
+          <button type="button" class="win-btn win-close" data-win-action="close" title="关闭" aria-label="关闭"></button>
         </div>
       </header>
       <div class="win-body"></div>
@@ -158,13 +156,13 @@
   </template>
   <template id="terminal-template">
     <div class="term-app term-shell">
-      <div class="term-banner"><strong>S/DEDUCE DESK OS v3.0</strong> · <span class="term-ok">0&#8209;Token Local Engine Ready</span></div>
+      <div class="term-banner"><strong>S/DEDUCE <span>DESK OS v3.0</span></strong><span class="term-ok">0&#8209;Token Local Engine Ready</span></div>
       <div class="term-chips" role="group" aria-label="快捷命令"></div>
       <div class="term-output" role="log" aria-label="终端输出" tabindex="0"></div>
       <form class="term-input-row">
-        <span class="term-prompt" aria-hidden="true">sod@desk:~$</span>
+        <span class="term-prompt" aria-hidden="true">sod@desk<span>:~</span>$</span>
         <input class="term-input" type="text" enterkeyhint="go" aria-label="终端命令" placeholder="输入 help 查看命令…" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="term-hint">TAB ↹</span>
+        <span class="term-hint">Tab ↹</span>
       </form>
     </div>
   </template>
@@ -176,7 +174,7 @@
         <div class="aplomb-stat"><span>ΔX / ΔY</span><strong data-metric="offset"></strong></div>
       </div>
       <div class="aplomb-actions">
-        <button type="button" class="aplomb-action-btn" data-arrange="center" aria-keyshortcuts="Alt+c">
+        <button type="button" class="aplomb-action-btn is-primary" data-arrange="center" aria-keyshortcuts="Alt+c">
           <svg class="icon-center" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/>
             <rect x="4.5" y="5.5" width="7" height="5" rx=".75"/>
@@ -243,7 +241,7 @@
       <section class="studio-section studio-chamber-audio studio-audio">
         <h3>Interface Drift <span class="micro-label">/ AUDIO</span></h3>
         <div class="studio-audio-bar audio-module">
-          <button type="button" class="studio-play-btn" id="audio-toggle" aria-label="播放或暂停背景音乐" aria-pressed="false"><span id="studio-play-label">▶ 播放</span><span class="sr-only" id="audio-label">MUSIC</span></button>
+          <button type="button" class="studio-play-btn" id="audio-toggle" aria-label="播放或暂停背景音乐" aria-pressed="false"><span id="studio-play-label">播放</span><span class="sr-only" id="audio-label">MUSIC</span></button>
           <canvas class="studio-spectrum" id="audio-spectrum" width="240" height="58" aria-hidden="true"></canvas>
           <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
           <output id="audio-level" for="audio-volume">24</output>
@@ -314,6 +312,8 @@
   <script src="./js/vendor/purify-3.4.17.min.js"></script>
   <script src="./js/marked.min.js"></script>
   <script src="./js/link-policy.js"></script>
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
   <script src="./js/signal.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/palette.js"></script>

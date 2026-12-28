@@ -20,8 +20,11 @@
   <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
+  <link rel="stylesheet" href="./styles/motion.css">
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
 </head>
-<body>
+<body class="classic-page">
   <section id="boot-sequence" aria-label="档案界面装配" hidden>
     <div class="boot-frame">
       <div class="boot-heading">
@@ -69,7 +72,7 @@
   </section>
   <script src="./js/intro.js"></script>
 
-  <div class="reading-progress" id="reading-progress" aria-hidden="true" hidden></div>
+  <div class="reading-progress" id="reading-progress" role="progressbar" aria-label="阅读进度" hidden></div>
   <div class="page-shell">
     <header class="topbar">
       <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
@@ -84,6 +87,7 @@
         <a class="nav-link" href="./#lab" data-view="lab">实验终端</a>
         <a class="nav-link" href="./#identity" data-view="identity">个人档案</a>
       </nav>
+      <button class="reader-menu-toggle" type="button" data-reader-menu-open aria-haspopup="dialog" aria-controls="reader-site-menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3H14M2 8H14M2 13H10"/></svg>导航</button>
       <div class="topbar-tools">
         <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
           <i aria-hidden="true"></i><kbd>CTRL K</kbd>
@@ -104,16 +108,16 @@
         </a>
         <div class="signal-meter" title="双击跃迁至虚拟桌面工作站 (Desk OS)" aria-label="系统索引">
           <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
-          <div><span>系统索引</span><strong id="system-index">2585</strong></div>
+          <div><span>系统索引</span><strong id="system-index" aria-hidden="true">2410</strong></div>
           <div hidden><span>读取权限</span><strong class="access-state">OPEN</strong></div>
         </div>
       </div>
     </header>
 
     <main class="stage">
-      <section class="view-panel overview-panel is-active" id="overview" data-panel="overview" aria-labelledby="overview-title">
+      <section class="view-panel overview-panel is-active" id="overview" data-panel="overview" aria-label="关于本站">
         <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-slides">
+        <div class="hero-slides" role="region" aria-roledescription="轮播" aria-label="角色介绍">
           <article class="hero-slide is-active" data-hero-slide="0" aria-hidden="false">
             <div class="hero-angle" aria-hidden="true"></div>
             <div class="hero-copy">
@@ -126,7 +130,7 @@
               </div>
             </div>
             <div class="hero-identity" aria-hidden="true"><span>OPERATOR</span><strong>StarsofDeduce</strong><small>INTERFACE / SYSTEM / WINDOWS</small></div>
-            <img class="hero-character hero-analyst" src="./assets/visuals/hero-analyst.webp" alt="原创未来系统分析师角色主视觉" fetchpriority="high" decoding="async">
+            <div class="hero-portrait hero-analyst"><img class="hero-character" src="./assets/visuals/hero-analyst.webp" alt="原创未来系统分析师角色主视觉" fetchpriority="high" decoding="async"></div>
           </article>
           <article class="hero-slide" data-hero-slide="1" aria-hidden="true">
             <div class="hero-angle hero-angle-shift" aria-hidden="true"></div>
@@ -140,7 +144,7 @@
               </div>
             </div>
             <div class="hero-identity" aria-hidden="true"><span>SYSTEMS ENGINEER</span><strong>ORION / NODE 02</strong><small>NATIVE / AUTOMATION / CONTROL</small></div>
-            <img class="hero-character hero-engineer" src="./assets/visuals/hero-engineer.webp" alt="原创系统工程师角色主视觉" loading="lazy" decoding="async">
+            <div class="hero-portrait hero-engineer"><img class="hero-character" src="./assets/visuals/hero-engineer.webp" alt="原创系统工程师角色主视觉" loading="lazy" decoding="async"></div>
           </article>
           <article class="hero-slide" data-hero-slide="2" aria-hidden="true">
             <div class="hero-angle hero-angle-deep" aria-hidden="true"></div>
@@ -154,18 +158,19 @@
               </div>
             </div>
             <div class="hero-identity" aria-hidden="true"><span>INTERACTION ARCHITECT</span><strong>LYRA / NODE 03</strong><small>STRUCTURE / MOTION / CLARITY</small></div>
-            <img class="hero-character hero-architect" src="./assets/visuals/hero-architect.webp" alt="原创交互架构师角色主视觉" loading="lazy" decoding="async">
+            <div class="hero-portrait hero-architect"><img class="hero-character" src="./assets/visuals/hero-architect.webp" alt="原创交互架构师角色主视觉" loading="lazy" decoding="async"></div>
           </article>
           <div class="hero-sequence" role="group" aria-label="角色介绍，共三页">
             <span class="hero-counter"><b id="hero-current">01</b> / 03</span>
             <button class="is-active" type="button" data-hero-to="0" aria-label="系统分析师" aria-current="true"></button>
             <button type="button" data-hero-to="1" aria-label="系统工程师" aria-current="false"></button>
             <button type="button" data-hero-to="2" aria-label="交互架构师" aria-current="false"></button>
+            <button id="hero-playback" class="hero-playback" type="button" aria-pressed="false" aria-label="暂停自动轮播">暂停</button>
           </div>
         </div>
 
         <div class="dossier-band">
-          <article class="feature-card feature-blue" data-jump="systems" data-feature="tar-v" role="link" tabindex="0">
+          <article class="feature-card feature-blue" data-jump="systems" data-feature="tar-v" role="button" aria-haspopup="dialog" aria-controls="system-drawer" tabindex="0">
             <div><p>PRIMARY SYSTEM</p><h2>Tar V</h2><span>WINDOWS INTERACTION LAYER</span></div>
             <img src="./tar-v-logo.png" alt="Tar V 图标">
             <strong>把常用入口重新组织</strong>
@@ -213,7 +218,7 @@
           <div class="section-heading-row">
             <div><p class="micro-label">INDEXED TRANSMISSIONS</p><h3>档案目录</h3></div>
             <label class="archive-search" for="archive-search">
-              <span aria-hidden="true">QUERY /</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 3H14L19 8V14L14 19H8L3 14V8Z M16.5 16.5L22 22 M8 11H14"/></svg>
               <input id="archive-search" type="search" aria-label="搜索档案" placeholder="搜索标题、标签或技术栈" autocomplete="off" aria-controls="forum-list">
             </label>
             <span id="archive-count" aria-live="polite">-- 份记录</span>
@@ -223,7 +228,7 @@
               <div id="archive-tags" class="filter-rail" role="group" aria-label="筛选标签">
                 <button class="filter-pill is-active" data-tag="" aria-pressed="true">全部</button>
               </div>
-              <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false" hidden>展开全部</button>
+              <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false">展开全部</button>
             </div>
             <select id="archive-sort" aria-label="档案排序">
               <option value="date">最新优先</option><option value="oldest">最早优先</option>
@@ -234,7 +239,7 @@
             </div>
           </div>
           <div class="forum-header" aria-hidden="true"><span>标题 / 标签</span><span>发布日期</span><span>状态</span></div>
-          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在读取档案……</div></div>
+          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading is-waiting">正在读取档案……</div></div>
           <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">LOCAL INDEX</span></div>
         </div>
       </section>
@@ -411,7 +416,7 @@ border-radius: 18px;</code></pre>
         </aside>
         <div class="identity-shell">
           <article class="personnel-card primary-personnel">
-            <div class="personnel-top"><span>AUTHORIZED PERSONNEL</span><span>ID / 175666831</span></div>
+            <div class="personnel-top"><span>OPERATOR PROFILE</span><span>ID / 175666831</span></div>
             <div class="personnel-header-row">
               <img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
               <div class="personnel-dossier-meta" lang="en">
@@ -433,7 +438,21 @@ border-radius: 18px;</code></pre>
           </article>
           <article class="personnel-card system-personnel">
             <div class="personnel-top"><span>PUBLISHING CHAIN</span><span class="personnel-status"><span class="status-pulse"></span>ONLINE</span></div>
-            <div class="chain-diagram" aria-label="发布链路"><span>CMS</span><i></i><span>GITHUB</span><i></i><span>PAGES</span></div>
+            <div class="chain-diagram" aria-label="发布链路：CMS 到 GitHub 到 Pages">
+              <svg class="chain-route" width="300" height="24" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M52 12H86L94 4H132M168 4H206L214 12H248" fill="none"/></svg>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M5 8L22 2L33 8V31L16 38L5 32Z"/><path d="M5 8L16 14V38L5 32Z"/>
+                <path d="M5 8L22 2L33 8L16 14Z"/><path d="M20 19L29 15M20 24L29 20M20 29L25 27"/>
+              </svg>CMS</span>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M3 11L20 2L37 11V29L20 38L3 29Z"/><path d="M3 11L20 20V38L3 29Z"/>
+                <path d="M3 11L20 2L37 11L20 20Z"/><path d="M11 7L28 16V24L24 26M28 19L33 16"/>
+              </svg>REPO</span>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M3 12L29 4L37 9V28L11 36L3 31Z"/><path d="M3 12L11 17V36L3 31Z"/>
+                <path d="M3 12L29 4L37 9L11 17Z"/><path d="M11 23L37 15M16 26L23 24V28L16 30ZM27 23L33 21M27 27L33 25"/>
+              </svg>PAGES</span>
+            </div>
             <div class="personnel-copy">
               <p>CONTENT INFRASTRUCTURE</p><h3>静态发布节点</h3>
               <strong>无需数据库，也能通过网页后台完成写作与发布。</strong>
@@ -472,6 +491,7 @@ border-radius: 18px;</code></pre>
             <img src="./avatar-cutout.png" alt="" decoding="async">
             <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
           </div>
+          <time class="reader-date"></time>
           <div class="reading-controls" role="group" aria-label="阅读设置">
             <div class="segmented" role="group" aria-label="正文字号">
               <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
@@ -481,7 +501,7 @@ border-radius: 18px;</code></pre>
             <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
           </div>
         </header>
-        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <div class="markdown-body" id="article-content"><p class="article-loading is-waiting">正在读取档案内容……</p></div>
         <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
         <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
       </article>
@@ -492,7 +512,7 @@ border-radius: 18px;</code></pre>
     </main>
     <div class="mobile-reader-bar" hidden role="group" aria-label="阅读工具">
       <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H16L20 8V20H4Z M15 4V9H20 M8 12H16 M8 16H14"/></svg>目录
       </button>
       <div class="segmented" role="group" aria-label="正文字号">
         <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
@@ -500,24 +520,24 @@ border-radius: 18px;</code></pre>
         <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
       </div>
       <button type="button" data-focus-toggle aria-pressed="false">专注</button>
-      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+      <button type="button" data-back-top aria-label="回到顶部"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20 M5 14L12 7L19 14 M12 7V21"/></svg></button>
     </div>
 
     <nav class="mobile-tabbar" aria-label="移动端导航">
       <a href="./#overview" data-view="overview">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>总览
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L6 3H10V12H3Z M14 3H21V8H14Z M3 16H10V21H3Z M14 12H21V18L18 21H14Z"/></svg>总览
       </a>
       <a href="./#intel" data-view="intel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18M7 15h6"/></svg>档案
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H10L13 8H21V17L18 20H3Z M3 11H21 M7 15H14"/></svg>档案
       </a>
       <a href="./#systems" data-view="systems">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3M6 15v-3h12v3"/></svg>方案
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L16 6L12 10L8 6Z M6 14L10 18L6 22L2 18Z M18 14L22 18L18 22L14 18Z M12 10V12M6 14V12H18V14"/></svg>方案
       </a>
       <a href="./#lab" data-view="lab">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 9l3 3-3 3M12 15h6"/></svg>实验
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7L6 4H21V17L18 20H3Z M7 9L10 12L7 15 M12 15H17"/></svg>实验
       </a>
       <a href="./#identity" data-view="identity">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-3 3-4 8-4s8 1 8 4v2"/></svg>个人
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L17 5V10L12 13L7 10V5Z M4 21V18L9 15L12 17L15 15L20 18V21"/></svg>个人
       </a>
     </nav>
     <footer class="command-bar">
@@ -552,6 +572,14 @@ border-radius: 18px;</code></pre>
   </div>
   <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
 
+  <dialog id="reader-site-menu" class="reader-site-menu" aria-labelledby="reader-menu-title">
+    <header><h2 id="reader-menu-title">站点导航</h2><button type="button" data-reader-menu-close autofocus>关闭</button></header>
+    <nav aria-label="站点目的地">
+      <a href="./#overview" data-view="overview">关于本站</a><a href="./#intel" data-view="intel">文章档案</a>
+      <a href="./#systems" data-view="systems">解决方案</a><a href="./#lab" data-view="lab">实验终端</a>
+      <a href="./#identity" data-view="identity">个人档案</a><a href="./desk.html">Desk OS 桌面</a>
+    </nav>
+  </dialog>
   <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
     <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
     <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>
@@ -583,6 +611,8 @@ border-radius: 18px;</code></pre>
       <div class="drawer-actions" id="drawer-actions"></div>
     </div>
   </dialog>
+  <script src="./js/vendor/purify-3.4.17.min.js"></script>
+  <script src="./js/marked.min.js"></script>
   <script src="./js/link-policy.js"></script>
   <script src="./js/signal.js"></script>
   <script src="./js/audio.js"></script>

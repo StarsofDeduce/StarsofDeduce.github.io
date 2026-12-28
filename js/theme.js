@@ -16,8 +16,15 @@
     root.dataset.initialView = views.includes(requested) ? requested : 'overview';
   }
 
+  const unsaved = new Map();
   function persist(key, value) {
-    try { localStorage.setItem(key, value); } catch { /* Keep the in-memory selection. */ }
+    try {
+      localStorage.setItem(key, value);
+      unsaved.delete(key);
+    } catch {
+      // Storage can be readable but full. Keep the current choice on Back.
+      unsaved.set(key, value);
+    }
   }
 
   function syncButtons() {
@@ -30,10 +37,15 @@
       const name = button.querySelector('[data-theme-label]');
       if (name) name.textContent = dark ? 'Tactical Dark' : 'Blueprint Light';
     });
-    document.querySelectorAll('.dark-sampler').forEach(group => group.classList.toggle('is-dark-active', dark));
-    // The sampler shows the saved dark variant. Studio tracks the current theme separately.
+    document.querySelectorAll('.dark-sampler').forEach(group => {
+      group.classList.toggle('is-dark-active', dark);
+      group.dataset.savedVariant = getVariant();
+    });
+    // A saved sample remains distinct from an active dark theme.
     document.querySelectorAll('.dark-sampler button[data-dark-variant]').forEach(button => {
-      const active = button.dataset.darkVariant === getVariant();
+      const saved = button.dataset.darkVariant === getVariant();
+      const active = dark && saved;
+      button.classList.toggle('is-saved', saved);
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
@@ -44,7 +56,7 @@
     root.dataset.theme = theme;
     root.dataset.darkVariant = variant;
     if (color) color.content = theme === 'dark' ? darkColors[variant] : '#eaf1f7';
-    syncButtons();
+    if (notify) syncButtons();
     if (changed && notify) {
       document.dispatchEvent(new CustomEvent('sod:themechange', { bubbles: true, detail: { theme, variant } }));
     }
@@ -80,8 +92,8 @@
   function restore(notify) {
     let theme, variant;
     try {
-      theme = localStorage.getItem(themeKey);
-      variant = localStorage.getItem(variantKey);
+      theme = unsaved.get(themeKey) ?? localStorage.getItem(themeKey);
+      variant = unsaved.get(variantKey) ?? localStorage.getItem(variantKey);
     } catch {
       if (notify) return; // Don't reset a session-only choice on history navigation.
     }
@@ -96,14 +108,30 @@
   restore(false);
   const toggle = () => set(get() === 'dark' ? 'light' : 'dark');
   window.SodTheme = { get, set, toggle, getVariant, setVariant, cycleVariant, subscribe };
-  document.addEventListener('DOMContentLoaded', syncButtons, { once: true });
+  // The static markup contains a pressed placeholder. Sync as soon as the
+  // sampler is parsed, even if a subsequent blocking script is slow to load.
+  if (document.readyState === 'loading') {
+    const parser = new MutationObserver(() => {
+      if (document.querySelector('.dark-sampler button[data-dark-variant="titanium"]')) ready();
+    });
+    function ready() {
+      parser.disconnect();
+      document.removeEventListener('DOMContentLoaded', ready);
+      syncButtons();
+    }
+    parser.observe(root, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', ready, { once: true });
+  } else syncButtons();
   document.addEventListener('click', event => {
     if (event.target.closest('[data-theme-toggle]')) return toggle();
     const button = event.target.closest('button[data-dark-variant]');
     if (button) setVariant(button.dataset.darkVariant, true);
   });
   window.addEventListener('storage', event => {
-    if (event.key === themeKey || event.key === variantKey || event.key === null) restore(true);
+    if (event.key !== themeKey && event.key !== variantKey && event.key !== null) return;
+    if (event.key === null) unsaved.clear();
+    else unsaved.delete(event.key);
+    restore(true);
   });
   window.addEventListener('pageshow', event => { if (event.persisted) restore(true); });
 })();

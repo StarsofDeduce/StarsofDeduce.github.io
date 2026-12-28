@@ -1,0 +1,336 @@
+/* Shared instrument roles. Page grids and window geometry belong to page styles. */
+:root {
+  --sd-action: #1267b5;
+  --sd-edge: #2782d5;
+  --sd-pin: #185c9f;
+  --sd-surface: #f7fbff;
+  --sd-base: #eaf1f7;
+  --sd-warning: #154f88;
+  --sd-sheen: rgb(255 255 255 / 80%);
+  --sd-cast: rgb(23 54 89 / 14%);
+  --sd-press: 80ms;
+  --sd-feedback: 140ms;
+  --sd-enter: 220ms;
+  --sd-route: 300ms;
+  --sd-ease: cubic-bezier(.2,.75,.2,1);
+  --sd-lift: 2px;
+}
+
+:root[data-theme="dark"] {
+  --sd-action: #8ad4ff;
+  --sd-edge: #58b9f0;
+  --sd-pin: #5cc8ff;
+  --sd-surface: #12151b;
+  --sd-base: #090a0d;
+  --sd-warning: #a9e6ff;
+  --sd-sheen: rgb(185 222 255 / 12%);
+  --sd-cast: rgb(0 0 0 / 48%);
+}
+
+:root[data-theme="dark"][data-dark-variant="titanium"] {
+  --sd-action: #d5e2ee;
+  --sd-edge: #9db4c8;
+  --sd-pin: #b8cde0;
+  --sd-surface: #18181b;
+  --sd-base: #0c0c0e;
+  --sd-warning: #d5e2ee;
+  --sd-sheen: rgb(226 235 242 / 11%);
+  --sd-cast: rgb(0 0 0 / 44%);
+}
+
+/* The same milled edge follows each surface's local light and shadow. */
+:root {
+  --sd-rim: color-mix(in srgb, var(--sd-edge) 29%, var(--sd-surface));
+  --sd-rule: color-mix(in srgb, var(--sd-edge) 17%, transparent);
+  --sd-grid: color-mix(in srgb, var(--sd-edge) 7%, transparent);
+  --sd-wash: color-mix(in srgb, var(--sd-edge) 9%, var(--sd-surface));
+  --sd-grain: linear-gradient(115deg, transparent, var(--sd-grid) 48%, transparent 72%);
+  --sd-key: linear-gradient(180deg, var(--sd-sheen), transparent 38%),
+    linear-gradient(175deg, transparent 48%, var(--sd-grid));
+  --sd-bevel: inset 0 1px var(--sd-sheen), inset 0 -1px var(--sd-rule),
+    0 1px 0 var(--sd-cast), 0 3px 5px color-mix(in srgb, var(--sd-cast) 35%, transparent);
+}
+:root[data-theme="dark"][data-dark-variant="titanium"] {
+  --sd-grain: repeating-linear-gradient(0deg, transparent 0 2px, rgb(223 235 248 / 2%) 2px 3px),
+    linear-gradient(110deg, transparent 15%, var(--sd-grid) 54%, transparent 82%);
+}
+
+/* Keep the entire skip target hittable while the two shutter blades close. */
+#boot-sequence {
+  background: radial-gradient(ellipse at 50% 42%, var(--sd-grid), transparent 65%), var(--sd-base);
+  mask: linear-gradient(#000 0 0) center / 100% 100% no-repeat;
+  transition: mask-size 160ms var(--sd-ease), opacity 160ms linear;
+}
+#boot-sequence.is-revealing { clip-path: none; mask-size: 100% 0%; pointer-events: auto; }
+#boot-sequence[hidden] { display: none; }
+#boot-sequence .boot-frame { transition: none; transform: none; }
+#boot-sequence .boot-plot {
+  color: var(--sd-action);
+  border-color: var(--sd-rim);
+  background:
+    linear-gradient(var(--sd-grid) 1px, transparent 1px) center / 24px 24px,
+    linear-gradient(90deg, var(--sd-grid) 1px, transparent 1px) center / 24px 24px,
+    radial-gradient(circle, var(--sd-rule) 1px, transparent 1.2px) center / 24px 24px,
+    var(--sd-surface);
+  box-shadow: inset 0 1px var(--sd-sheen), inset 0 0 24px var(--sd-grid),
+    0 2px 3px var(--sd-cast), 0 18px 54px var(--sd-cast);
+}
+#boot-sequence .reticle { color: var(--sd-pin); border-width: 1px 0 0 1px; }
+#boot-sequence .boot-scan { display: none; animation: none; }
+#boot-sequence .boot-wire [data-build] {
+  opacity: 0; transform: none; animation: none;
+  transition: opacity var(--sd-feedback) var(--sd-ease);
+}
+#boot-sequence .boot-wire .is-built { opacity: 1; }
+#boot-sequence .boot-wire [data-build="1"] { color: var(--sd-edge); }
+#boot-sequence .boot-wire [data-build="1"] path:nth-child(2) { opacity: .54; }
+#boot-sequence .boot-wire [data-build="3"] path:last-child { stroke: var(--sd-pin); stroke-width: 2; }
+#boot-sequence .wire-fill { fill: var(--sd-wash); }
+#boot-sequence:not(.has-motion-stroke) [data-build="1"].is-built > path:first-child {
+  animation: sd-drafting-stroke 160ms var(--sd-ease) both;
+}
+@keyframes sd-drafting-stroke {
+  from { stroke-dasharray: 3480; stroke-dashoffset: 3480; }
+  to { stroke-dasharray: 3480; stroke-dashoffset: 0; }
+}
+#boot-sequence .boot-checklist li { font-variant-numeric: tabular-nums; }
+#boot-sequence .boot-checklist li::before { border-color: var(--sd-edge); transform: none; }
+#boot-sequence .boot-checklist .is-done::before { background: var(--sd-pin); }
+#boot-sequence .boot-checklist .is-active::before {
+  background: var(--sd-pin); box-shadow: inset 0 0 0 2px var(--sd-base); transform: none;
+}
+#boot-sequence .boot-checklist .is-active, #boot-percent { color: var(--sd-action); }
+#boot-percent { font-variant-numeric: tabular-nums; min-width: 4ch; }
+#boot-sequence .boot-track { position: relative; height: 2px; background: var(--sd-rule); }
+#boot-sequence .boot-track::before {
+  content: ''; position: absolute; inset: -4px 0;
+  background: repeating-linear-gradient(90deg, var(--sd-rim) 0 1px, transparent 1px 5%);
+  border-right: 1px solid var(--sd-rim);
+}
+#boot-sequence .boot-track::after { background: var(--sd-pin); }
+#boot-skip {
+  color: var(--sd-action); background: var(--sd-key), var(--sd-surface);
+  border-color: var(--sd-rim); box-shadow: var(--sd-bevel);
+}
+#boot-skip:hover { border-color: var(--sd-edge); }
+
+/* The outer hit box stays fixed. Travel is confined to the inner key. */
+:root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle) {
+  color: var(--muted); border-color: var(--sd-rim);
+  background: var(--sd-key), var(--sd-surface); box-shadow: var(--sd-bevel);
+  transition: color var(--sd-feedback), border-color var(--sd-feedback),
+    background-color var(--sd-feedback), box-shadow var(--sd-press);
+}
+:root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle):is(:hover, [aria-pressed="true"], [aria-expanded="true"]) {
+  color: var(--sd-action); border-color: var(--sd-edge);
+  background: var(--sd-grain), var(--sd-wash);
+  box-shadow: inset 0 1px var(--sd-sheen), inset 0 -2px var(--sd-rule), 0 1px 2px var(--sd-cast);
+}
+:root :is(.cmd-trigger, .capsule-cmd) i { width: 14px; height: 14px; border-width: 1.5px; flex: none; }
+:root :is(.cmd-trigger, .capsule-cmd) i::after { height: 1.5px; right: -4px; }
+:root [data-theme-toggle] .theme-icon {
+  width: 16px; height: 16px; flex: none; border: 0; border-radius: 0;
+  background: currentColor; mask: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 50%, 85% 32%, 50% 14%, 15% 32%, 15% 67%, 43% 82%, 43% 55%, 50% 50%);
+  transform: none; transition: transform var(--sd-press) var(--sd-ease);
+}
+:root [data-theme-toggle] .theme-icon::after { display: none; }
+:root .fullscreen-toggle .fullscreen-icon { width: 16px; height: 16px; transition-duration: var(--sd-feedback); }
+:root :is(.cmd-trigger, .capsule-cmd, #cmd-palette, #boot-skip) kbd {
+  display: inline-block; padding: 3px 5px;
+  font: 500 var(--fs-xs, 11px)/1.1 var(--mono, monospace);
+  letter-spacing: .025em; color: var(--sd-action);
+  border: 1px solid var(--sd-rim); border-bottom-color: color-mix(in srgb, var(--sd-pin) 52%, var(--sd-base));
+  border-radius: 3px; background: var(--sd-key), var(--sd-base);
+  box-shadow: inset 0 1px var(--sd-sheen), 0 1px var(--sd-rim), 0 2px 1px var(--sd-cast);
+  transition: transform var(--sd-press), box-shadow var(--sd-press), border-color var(--sd-press);
+}
+/* Respect each page's compact keycap visibility. */
+@media (min-width: 921px) and (max-width: 1180px), (max-width: 768px) {
+  :root .cmd-trigger kbd { display: none; }
+}
+@media (max-width: 1180px) { :root .capsule-cmd kbd { display: none; } }
+
+/* Checked state uses a cut plate; focus remains an independent outer ring. */
+:root .dark-sampler {
+  border-color: var(--sd-rim);
+  background-color: var(--sd-base); box-shadow: inset 0 1px 2px var(--sd-cast);
+}
+:root .dark-sampler .sampler-pill {
+  position: relative; isolation: isolate;
+  color: var(--muted); background: transparent; box-shadow: none; border-radius: 0;
+  transition: color var(--sd-feedback);
+}
+:root .dark-sampler .sampler-pill[data-dark-variant]::before {
+  content: ''; position: absolute; inset: 1px; z-index: -1;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  width: auto; height: auto; border: 0;
+  background: var(--sd-grain), var(--sd-wash); box-shadow: inset 0 1px var(--sd-sheen);
+  opacity: 0; transition: opacity var(--sd-feedback);
+}
+:root .dark-sampler .sampler-pill::after {
+  content: ''; position: absolute; inset: auto 8px 3px; height: 2px;
+  width: auto; border: 0; background: var(--sd-pin);
+  opacity: 0; transform: scaleX(0); transform-origin: left;
+}
+:root .dark-sampler .sampler-pill:is(:hover, [aria-pressed="true"]) { color: var(--sd-action); background: transparent; box-shadow: none; }
+:root .dark-sampler .sampler-pill[data-dark-variant]:is(:hover, [aria-pressed="true"])::before { opacity: 1; }
+:root .dark-sampler .sampler-pill[aria-pressed="true"]::after { opacity: 1; transform: scaleX(1); transition: transform var(--sd-feedback) var(--sd-ease); }
+:root .dark-sampler .sampler-pill.is-saved:not([aria-pressed="true"])::after {
+  inset-inline: 8px auto; width: 4px; opacity: .5; transform: none;
+}
+:root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler .sampler-pill, #boot-skip, #cmd-close, #audio-deck-toggle, #audio-deck .audio-track):focus-visible {
+  outline: 2px solid var(--sd-pin); outline-offset: 3px;
+}
+
+/* The prompt and its focus rail stay still while the list scrolls independently. */
+#cmd-palette {
+  color: var(--ink); background: var(--sd-surface);
+  border-color: var(--sd-rim); border-top: 1px solid var(--sd-edge);
+  /* An unclipped outer edge keeps the cast shadow continuous. */
+  clip-path: none; border-radius: 3px;
+  box-shadow: inset 0 1px var(--sd-sheen), 0 2px 5px var(--sd-cast), 0 24px 72px var(--sd-cast);
+}
+#cmd-palette[open] { animation: sd-palette-enter 160ms var(--sd-ease); }
+@keyframes sd-palette-enter { from { opacity: 0; transform: translateY(-6px); } }
+#cmd-palette::backdrop { background: color-mix(in srgb, var(--sd-base) 68%, transparent); backdrop-filter: blur(7px); }
+#cmd-palette .cmd-prompt {
+  background: var(--sd-grain), var(--sd-surface);
+  border-color: var(--sd-rim); box-shadow: inset 0 1px var(--sd-sheen);
+}
+#cmd-palette .cmd-prompt:focus-within { border-color: var(--sd-pin); box-shadow: inset 3px 0 var(--sd-pin); }
+#cmd-palette .cmd-prompt > span { color: var(--sd-action); }
+#cmd-palette #cmd-input { font-weight: 500; caret-color: var(--sd-pin); color: var(--ink); }
+#cmd-palette #cmd-input::placeholder { color: var(--muted); }
+#cmd-palette #cmd-input:focus-visible { outline: 2px solid transparent; }
+#cmd-palette #cmd-close:hover kbd { border-color: var(--sd-edge); }
+#cmd-results {
+  max-height: min(52svh, 470px);
+  overflow-anchor: none; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-behavior: auto;
+  scrollbar-width: thin; scrollbar-color: var(--sd-rim) transparent;
+}
+#cmd-results .cmd-group-title {
+  display: flex; align-items: center; gap: 12px;
+  font-size: var(--fs-xs); letter-spacing: .1em; color: var(--muted);
+}
+#cmd-results .cmd-group-title::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--sd-edge) 14px, var(--sd-rule) 14px);
+}
+#cmd-results .cmd-item {
+  position: relative; border-left-color: transparent; line-height: 1.5;
+  border-radius: 2px;
+}
+#cmd-results .cmd-item > span { font-weight: 500; }
+#cmd-results .cmd-item > small { flex: none; max-width: 38%; text-align: end; overflow-wrap: anywhere; letter-spacing: .035em; }
+#cmd-results .cmd-item > span small { color: var(--muted); font-weight: 400; }
+#cmd-results .cmd-item::before {
+  content: ''; position: absolute; inset: 8px auto 8px 1px; width: 3px;
+  background: var(--sd-pin); transform: scaleY(.48); opacity: 0;
+}
+#cmd-results .cmd-item:hover { background: var(--sd-grid); }
+#cmd-results .cmd-item[aria-selected="true"] {
+  color: var(--sd-action); border-color: transparent;
+  background: linear-gradient(100deg, var(--sd-grid), transparent 65%), var(--sd-wash);
+  box-shadow: inset 0 1px var(--sd-rule), inset 0 -1px var(--sd-rule);
+}
+#cmd-results .cmd-item[aria-selected="true"] > small { color: var(--sd-action); }
+#cmd-results .cmd-item[aria-selected="true"]::before {
+  opacity: 1; transform: scaleY(1); transition: transform var(--sd-feedback) var(--sd-ease);
+}
+#cmd-palette #cmd-results mark { color: var(--sd-action); background: var(--sd-grid); border-bottom-color: var(--sd-edge); }
+#cmd-palette .cmd-hints { background: var(--sd-base); border-color: var(--sd-rim); box-shadow: inset 0 1px var(--sd-sheen); }
+#cmd-palette .cmd-hints::after {
+  content: attr(data-count); margin-left: auto; white-space: nowrap;
+  color: var(--sd-action); font: 500 var(--fs-xs)/1 var(--mono); font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  #cmd-palette .cmd-hints::after { display: none; }
+  #cmd-palette .cmd-hints { flex-wrap: wrap; }
+}
+
+/* Hinge from the deck's foot, leaving the page-owned translate intact. */
+:root #audio-deck, :root[data-theme="dark"][data-dark-variant] #audio-deck {
+  color: var(--ink); background: var(--sd-grain), var(--sd-surface);
+  border-color: var(--sd-rim); border-top-color: var(--sd-edge); border-radius: 3px;
+  box-shadow: inset 0 1px var(--sd-sheen), 0 2px 4px var(--sd-cast), 0 14px 32px var(--sd-cast);
+  transform-origin: 50% 100%; animation: sd-deck-hinge 160ms var(--sd-ease);
+}
+@keyframes sd-deck-hinge {
+  from { opacity: 0; transform: perspective(700px) rotateX(5deg) translateY(3px); }
+}
+#audio-deck .deck-header { position: relative; border-color: var(--sd-rim); }
+#audio-deck .deck-header::after {
+  content: ''; position: absolute; bottom: -1px; left: 0; width: 28px; height: 2px; background: var(--sd-edge);
+}
+#audio-deck .deck-header span { color: var(--sd-action); letter-spacing: .08em; }
+#audio-deck .audio-track {
+  position: relative; transition: color var(--sd-feedback), background-color var(--sd-feedback), border-color var(--sd-feedback);
+}
+#audio-deck .audio-track span { border-right: 1px solid var(--sd-rim); padding-right: 10px; }
+#audio-deck .audio-track:is(:hover, :focus-visible, .is-active, [aria-pressed="true"]) {
+  color: var(--sd-action); background: var(--sd-wash);
+}
+#audio-deck .audio-track[aria-pressed="true"] {
+  border-color: var(--sd-rim); background: var(--sd-key), var(--sd-wash);
+  box-shadow: inset 2px 0 var(--sd-pin), inset 0 1px var(--sd-sheen), 0 1px 1px var(--sd-cast);
+}
+#audio-deck .audio-track.is-active span { color: var(--sd-action); }
+#audio-deck .audio-track.is-active::after {
+  width: 8px; height: 8px; background: var(--sd-pin); transform: none;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 60% 100%, 0 100%);
+}
+#audio-deck.is-playing .audio-track.is-active::after {
+  width: 10px; height: 12px; clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+#audio-deck-toggle { color: var(--sd-action); border-color: var(--sd-rim); box-shadow: inset 0 1px var(--sd-sheen); }
+#audio-deck-toggle:is(:hover, [aria-expanded="true"]) {
+  color: var(--sd-action); border-color: var(--sd-edge); background: var(--sd-surface); box-shadow: inset 0 1px 3px var(--sd-cast);
+}
+#audio-spectrum { --studio-audio-accent: var(--sd-edge); image-rendering: auto; }
+:root .audio-toggle.is-playing { color: var(--sd-action); }
+:root .audio-toggle.is-playing i::before, :root .audio-toggle.is-playing i::after { animation: none; transform: none; }
+#audio-volume { accent-color: var(--sd-pin); }
+#audio-volume::-webkit-slider-thumb { background: var(--sd-pin); box-shadow: 0 1px 2px var(--sd-cast); }
+#audio-volume::-moz-range-thumb { background: var(--sd-pin); }
+#audio-deck #audio-progress {
+  background: repeating-linear-gradient(90deg, var(--sd-rim) 0 1px, transparent 1px 5%), var(--sd-grid);
+  box-shadow: inset 0 1px var(--sd-rule);
+}
+#audio-progress::-webkit-progress-value { background: var(--sd-edge); }
+#audio-progress::-moz-progress-bar { background: var(--sd-edge); }
+.signal-meter { border-color: var(--sd-rim); }
+.signal-meter .signal-polyhedron { image-rendering: auto; }
+.signal-meter strong { color: var(--sd-action); }
+.signal-meter span { font-variant-numeric: tabular-nums; }
+
+@media (forced-colors: active) {
+  #cmd-palette #cmd-input:focus-visible { outline-color: Highlight; }
+  #cmd-results .cmd-item[aria-selected="true"], #audio-deck .audio-track[aria-pressed="true"],
+  :root .dark-sampler .sampler-pill[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root :is(.cmd-trigger, .capsule-cmd, #cmd-close, #boot-skip):active kbd,
+  :root :is(.cmd-trigger, .capsule-cmd)[aria-expanded="true"] kbd {
+    transform: translateY(1px); box-shadow: inset 0 1px 2px var(--sd-cast);
+  }
+  :root :is([data-theme-toggle], .fullscreen-toggle):active > i { transform: translateY(1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #boot-sequence { display: none; }
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro),
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro)::before,
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro)::after,
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro) *,
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro) ::before,
+  :root :is(#boot-sequence, #cmd-palette, #audio-deck, .cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .dark-sampler, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro) ::after {
+    animation: none !important; transition: none !important;
+  }
+  :root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, #replay-intro) > :is(i, kbd),
+  :root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle, .sampler-pill, .signal-meter, .audio-toggle, #audio-deck-toggle, #replay-intro),
+  #cmd-palette[open], #cmd-results .cmd-item, #audio-deck .audio-track { transform: none !important; translate: none !important; }
+  :root #audio-deck { transform: none !important; }
+  :root :is(.cmd-trigger, .capsule-cmd, #cmd-close, #boot-skip):active kbd { border-color: var(--sd-pin); }
+}
