@@ -33,7 +33,7 @@
       "repository": "https://github.com/StarsOfDeduce/Aplomb",
       "postId": "aplomb-window-centering",
       "accent": "#2782d5",
-      "icon": null,
+      "icon": "./aplomb-logo.png",
       "nodePosition": { "x": 11, "y": 78 }
     },
     {

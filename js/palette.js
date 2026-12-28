@@ -1,12 +1,42 @@
 (() => {
   'use strict';
 
+  const inReader = () => document.body.classList.contains('article-page');
+  const isDesk = document.body.classList.contains('desk-page');
+
+  let departing = false;
+  async function leavePage(href, warp = false) {
+    if (departing || document.body.matches('.is-leaving, .is-leaving-back')) return;
+    departing = true;
+    if (warp && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.body.classList.add('is-leaving', 'is-warping');
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    try { await window.SodAudio?.fadeOut?.(120); }
+    finally { location.assign(href); }
+  }
+  window.addEventListener('pageshow', () => { departing = false; });
+
+  // Both classic pages share the signal meter and the page departure overlay.
+  if (!isDesk) {
+    document.querySelector('.desk-portal-btn')?.addEventListener('click', event => {
+      const link = event.currentTarget;
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+          link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download')) return;
+      event.preventDefault();
+      leavePage(link.href);
+    });
+    document.querySelector('.topbar .signal-meter')?.addEventListener('dblclick', event => {
+      if (event.button === 0) leavePage('./desk.html', true);
+    });
+    window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving', 'is-leaving-back', 'is-warping'));
+  }
+
   const dialog = document.getElementById('cmd-palette');
   const input = document.getElementById('cmd-input');
   const results = document.getElementById('cmd-results');
   if (!dialog || !input || !results) return;
 
-  const article = document.body.classList.contains('article-page');
   const isOpen = () => dialog.open;
   let posts = [];
   let projects = [];
@@ -20,10 +50,9 @@
   }
 
   function navigate(view) {
-    if (article) return location.assign(`./#${view}`);
+    if (!window.SodSite) return leavePage(`./#${view}`);
     if (document.getElementById('system-drawer')?.open) window.SodSystems?.closeDrawer();
-    if (window.SodSite?.setView) window.SodSite.setView(view);
-    else location.hash = view;
+    window.SodSite.setView(view);
   }
 
   function cycleFont() {
@@ -40,8 +69,30 @@
     ['个人档案', 'identity', '个人资料 profile']
   ].map(([label, view, keywords]) => ({ label, hint: view.toUpperCase(), keywords, run: () => navigate(view) }));
 
+  navigation.unshift(isDesk
+    ? { label: '返回经典档案主站', hint: 'CLASSIC', keywords: 'home 主页 返回', run: () => leavePage('./#overview') }
+    : { label: '进入虚拟桌面工作站 · Desk OS', hint: 'DESK OS', keywords: 'desk os desktop 桌面 工作站 平行空间', run: () => leavePage('./desk.html') });
+
+  navigation.push({
+    label: '移动端同步展示台 · Mobile Preview', hint: 'MOBILE', keywords: 'mobile phone 手机 移动端 预览 展台',
+    run: () => location.assign('./mobile.html')
+  });
+
+  const deskApps = [
+    ['Tar V', 'tar-v', '启动器 快捷入口'],
+    ['Aplomb', 'aplomb', '窗口 居中'],
+    ['Terminal', 'terminal', '终端 命令行'],
+    ['Archive Reader', 'archive', '档案 文章 阅读器'],
+    ['Audio Studio', 'audio', '音乐 音频 工作室']
+  ].map(([label, id, keywords]) => ({ label, hint: 'DESK APP', keywords, run: () => window.SodDesk.openApp(id) }));
+
   const controls = [
     { label: '切换蓝图浅色 / 战术深色主题', hint: 'THEME', keywords: 'light dark blueprint tactical 明暗', run: () => window.SodTheme?.toggle() },
+    { label: '切换蓝图浅色 · Blueprint Light', hint: 'LIGHT', keywords: 'theme 主题 明亮', run: () => window.SodTheme?.set('light') },
+    ...[
+      ['暗色样例 A · 黑曜石墨 (Obsidian)', 'obsidian'],
+      ['暗色样例 B · 钛金暖炭 (Titanium)', 'titanium']
+    ].map(([label, variant]) => ({ label, hint: 'DARK', keywords: 'theme 主题 深色', run: () => window.SodTheme?.setVariant(variant, true) })),
     { label: '播放 / 暂停背景音乐', hint: 'MUSIC', keywords: 'audio play pause BGM 音频', run: () => window.SodAudio?.toggle() },
     ...['01 Original', '02 Restrained', '03 Tactical Groove'].map((label, i) => ({
       label, hint: '切换音轨', keywords: 'track music audio 音乐', run: () => window.SodAudio?.setTrack(i, true)
@@ -49,14 +100,13 @@
     { label: '打开 Sveltia CMS', hint: 'ADMIN', keywords: '内容管理 后台 写作', run: () => location.assign('./admin/') },
     { label: '访问 GitHub', hint: 'STARSOFDEDUCE', keywords: '主页 仓库', run: () => window.open('https://github.com/StarsofDeduce', '_blank', 'noopener,noreferrer') }
   ];
-  if (article) {
-    controls.push(
-      { label: '专注阅读模式', hint: 'FOCUS', keywords: '阅读器 reader', run: () => window.SodPost?.toggleFocus() },
-      { label: '切换字号', hint: 'FONT SIZE', keywords: '字体 大小 阅读', run: cycleFont }
-    );
-  } else {
-    controls.push({ label: '重播开机建设序列', hint: 'REPLAY', keywords: 'intro boot 开场动画', run: () => window.SodIntro?.replay() });
-  }
+  const readerControls = [
+    { label: '专注阅读模式', hint: 'FOCUS', keywords: '阅读器 reader', run: () => window.SodPost?.toggleFocus() },
+    { label: '切换字号', hint: 'FONT SIZE', keywords: '字体 大小 阅读', run: cycleFont }
+  ];
+  const classicControls = isDesk ? [] : [
+    { label: '重播开机建设序列', hint: 'REPLAY', keywords: 'intro boot 开场动画', run: () => window.SodIntro?.replay() }
+  ];
 
   // Each source becomes searchable independently, even when the other is offline.
   async function read(url) {
@@ -86,20 +136,30 @@
 
   function groups() {
     const latest = window.SodSite?.getPosts?.();
-    const archive = (latest?.length ? latest : posts).filter(post => post?.id && post.title).map(post => ({
+    const archive = (latest?.length ? latest : posts).filter(post =>
+      typeof post?.id === 'string' && /^[a-z0-9_-]+$/i.test(post.id) && post.title).map(post => ({
       label: post.title, hint: post.date, keywords: [post.tags, post.description, post.excerpt, post.id].flat(),
-      run: () => location.assign(`./post.html?id=${encodeURIComponent(post.id)}`)
+      run: () => {
+        const href = `./post.html?id=${encodeURIComponent(post.id)}`;
+        const currentView = window.SodSite?.getView() || window.SodPost?.origin;
+        const destination = ['overview', 'intel', 'systems', 'lab', 'identity'].includes(currentView)
+          ? `${href}&from=${encodeURIComponent(currentView)}` : href;
+        if (window.SodSite) window.SodSite.openPost(destination);
+        else leavePage(destination);
+      }
     }));
     const systems = projects.filter(project => project?.id && project.name).map(project => ({
       label: project.name, hint: project.code || project.id, keywords: [project.stack, project.subtitle, project.id].flat(),
       run: () => {
         navigate('systems');
-        if (!article) window.SodSystems?.openDrawer(project.id);
+        if (window.SodSite) window.SodSystems?.openDrawer(project.id);
       }
     }));
     return [
-      ['视图导航 / NAVIGATION', navigation], ['文章档案 / ARCHIVES', archive],
-      ['系统节点 / SYSTEMS', systems], ['快捷控制 / COMMANDS', controls]
+      ['视图导航 / NAVIGATION', navigation],
+      ['桌面应用 / DESK APPS', isDesk && window.SodDesk?.openApp ? deskApps : []],
+      ['文章档案 / ARCHIVES', archive],
+      ['系统节点 / SYSTEMS', systems], ['快捷控制 / COMMANDS', controls.concat(inReader() ? readerControls : classicControls)]
     ];
   }
 
@@ -187,7 +247,7 @@
     }).join('') || '<div class="cmd-empty" role="status">没有匹配的命令</div>';
     results.querySelectorAll('[role="option"]').forEach((option, i) => { entries[i].option = option; });
     results.scrollTop = 0;
-    const restored = previous ? entries.findIndex(item => item.command.label === previous.label) : -1;
+    const restored = previous ? entries.findIndex(item => item.command.label === previous.label && item.command.hint === previous.hint) : -1;
     select(Math.max(0, restored), restored > 0);
   }
 
@@ -234,7 +294,7 @@
     const option = event.target.closest('[role="option"]');
     if (option) execute(Number(option.dataset.index));
   });
-  document.getElementById('cmd-close').addEventListener('click', close);
+  document.getElementById('cmd-close')?.addEventListener('click', close);
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;

@@ -10,55 +10,135 @@
     lab: 'LAB SANDBOX ACTIVE', identity: 'IDENTITY VERIFIED'
   };
   const panels = document.querySelectorAll('[data-panel]');
-  const links = [...document.querySelectorAll('.nav-link[data-view]')];
+  const links = [...document.querySelectorAll('.primary-nav [data-view], .mobile-tabbar [data-view]')];
+  const indexPath = location.pathname + location.search;
+  const postPath = new URL('./post.html', location.href).pathname;
+  const description = document.querySelector('meta[name="description"]');
+  const indexDescription = description.content;
+  const shell = document.querySelector('.page-shell');
+  const stage = shell.querySelector('.stage');
+  const reader = shell.querySelector('.article-stage');
+  const systemIndex = byId('system-index');
+  const meter = systemIndex.closest('.signal-meter');
+  const classicElements = [stage, shell.querySelector('.mobile-tabbar'), byId('clock'), byId('next-panel').parentElement,
+    byId('mobile-audio-toggle'), systemIndex.parentElement];
+  const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
+    byId('reading-progress'), byId('reading-state'), byId('back-top').parentElement, meter.querySelector('.access-state').parentElement];
   let currentView;
   let indexedPosts = [];
+  let returnFocus, returnScroll = 0;
+  history.scrollRestoration = 'manual';
 
-  function setView(name) {
-    const view = views.includes(name) ? name : 'overview';
-    if (location.hash !== `#${view}`) {
-      if (!currentView || name !== view) history.replaceState(null, '', `#${view}`);
-      else history.pushState(null, '', `#${view}`);
-    }
-    if (currentView === view) return;
-    if (view !== 'systems' && byId('system-drawer')?.open) window.SodSystems?.closeDrawer();
-    if (currentView && window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
-    currentView = view;
+  // The player, spectrum and header stay attached throughout the reader's lifetime.
+  function showPage(view, reading) {
+    document.body.classList.toggle('article-page', reading);
+    shell.classList.toggle('article-shell', reading);
+    classicElements.forEach(node => { node.hidden = reading; });
+    readerElements.forEach(node => { node.hidden = !reading; });
     panels.forEach(panel => {
-      const active = panel.dataset.panel === view;
+      const active = !reading && panel.dataset.panel === view;
       panel.classList.toggle('is-active', active);
       panel.setAttribute('aria-hidden', String(!active));
     });
     links.forEach(link => {
-      const active = link.dataset.view === view;
+      const active = link.dataset.view === (reading ? 'intel' : view);
       link.classList.toggle('is-active', active);
       if (active) {
         link.setAttribute('aria-current', 'page');
-        document.title = `${link.textContent.trim()} · StarsofDeduce`;
+        if (link.matches('.nav-link')) document.title = `${link.textContent.trim()} · StarsofDeduce`;
       } else link.removeAttribute('aria-current');
     });
-    byId('channel-status').textContent = channels[view];
+    byId('channel-status').textContent = reading ? 'DOCUMENT CHANNEL' : channels[view];
+    meter.setAttribute('aria-label', reading ? '读取权限' : `系统索引 ${systemIndex.textContent}`);
+    if (reading) return syncMotion();
+    description.content = indexDescription;
     document.dispatchEvent(new CustomEvent('sod:viewchange', { bubbles: true, detail: { view } }));
   }
 
-  window.SodSite = { setView, getView: () => currentView, getPosts: () => indexedPosts.slice() };
-  window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
+  function savePanel() {
+    history.replaceState({ view: currentView, scrollY: window.scrollY }, '');
+  }
+
+  function setView(name, traversal = false) {
+    const view = views.includes(name) ? name : 'overview';
+    const returning = !reader.hidden;
+    const same = currentView === view;
+    const url = `${indexPath}#${view}`;
+    const top = traversal ? history.state?.scrollY : returning && same ? returnScroll : 0;
+    if (location.pathname + location.search + location.hash !== url) {
+      if (traversal || !currentView || view !== name) history.replaceState({ view }, '', url);
+      else {
+        if (!returning) savePanel();
+        history.pushState({ view, scrollY: top }, '', url);
+      }
+    }
+    if (!returning && same) return;
+    if (returning) window.SodPost.closeArticle();
+    if (view !== 'systems') window.SodSystems?.closeDrawer();
+    currentView = view;
+    stage.classList.toggle('is-returning', returning);
+    showPage(view, false);
+    if (returning && same) returnFocus?.focus({ preventScroll: true });
+    window.scrollTo({ top: top || 0, behavior: 'instant' });
+  }
+
+  function openPost(href, traversal = false) {
+    const url = new URL(href, location.href);
+    if (url.origin !== location.origin || url.pathname !== postPath) return;
+    const id = url.searchParams.get('id');
+    if (!id || !/^[a-z0-9_-]+$/i.test(id)) return;
+    const from = url.searchParams.get('from');
+    const origin = traversal && views.includes(from) ? from : currentView;
+    const destination = `./post.html?id=${encodeURIComponent(id)}&from=${encodeURIComponent(origin)}`;
+    if (reader.hidden) {
+      returnScroll = window.scrollY;
+      if (!traversal) savePanel();
+    }
+    window.SodSystems?.closeDrawer();
+    if (reader.hidden) returnFocus = document.activeElement;
+    if (!traversal) {
+      // Keep one reader entry so Back always reaches the originating panel, even after paging.
+      if (reader.hidden) history.pushState({ pjaxPost: id, origin }, '', destination);
+      else history.replaceState({ pjaxPost: id, origin }, '', destination);
+    }
+    try { sessionStorage.setItem('sod-last-view', origin); } catch { /* The URL also carries the origin. */ }
+    currentView = origin;
+    showPage(origin, true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    reader.focus({ preventScroll: true });
+    return window.SodPost.loadArticle(id, origin);
+  }
+
+  window.SodSite = { setView, openPost, getView: () => currentView, getPosts: () => indexedPosts.slice() };
+  window.addEventListener('popstate', () => {
+    window.SodPalette?.close();
+    if (location.pathname === postPath) {
+      if (reader.hidden) openPost(location.href, true);
+    } else setView(location.hash.slice(1), true);
+  });
+  window.addEventListener('hashchange', () => {
+    if (location.pathname !== postPath) setView(location.hash.slice(1), true);
+  });
   byId('next-panel').addEventListener('click', () => setView(views[(views.indexOf(currentView) + 1) % views.length]));
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const trigger = event.target.closest('[data-view], [data-jump]');
+    const link = event.target.closest('a[href]');
+    if (link && (link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download'))) return;
+    if (!reader.hidden && link?.matches('.back-link, .article-foot a, .topbar .nav-link, .topbar .brand')) {
+      event.preventDefault();
+      history.back();
+      return;
+    }
+    const trigger = event.target.closest('[data-view], [data-jump], .topbar .brand, .article-error a');
     if (trigger) {
       event.preventDefault();
-      setView(trigger.dataset.view || trigger.dataset.jump);
+      setView(trigger.dataset.view || trigger.dataset.jump || trigger.hash.slice(1));
       if (trigger.matches('.feature-card[data-feature="tar-v"]')) window.SodSystems?.openDrawer('tar-v');
       return;
     }
-    const post = event.target.closest('a.dispatch-card[href], a.forum-row[href]');
-    if (!post || reducedMotion.matches) return;
+    if (!link || link.pathname !== postPath || !link.matches('a.dispatch-card, a.forum-row, a.build-log-link, a.capability-note-link, #drawer-actions a, .article-pager a, .related-list a, .markdown-body a')) return;
     event.preventDefault();
-    if (document.body.classList.contains('is-leaving')) return;
-    document.body.classList.add('is-leaving');
-    window.setTimeout(() => location.assign(post.href), 285);
+    openPost(link.href);
   });
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || !event.target.matches?.('[data-jump][tabindex]')) return;
@@ -67,7 +147,6 @@
       if (!event.repeat) event.target.click();
     }
   });
-  window.addEventListener('pageshow', () => document.body.classList.remove('is-leaving'));
 
   document.querySelectorAll('[data-fullscreen-toggle]').forEach(button => {
     button.hidden = !document.fullscreenEnabled;
@@ -89,13 +168,24 @@
     syncFullscreen();
   });
 
+  const mobileAudio = byId('mobile-audio-toggle');
+  if (window.SodAudio) {
+    const syncPlayback = ({ playing }) => {
+      mobileAudio.classList.toggle('is-playing', playing);
+      mobileAudio.setAttribute('aria-pressed', String(playing));
+    };
+    mobileAudio.addEventListener('click', () => window.SodAudio.toggle());
+    window.SodAudio.subscribe(syncPlayback);
+    syncPlayback(window.SodAudio.getEnergy());
+  }
+
   // Hero motion: retain the elapsed time on pause, but restart a full cycle on manual selection.
   const overview = document.querySelector('.overview-panel');
   const sequence = overview.querySelector('.hero-sequence');
   const slides = overview.querySelectorAll('[data-hero-slide]');
   const dots = sequence.querySelectorAll('[data-hero-to]');
   const compact = matchMedia('(max-width: 920px)');
-  const motionBlocked = () => currentView !== 'overview' || document.hidden || reducedMotion.matches;
+  const motionBlocked = () => !reader.hidden || currentView !== 'overview' || document.hidden || reducedMotion.matches;
   const overlayOpen = () => document.querySelector('dialog[open], #boot-sequence:not([hidden])');
   let activeHero = 0, elapsed = 0, duration = 5200, lastTick = 0, autoplayFrame = 0;
   let controlsHovered = false, wheelUnlock = 0;
@@ -150,7 +240,7 @@
       pointerFrame = targetX = targetY = 0;
       if (px || py) translate(0, 0);
     }
-    if (currentView !== 'overview') controlsHovered = false;
+    if (!reader.hidden || currentView !== 'overview') controlsHovered = false;
     if (blocked || controlsHovered) {
       cancelAnimationFrame(autoplayFrame);
       autoplayFrame = 0;
@@ -198,7 +288,7 @@
   }, { passive: false });
   document.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    if (currentView !== 'overview' || event.defaultPrevented || event.isComposing || overlayOpen()) return;
+    if (!reader.hidden || currentView !== 'overview' || event.defaultPrevented || event.isComposing || overlayOpen()) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (document.activeElement.matches('input, select, textarea, [role="textbox"]') || document.activeElement.isContentEditable) return;
     event.preventDefault();
@@ -213,9 +303,26 @@
   reducedMotion.addEventListener('change', syncMotion);
   setHero(0, false);
   setView(location.hash.slice(1));
+  document.documentElement.dataset.viewHydrated = '1';
 
-  // The static index is authoritative for reading metrics. These records also keep a
-  // usable directory when neither the JSON file nor the optional remote sync is available.
+  // After a standalone reload, the restored directory may still be waiting
+  // for its cards. Stop trying as soon as the saved offset is reachable.
+  const savedPanel = history.state;
+  if (savedPanel?.view === currentView && savedPanel.scrollY > 0) {
+    const restoreScroll = () => {
+      if (reader.hidden && currentView === savedPanel.view) {
+        window.scrollTo({ top: savedPanel.scrollY, behavior: 'instant' });
+        if (window.scrollY + 1 < savedPanel.scrollY) return;
+      }
+      observer?.disconnect();
+    };
+    const observer = window.ResizeObserver && new ResizeObserver(restoreScroll);
+    observer?.observe(stage);
+    restoreScroll();
+    window.setTimeout(() => observer?.disconnect(), 10000);
+  }
+
+  // Keep the directory usable if the local JSON index is unavailable.
   const fallbackPosts = [
     {
       id: 'ai-agent-skills-library', title: 'SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀',
@@ -242,7 +349,6 @@
   const home = byId('home-dispatches');
   const layoutKey = 'sod-archive-layout-v1';
   const tagsExpandedKey = 'sod-archive-tags-expanded-v1';
-  const cacheKey = 'sod-post-index-v3';
   let selectedTag = '';
 
   function escapeHTML(value = '') {
@@ -345,7 +451,7 @@
       const description = post.description || post.excerpt || '';
       const summary = !searchHits(description) && post.excerpt && searchHits(post.excerpt) ? post.excerpt : description;
       const preview = summary && (grid || searchHits(summary)) ? `<span class="forum-description">${mark(summary)}</span>` : '';
-      return `<a class="forum-row" href="./post.html?id=${encodeURIComponent(post.id)}" target="_self">
+      return `<a class="forum-row" href="./post.html?id=${encodeURIComponent(post.id)}&from=intel" target="_self">
         <span class="forum-index">${pad(i + 1)}</span>
         <div class="forum-title"><strong>${mark(post.title)}</strong>${preview}
           <small>${mark(post.tags.join(' / ') || '未分类')} <span class="reading-time">约 ${post.readingMinutes} 分钟</span></small>
@@ -388,7 +494,7 @@
   });
 
   function renderHome() {
-    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${encodeURIComponent(post.id)}" target="_self">
+    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${encodeURIComponent(post.id)}&from=overview" target="_self">
       <div class="dispatch-head">
         <span class="dispatch-index">${pad(i + 1)}</span>
         <span class="dispatch-tag">${escapeHTML(post.tags[0] || 'NOTE')}</span>
@@ -404,8 +510,77 @@
     window.applyLinkPolicy?.(home);
   }
 
+  const fallbackDomains = [
+    { name: '思维与规划', count: 5, summary: '需求对齐、方案拷问、思维框架蒸馏与哲学视角顾问' },
+    { name: '调研、笔记与记忆', count: 5, summary: '多 Agent 深度调研、单项目/跨项目长期记忆、课程笔记整理' },
+    { name: '前端与交互设计', count: 3, summary: '高质感网页构建、快速原型验证、UI/UX 设计智能检索' },
+    { name: '工程规范与质量治理', count: 6, summary: '完整交付契约、PR/发布门禁/范围审查/安全审查、Orca Worktree 协同' },
+    { name: '安全研究与代码审计', count: 1, summary: 'SRC 漏洞挖掘与大型开源项目白盒 0day 源码审计' },
+    { name: '桌面与系统自动化', count: 1, summary: '基于 Enhanced Windows-MCP 的零锁死 Windows 桌面自动化' },
+    { name: '系统管理与上下文流转', count: 4, summary: '上下文压缩锚点保护、跨会话交接文档、0-Token 本地 Skill 看板、工作区产物标记清理' }
+  ];
+
+  function dossierText(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+
+  async function loadMatrix() {
+    let domains = fallbackDomains;
+    try {
+      const data = await (await get('./data/skills.json')).json();
+      if (Array.isArray(data.domains) && data.domains.length && data.domains.every(domain =>
+        typeof domain?.name === 'string' && typeof domain.summary === 'string' &&
+        Number.isInteger(domain.count) && domain.count >= 0)) domains = data.domains;
+    } catch { /* Use the embedded domain directory. */ }
+
+    const sorted = domains.slice().sort((a, b) => b.count - a.count);
+    const total = sorted.reduce((sum, domain) => sum + domain.count, 0);
+    byId('id-stat-skills').textContent = pad(total);
+    byId('matrix-total').textContent = total + ' SKILLS · ' + sorted.length + ' DOMAINS';
+    const list = byId('domain-list');
+    list.replaceChildren(...sorted.map(({ name, count, summary }) => {
+      const row = document.createElement('li');
+      const meter = document.createElement('progress');
+      meter.className = 'domain-meter';
+      meter.max = Math.max(1, sorted[0].count);
+      meter.value = count;
+      meter.setAttribute('aria-label', name);
+      row.append(dossierText('strong', name), meter, dossierText('b', pad(count)), dossierText('small', summary));
+      return row;
+    }));
+    window.applyLinkPolicy?.(list.closest('.capability-matrix'));
+  }
+
+  async function loadSystemCount() {
+    try {
+      const { projects } = await (await get('./data/projects.json')).json();
+      if (Array.isArray(projects)) byId('id-stat-systems').textContent = pad(projects.length);
+    } catch { /* Keep the offline count in the brief. */ }
+  }
+
+  function renderBuildLog() {
+    byId('id-stat-posts').textContent = pad(indexedPosts.length);
+    const list = byId('build-list');
+    list.replaceChildren(...indexedPosts.map(post => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'build-log-link';
+      link.href = './post.html?id=' + encodeURIComponent(post.id) + '&from=identity';
+      link.target = '_self';
+      link.append(dossierText('time', post.date));
+      if (post.tags.length) link.append(dossierText('span', post.tags[0]));
+      link.append(dossierText('small', post.readingMinutes + ' MIN'), dossierText('strong', post.title));
+      item.append(link);
+      return item;
+    }));
+    window.applyLinkPolicy?.(list);
+  }
+
   function publish(posts) {
     indexedPosts = posts.slice().sort((a, b) => b.date.localeCompare(a.date));
+    renderBuildLog();
     renderHome();
     renderTags();
     renderForum();
@@ -424,70 +599,24 @@
     });
   }
 
-  function parsePost(id, markdown) {
-    const text = markdown.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-    const header = text.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
-    const unquote = value => value.trim().replace(/^(["'])(.*)\1$/, '$2');
-    const meta = { id, tags: [] };
-    let field;
-    for (const line of (header?.[1] || '').split('\n')) {
-      const entry = line.match(/^([\w-]+):\s*(.*)$/);
-      if (entry) {
-        field = entry[1];
-        if (field === 'tags') meta.tags = entry[2].replace(/^\[|\]$/g, '').split(',').map(unquote).filter(Boolean);
-        else if (['title', 'date', 'description'].includes(field)) meta[field] = unquote(entry[2]);
-      } else if (field === 'tags' && /^\s*-\s+/.test(line)) meta.tags.push(unquote(line.replace(/^\s*-\s+/, '')));
-    }
-    const body = text.slice(header?.[0].length || 0).replace(/^#{1,6}\s+.*$|^---$/gm, '').trim();
-    meta.chars = body.match(/\p{Script=Han}|[\p{Script=Latin}\d]+/gu)?.length || 0;
-    meta.excerpt = body.split(/\n\s*\n/)[0].slice(0, 120);
-    return meta;
-  }
-
   async function get(url) {
     const response = await fetch(url, { signal: window.AbortSignal?.timeout?.(10000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response;
   }
 
-  async function syncArchive(local) {
-    try {
-      const cache = JSON.parse(sessionStorage.getItem(cacheKey));
-      if (cache?.savedAt > Date.now() - 15 * 60 * 1000 && Array.isArray(cache.posts)) return normalize(cache.posts);
-    } catch { /* Ignore unavailable or invalid caches. */ }
-    // The listing is enough for known IDs; never download each indexed article again.
-    const known = new Set(local.map(post => post.id));
-    const files = await (await get('https://api.github.com/repos/StarsofDeduce/StarsofDeduce.github.io/contents/posts')).json();
-    const records = await Promise.allSettled(files.map(async file => {
-      const id = file.name?.match(/^([a-z0-9_-]+)\.md$/i)?.[1];
-      if (!id || known.has(id) || !file.download_url) return;
-      if (new URL(file.download_url).origin !== 'https://raw.githubusercontent.com') return;
-      return parsePost(id, await (await get(file.download_url)).text());
-    }));
-    const posts = normalize(records.filter(record => record.status === 'fulfilled' && record.value).map(record => record.value));
-    try { sessionStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), posts })); } catch { /* The directory remains usable. */ }
-    return posts;
-  }
-
   async function loadPosts() {
     let local = [];
     try { local = normalize(await (await get('./data/posts-index.json')).json()); } catch { /* Use the offline directory. */ }
-    const base = local.length ? local : normalize(fallbackPosts);
-    publish(base);
-    try {
-      const additions = await syncArchive(base);
-      if (!additions.length) return;
-      // A freshly deployed index supersedes cached additions, including their reading metrics.
-      const posts = new Map([...additions, ...base].map(post => [post.id, post]));
-      if (posts.size > base.length) publish([...posts.values()]);
-    } catch { /* Offline, timeouts and rate limits leave the static directory untouched. */ }
+    publish(local.length ? local : normalize(fallbackPosts));
   }
   loadPosts();
+  loadMatrix();
+  loadSystemCount();
 
-  const systemIndex = byId('system-index');
   const digits = '0123456789ABCDEF';
   function scramble() {
-    if (document.hidden || reducedMotion.matches) return;
+    if (!reader.hidden || document.hidden || reducedMotion.matches) return;
     let frame = 0;
     const timer = window.setInterval(() => {
       if (++frame < 7 && !document.hidden && !reducedMotion.matches) {
@@ -495,7 +624,7 @@
       } else {
         window.clearInterval(timer);
         systemIndex.textContent = String(Math.floor(2100 + Math.random() * 7700));
-        systemIndex.closest('.signal-meter')?.setAttribute('aria-label', `系统索引 ${systemIndex.textContent}`);
+        if (reader.hidden) meter.setAttribute('aria-label', `系统索引 ${systemIndex.textContent}`);
       }
     }, 78);
   }

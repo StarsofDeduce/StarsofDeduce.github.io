@@ -16,7 +16,6 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ring = 'a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0';
   const emblems = new Map([
-    ['aplomb', 'M4 5h16v14H4zM4 9h16M12 2v4m0 12v4M1.5 12H6m12 0h4.5M10 14h4m-2-2v4'],
     ['windhawk', 'M7 3H3v12h3M17 3h4v12h-3M11 8H8v13h3v-3M13 8h3v13h-3v-3'],
     ['publishing-node', `M6 15l4.5-7m3 0 4.5 7M2 17${ring}M9.5 6${ring}M17 17${ring}`],
     ['project-criterion', `M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM9.5 11${ring}M12 6.5v2m0 5v2M7.5 11h2m5 0h2`],
@@ -249,7 +248,9 @@
     }));
     const actions = byId('drawer-actions');
     actions.replaceChildren(repositoryLink(project) || link('读取档案 →', '#intel', 'action-button'));
-    if (project.postId) actions.append(link('阅读相关文章 →', `./post.html?id=${encodeURIComponent(project.postId)}`, 'action-button'));
+    if (typeof project.postId === 'string' && /^[a-z0-9_-]+$/i.test(project.postId)) {
+      actions.append(link('阅读相关文章 →', `./post.html?id=${encodeURIComponent(project.postId)}&from=systems`, 'action-button'));
+    }
     const lab = project.id === 'aplomb' ? 'aplomb' : project.id === 'tar-v' ? 'glass' : null;
     if (lab) {
       const run = element('button', '在实验终端体验 →', 'action-button action-primary');
@@ -335,7 +336,7 @@
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-    ctx.font = `600 ${width < 280 ? 10 : 12}px "Noto Sans SC", "Microsoft YaHei UI", sans-serif`;
+    ctx.font = '600 12.5px "MiSans", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const compact = width < 500;
@@ -374,12 +375,13 @@
   function draw(now) {
     frame = 0;
     if (!width || !height || document.hidden) return;
-    const dark = window.SodTheme?.get() === 'dark';
-    const blue = dark ? '#7dd3fc' : '#1267b5';
-    const ink = dark ? '#acbfd0' : '#506578';
-    const paper = dark ? '#0f1a25' : '#f7fbff';
-    const border = dark ? '#4fb9ee70' : '#336e9e59';
-    const text = dark ? '#c9dbe8' : '#344f66';
+    const styles = getComputedStyle(document.documentElement);
+    const token = name => styles.getPropertyValue(name).trim();
+    const blue = token('--blue-dark');
+    const ink = token('--muted');
+    const paper = token('--paper-2');
+    const border = token('--line-strong');
+    const text = token('--ink');
     ctx.clearRect(0, 0, width, height);
     routes.forEach((edge, index) => {
       const { connected, dim } = edge;
@@ -430,12 +432,16 @@
   }
   if ('ResizeObserver' in window) new ResizeObserver(resizeTopology).observe(map);
   window.addEventListener('resize', resizeTopology);
+  document.fonts?.addEventListener('loadingdone', resizeTopology);
   document.addEventListener('sod:viewchange', resizeTopology);
   document.addEventListener('sod:themechange', requestDraw);
   document.addEventListener('visibilitychange', requestDraw);
   motion.addEventListener('change', requestDraw);
 
   // Make the server-rendered archive usable while loading and when offline.
+  document.querySelectorAll('a[data-github]').forEach(anchor => {
+    anchor.href = 'https://github.com/' + anchor.dataset.github;
+  });
   for (const card of grid.querySelectorAll('.system-card[data-system]')) {
     const [code, layerName] = card.querySelector('.system-meta span').textContent.split(' / ');
     const layer = layerName.toLowerCase();

@@ -24,11 +24,17 @@
     track: 'sod-audio-track-v1', enabled: 'sod-audio-enabled',
     volume: 'sod-audio-volume-v2', position: 'sod-audio-position-v2'
   };
+  // Discard legacy playback timestamps; only preferences should outlive the tab.
+  try { localStorage.removeItem(keys.position); } catch { /* Storage is optional. */ }
+
+  function storageFor(key) {
+    return key === keys.position ? sessionStorage : localStorage;
+  }
   function read(key) {
-    try { return localStorage.getItem(key); } catch { return null; }
+    try { return storageFor(key).getItem(key); } catch { return null; }
   }
   function write(key, value) {
-    try { localStorage.setItem(key, String(value)); } catch { /* Storage is optional. */ }
+    try { storageFor(key).setItem(key, String(value)); } catch { /* Storage is optional. */ }
   }
 
   let track = 0;
@@ -36,11 +42,14 @@
   let pendingPosition = null;
   let lastSave = 0;
   let deferredPlay = false;
+  let preferredVolume = .24;
+  let fadeOnPlay = false;
+  let cancelFade;
   const energy = { bass: 0, mid: 0, overall: 0, playing: false };
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = spectrum?.getContext('2d');
-  const peaks = new Float32Array(16);
-  let context, analyser, bins;
+  const peaks = new Float32Array(12);
+  let context, analyser, bins, output;
   let analysisUnavailable = false;
 
   // Only divert the media element through a running context. A suspended context
@@ -53,10 +62,13 @@
       node.smoothingTimeConstant = .78;
       node.maxDecibels = -15;
       bins = new Uint8Array(node.frequencyBinCount);
+      const gain = context.createGain();
       const source = context.createMediaElementSource(audio);
       // The analyser is a tap, never a prerequisite for audible output.
-      source.connect(context.destination);
+      gain.connect(context.destination);
+      source.connect(gain);
       source.connect(node);
+      output = gain.gain;
       analyser = node;
     } catch {
       // A restricted or already-bound element can still use native playback.
@@ -97,25 +109,36 @@
     const dark = window.SodTheme?.get() === 'dark';
     const { width, height } = spectrum;
     const step = width / peaks.length;
-    const center = height / 2;
-    const phase = motion.matches ? 0 : now * .0016;
+    const bar = Math.max(1, Math.round(step * .64));
+    const base = Math.max(2, Math.round(height * .12));
+    const range = height - base - 2;
+    const phase = now * .0016;
+    const scopedStyle = getComputedStyle(spectrum);
+    const titanium = dark && document.documentElement.dataset.darkVariant === 'titanium';
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = dark ? '#4fb9ee' : '#75baff';
-    ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = live ? 4 : 0;
+    ctx.fillStyle = scopedStyle.getPropertyValue('--studio-audio-accent').trim()
+      || (titanium ? '#d9b47a' : getComputedStyle(document.documentElement).getPropertyValue('--blue').trim())
+      || (dark ? '#4fb9ee' : '#1267b5');
+
     for (let i = 0; i < peaks.length; i++) {
-      const amplitude = live ? Math.max(bins[2 * i], bins[2 * i + 1]) / 255 : 0;
-      const radius = live ? 2 + Math.round(amplitude * (center - 6))
-        : Math.round(3 + Math.sin(i * .83 + phase) + Math.sin(i * 1.7 - phase * .6));
-      peaks[i] = live ? Math.max(radius, peaks[i] - decay) : 0;
-      ctx.globalAlpha = live ? .65 + amplitude * .35 : .5 + radius * .07;
-      ctx.fillRect(i * step + 2, center - radius, step - 4, radius * 2);
+      let h;
+      if (live) {
+        const band = i < 4 ? energy.bass : i < 8 ? energy.mid : energy.overall;
+        const sample = bins[Math.round(i * 15 / (peaks.length - 1))] / 255;
+        const gain = .82 + .24 * Math.sin(i * 2.3 + now * .005);
+        const target = (band * .9 + sample * .1 + energy.overall * .55) * gain;
+        // Convert pixel falloff to the normalized scale used by peaks.
+        const level = Math.min(1, Math.max(0, target, peaks[i] - decay / range));
+        peaks[i] = level;
+        h = base + Math.round(level * range);
+      } else {
+        peaks[i] = 0;
+        const idle = motion.matches ? (i % 4) / 3
+          : .5 + .3 * Math.sin(i * 1.6 + phase) + .2 * Math.sin(i * .7 - phase);
+        h = base + Math.round(idle * height * .22);
+      }
+      ctx.fillRect(Math.round((i + .5) * step - bar / 2), height - h, bar, h);
     }
-    ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
-    if (!live) return;
-    ctx.fillStyle = dark ? '#d9eefc' : '#b9dcff';
-    peaks.forEach((peak, i) => ctx.fillRect(i * step + 2, center - Math.round(peak) - 4, step - 4, 2));
   }
 
   function updateProgress() {
@@ -166,6 +189,64 @@
     updateProgress();
   }
 
+  // Automate a separate gain when available. Native playback uses a short
+  // volume ramp instead. Neither path changes the slider or the saved level.
+  function ramp(target, duration) {
+    cancelFade?.();
+    const gain = context?.state === 'running' && output;
+    const from = gain ? gain.value : audio.volume;
+    const to = gain ? target : target * preferredVolume;
+    const start = performance.now();
+    return new Promise(resolve => {
+      let timer;
+      function finish() {
+        clearTimeout(timer);
+        cancelFade = null;
+        resolve();
+      }
+      cancelFade = finish;
+      if (gain) {
+        const now = context.currentTime;
+        const end = now + duration / 1000;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(from, now);
+        gain.linearRampToValueAtTime(to, end);
+        // The audio thread can trail the wall clock by a render quantum.
+        timer = setTimeout(() => {
+          const remaining = (end - context.currentTime) * 1000;
+          if (remaining > 0 && context.state === 'running') timer = setTimeout(finish, Math.min(remaining + 4, 24));
+          else finish();
+        }, duration);
+      } else {
+        function step() {
+          const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
+          audio.volume = from + (to - from) * t;
+          if (t < 1) timer = setTimeout(step, 8);
+          else finish();
+        }
+        step();
+      }
+    });
+  }
+
+  async function fadeOut(durationMs = 120) {
+    fadeOnPlay = false;
+    if (!audio.paused && !audio.muted && audio.volume) {
+      await ramp(0, Number.isFinite(durationMs) ? Math.max(0, durationMs) : 120);
+    }
+    savePosition(true);
+  }
+
+  function resetLevel() {
+    cancelFade?.();
+    fadeOnPlay = false;
+    if (output) {
+      output.cancelScheduledValues(context.currentTime);
+      output.value = 1;
+    }
+    audio.volume = preferredVolume;
+  }
+
   function syncControls() {
     const { playing } = energy;
     toggle.classList.toggle('is-playing', playing);
@@ -178,7 +259,7 @@
       button.setAttribute('aria-pressed', String(selected));
     });
     document.dispatchEvent(new CustomEvent('sod:audiochange', {
-      bubbles: true, detail: { track, playing, enabled, volume: audio.volume }
+      bubbles: true, detail: { track, playing, enabled, volume: preferredVolume }
     }));
   }
 
@@ -196,6 +277,14 @@
     if (gesture) prepareAnalysis();
     try {
       await audio.play();
+      if (!audio.paused && fadeOnPlay) {
+        fadeOnPlay = false;
+        if (output && context.state === 'running') {
+          output.value = 0;
+          audio.volume = preferredVolume;
+        }
+        ramp(1, 120);
+      }
       return !audio.paused;
     } catch {
       // Includes blocked autoplay and an in-flight play superseded by a track change.
@@ -205,6 +294,7 @@
   }
 
   function play() {
+    if (!fadeOnPlay) resetLevel();
     enabled = true;
     write(keys.enabled, true);
     return start(true);
@@ -213,6 +303,7 @@
     enabled = deferredPlay = false;
     write(keys.enabled, false);
     audio.pause();
+    resetLevel();
     savePosition(true);
     if (energy.playing) setPlaying(false);
     else syncControls();
@@ -220,6 +311,7 @@
   const togglePlayback = () => audio.paused ? play() : pause();
 
   function selectSource(index) {
+    resetLevel();
     track = index;
     pendingPosition = null;
     energy.playing = false;
@@ -243,11 +335,12 @@
 
   function setVolume(value) {
     if (!Number.isFinite(value)) return;
-    audio.volume = Math.max(0, Math.min(1, value));
-    const percent = Math.round(audio.volume * 100);
+    preferredVolume = Math.max(0, Math.min(1, value));
+    resetLevel();
+    const percent = Math.round(preferredVolume * 100);
     volume.value = String(percent);
     level.value = String(percent).padStart(2, '0');
-    write(keys.volume, audio.volume);
+    write(keys.volume, preferredVolume);
   }
 
   function restore() {
@@ -261,6 +354,8 @@
     try { saved = JSON.parse(read(keys.position)); } catch { /* Ignore malformed bookmarks. */ }
     if ((saved?.track ?? 0) === track && Number.isFinite(saved?.time) && saved.time >= 0) {
       pendingPosition = saved;
+      fadeOnPlay = enabled && saved.playing === true;
+      if (fadeOnPlay) audio.volume = 0;
       restorePosition();
     }
     audio.muted = document.hidden;
@@ -329,7 +424,7 @@
   motion.addEventListener('change', redraw);
 
   window.SodAudio = {
-    play, pause, toggle: togglePlayback, setTrack, getTrack: () => track,
+    play, pause, fadeOut, toggle: togglePlayback, setTrack, getTrack: () => track,
     getTracks: () => tracks.map(item => ({ ...item })), setVolume,
     getEnergy: () => ({ ...energy }), toggleDeck, subscribe
   };

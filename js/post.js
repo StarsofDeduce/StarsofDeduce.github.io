@@ -2,6 +2,7 @@
   'use strict';
 
   const content = document.getElementById('article-content');
+  const stage = content.closest('.article-stage');
   const metaBox = document.getElementById('article-meta-box');
   const readingTime = document.getElementById('reading-time');
   const progress = document.getElementById('reading-progress');
@@ -11,12 +12,34 @@
   const topbar = document.querySelector('.topbar');
   const pager = document.getElementById('article-pager');
   const related = document.getElementById('related-posts');
-  const focusButton = document.getElementById('focus-toggle');
+  const tocDrawer = document.getElementById('mobile-toc-drawer');
+  const mobileToc = document.getElementById('mobile-toc-list');
+  const focusButtons = document.querySelectorAll('[data-focus-toggle]');
   const fontButtons = document.querySelectorAll('[data-font-size]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const focusKey = 'sod-reader-focus-v1';
   const fontKey = 'sod-reader-font-v1';
   const fontSizes = ['sm', 'md', 'lg'];
+  const standalone = document.body.classList.contains('article-page');
+  const views = ['overview', 'intel', 'systems', 'lab', 'identity'];
+  const backLabels = {
+    overview: '← 返回总览', intel: '← 返回档案目录', systems: '← 返回解决方案',
+    lab: '← 返回实验终端', identity: '← 返回个人档案'
+  };
+  function getOrigin(from) {
+    if (views.includes(from)) return from;
+    try {
+      const last = sessionStorage.getItem('sod-last-view');
+      if (views.includes(last)) return last;
+    } catch { /* Private browsing can disable storage. */ }
+    return 'intel';
+  }
+  let origin = null;
+  let request = null;
+  let sectionObserver;
+  const backLinks = document.querySelectorAll('.back-link');
+  const footLink = document.querySelector('.article-foot a');
+
   const fallbackPosts = [
     { id: 'ai-agent-skills-library', title: 'SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀', date: '2026-12-15', tags: ['Python', 'AI Agent', 'Skills', '工作流'], readingMinutes: 4 },
     { id: 'project-criterion-engine', title: 'Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发', date: '2026-12-08', tags: ['TypeScript', 'AI Agent', '工程规范', 'MCP'], readingMinutes: 5 },
@@ -46,7 +69,7 @@
     try { localStorage.setItem(key, String(value)); } catch { /* Keep session-only settings. */ }
   }
 
-  document.querySelectorAll('[data-fullscreen-toggle]').forEach(button => {
+  if (standalone) document.querySelectorAll('[data-fullscreen-toggle]').forEach(button => {
     button.hidden = !document.fullscreenEnabled;
     if (button.hidden) return;
     function syncFullscreen() {
@@ -69,8 +92,10 @@
 
   function setFocus(enabled) {
     const focused = document.body.classList.toggle('is-focus-mode', Boolean(enabled));
-    focusButton.setAttribute('aria-pressed', String(focused));
-    focusButton.textContent = focused ? '退出专注' : '专注阅读';
+    focusButtons.forEach(button => {
+      button.setAttribute('aria-pressed', String(focused));
+      if (button.id === 'focus-toggle') button.textContent = focused ? '退出专注' : '专注阅读';
+    });
     savePreference(focusKey, focused);
     scheduleUpdate();
     return focused;
@@ -94,15 +119,17 @@
     return fontSize;
   }
 
-  window.SodPost = { toggleFocus, setFocus, setFontSize, getFontSize: () => fontSize };
-  const savedFont = getPreference(fontKey);
-  setFontSize(fontSizes.includes(savedFont) ? savedFont : 'md');
-  setFocus(['true', '1'].includes(getPreference(focusKey)));
+  window.SodPost = {
+    get origin() { return origin; }, loadArticle, closeArticle,
+    toggleFocus, setFocus, setFontSize, getFontSize: () => fontSize
+  };
   fontButtons.forEach(button => button.addEventListener('click', () => setFontSize(button.dataset.fontSize)));
-  focusButton.setAttribute('aria-keyshortcuts', 'F');
-  focusButton.addEventListener('click', toggleFocus);
+  focusButtons.forEach(button => {
+    button.setAttribute('aria-keyshortcuts', 'F');
+    button.addEventListener('click', toggleFocus);
+  });
   document.addEventListener('keydown', event => {
-    if (event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'f') return;
+    if (!origin || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'f') return;
     if (document.querySelector('dialog[open]') || event.target.isContentEditable ||
         event.target.closest?.('input, textarea, select, dialog, [role="dialog"], [role="textbox"]')) return;
     event.preventDefault();
@@ -122,35 +149,60 @@
     window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
   }
 
+  document.getElementById('mobile-toc-open').addEventListener('click', () => {
+    tocDrawer.showModal();
+    const activeLink = mobileToc.querySelector('[aria-current]');
+    const scroller = tocDrawer.querySelector('.toc-box');
+    if (activeLink && scroller) {
+      scroller.scrollTop = Math.max(0, activeLink.offsetTop - scroller.clientHeight / 3);
+    }
+  });
+  document.getElementById('mobile-toc-close').addEventListener('click', () => tocDrawer.close());
+  tocDrawer.addEventListener('click', event => {
+    if (event.target === tocDrawer && event.clientY < tocDrawer.getBoundingClientRect().top) tocDrawer.close();
+  });
+  matchMedia('(max-width: 768px)').addEventListener('change', event => {
+    if (!event.matches && tocDrawer.open) tocDrawer.close();
+  });
+
   function buildToc() {
+    const lists = [toc, mobileToc];
+    lists.forEach(list => list.replaceChildren());
     sections = [...content.querySelectorAll('h2, h3')].map((heading, index) => {
       heading.id = `section-${index + 1}`;
-      const item = element('li', null, `toc-${heading.localName}`);
-      const link = element('a', heading.textContent.trim() || `第 ${index + 1} 节`);
-      link.href = `#${heading.id}`;
-      link.addEventListener('click', event => {
-        if (!isPlainClick(event)) return;
-        event.preventDefault();
-        if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-        heading.tabIndex = -1;
-        heading.focus({ preventScroll: true });
-        scrollToSection(heading, true);
+      const items = lists.map(list => {
+        const item = element('li', null, `toc-${heading.localName}`);
+        const link = element('a', heading.textContent.trim() || `第 ${index + 1} 节`);
+        link.href = `#${heading.id}`;
+        link.addEventListener('click', event => {
+          if (!isPlainClick(event)) return;
+          event.preventDefault();
+          if (tocDrawer.open) tocDrawer.close();
+          if (location.hash !== link.hash) {
+            if (standalone) history.pushState(null, '', link.hash);
+            else history.replaceState(history.state, '', link.hash);
+          }
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          scrollToSection(heading, true);
+        });
+        item.append(link);
+        list.append(item);
+        return item;
       });
-      item.append(link);
-      return { heading, item, link };
+      return { heading, items };
     });
-    toc.replaceChildren(...sections.map(section => section.item));
     if (!sections.length) {
-      toc.append(element('li', '本文无分节'));
+      lists.forEach(list => list.append(element('li', '本文无分节')));
       return;
     }
-    window.applyLinkPolicy?.(toc);
+    lists.forEach(list => window.applyLinkPolicy?.(list));
     if (window.IntersectionObserver) {
       // Also catch headings moving through the viewport after images or fonts load.
-      const observer = new IntersectionObserver(scheduleUpdate);
-      sections.forEach(({ heading }) => observer.observe(heading));
+      sectionObserver = new IntersectionObserver(scheduleUpdate);
+      sections.forEach(({ heading }) => sectionObserver.observe(heading));
     }
-    const target = sections.find(({ link }) => link.hash === location.hash);
+    const target = sections.find(({ heading }) => heading.id === location.hash.slice(1));
     if (target) scrollToSection(target.heading, false);
   }
 
@@ -167,15 +219,19 @@
       }
     }
     if (next === currentSection) return;
-    currentSection?.item.classList.remove('is-current');
-    currentSection?.link.removeAttribute('aria-current');
-    next.item.classList.add('is-current');
-    next.link.setAttribute('aria-current', 'location');
+    currentSection?.items.forEach(item => {
+      item.classList.remove('is-current');
+      item.firstElementChild.removeAttribute('aria-current');
+    });
+    next.items.forEach(item => {
+      item.classList.add('is-current');
+      item.firstElementChild.setAttribute('aria-current', 'location');
+    });
     currentSection = next;
     // Reveal a clipped entry inside the sticky rail without moving the document.
     if (rail.clientHeight && rail.scrollHeight > rail.clientHeight) {
       const bounds = rail.getBoundingClientRect();
-      const item = next.item.getBoundingClientRect();
+      const item = next.items[0].getBoundingClientRect();
       if (window.scrollY <= 1) rail.scrollTop = 0;
       else if (item.bottom > bounds.bottom) rail.scrollTop += item.bottom - bounds.bottom;
       else if (item.top < bounds.top) rail.scrollTop -= bounds.top - item.top;
@@ -199,16 +255,17 @@
   }
 
   function scheduleUpdate() {
-    if (!frame) frame = requestAnimationFrame(updateProgress);
+    if (origin && !frame) frame = requestAnimationFrame(updateProgress);
   }
 
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
   window.addEventListener('resize', scheduleUpdate);
   if (window.ResizeObserver) new ResizeObserver(scheduleUpdate).observe(document.body);
-  document.getElementById('back-top').addEventListener('click', () => {
-    if (/^#section-\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  function backToTop() {
+    if (/^#section-\d+$/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
     window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-  });
+  }
+  document.querySelectorAll('[data-back-top]').forEach(button => button.addEventListener('click', backToTop));
 
   async function copyText(text) {
     try {
@@ -289,13 +346,15 @@
     return { meta, body: source.slice(header[0].length) };
   }
 
-  async function get(url) {
-    const response = await fetch(url, { signal: window.AbortSignal?.timeout?.(10000) });
+  async function get(url, signal = window.AbortSignal?.timeout?.(10000)) {
+    const response = await fetch(url, { signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response;
   }
 
   async function loadIndex() {
+    const cached = window.SodSite?.getPosts();
+    if (cached?.length) return cached.filter(post => validId(post?.id));
     try {
       const response = await get('./data/posts-index.json');
       const records = await response.json();
@@ -307,7 +366,7 @@
 
   function archiveLink(post, label) {
     const link = element('a');
-    link.href = `./post.html?id=${encodeURIComponent(post.id)}`;
+    link.href = `./post.html?id=${encodeURIComponent(post.id)}&from=${origin}`;
     link.target = '_self';
     link.append(element('span', label), element('strong', post.title || post.id));
     return link;
@@ -350,26 +409,6 @@
     scheduleUpdate();
   }
 
-  async function syncArchive(posts, current) {
-    // Discover new files without re-downloading every locally indexed article.
-    try {
-      const listing = await get('https://api.github.com/repos/StarsofDeduce/StarsofDeduce.github.io/contents/posts');
-      const files = await listing.json();
-      const additions = await Promise.allSettled(files.map(async file => {
-        const id = file.name?.match(/^([a-z0-9_-]+)\.md$/i)?.[1];
-        if (!id || posts.has(id) || !file.download_url) return;
-        if (new URL(file.download_url).origin !== 'https://raw.githubusercontent.com') return;
-        const response = await get(file.download_url);
-        return { id, ...parseFrontmatter(await response.text()).meta };
-      }));
-      const previousSize = posts.size;
-      for (const result of additions) {
-        if (result.status === 'fulfilled' && result.value) posts.set(result.value.id, result.value);
-      }
-      if (posts.size !== previousSize) renderArchive(posts, current);
-    } catch { /* The local archive remains usable offline or when GitHub is rate-limited. */ }
-  }
-
   function renderMetadata(post) {
     document.title = `${post.title || content.querySelector('h1')?.textContent || '文章档案'} · StarsofDeduce`;
     document.querySelector('meta[name="description"]').content = post.description || 'StarsofDeduce 的文章档案';
@@ -401,25 +440,95 @@
     content.replaceChildren(box);
     window.applyLinkPolicy?.(content);
     metaBox.replaceChildren(element('span', 'FILE / UNAVAILABLE'));
-    toc.replaceChildren(element('li', '读取失败'));
+    [toc, mobileToc].forEach(list => list.replaceChildren(element('li', '读取失败')));
     readingTime.textContent = '阅读时长未知';
     related.replaceChildren(element('p', '暂无相关档案。'));
     pager.replaceChildren();
   }
 
-  async function loadArticle() {
-    const id = new URLSearchParams(location.search).get('id') ?? 'tar-v-design';
+  // Share in-flight loads across rapid article switches. A failed load can be retried.
+  const scripts = new Map();
+  function loadScript(src, name) {
+    if (window[name]) return Promise.resolve();
+    if (!scripts.has(src)) {
+      scripts.set(src, new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        const fail = () => {
+          scripts.delete(src);
+          script.remove();
+          reject(new Error('阅读组件加载失败'));
+        };
+        script.addEventListener('load', () => window[name] ? resolve() : fail());
+        script.addEventListener('error', fail);
+        document.head.append(script);
+      }));
+    }
+    return scripts.get(src);
+  }
+
+  function closeArticle() {
+    request?.abort();
+    request = null;
+    stage.removeAttribute('aria-busy');
+    origin = null;
+    sectionObserver?.disconnect();
+    sectionObserver = null;
+    sections = [];
+    currentSection = null;
+    readingMinutes = 0;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (tocDrawer.open) tocDrawer.close();
+    document.body.classList.remove('is-content-ready', 'is-focus-mode', 'is-font-sm', 'is-font-md', 'is-font-lg');
+    for (const node of [content, toc, mobileToc, related, pager, metaBox]) node.replaceChildren();
+    progress.style.width = '0%';
+    state.textContent = 'SCROLL / 000%';
+    for (const attr of ['title', 'aria-valuenow', 'aria-valuetext']) state.removeAttribute(attr);
+  }
+
+  async function loadArticle(id, from) {
+    if (request) closeArticle();
+    const controller = new AbortController();
+    request = controller;
+    stage.setAttribute('aria-busy', 'true');
+    origin = getOrigin(from);
+    backLinks.forEach(link => {
+      link.href = `./#${origin}`;
+      link.textContent = backLabels[origin];
+    });
+    if (!standalone) {
+      footLink.href = `./#${origin}`;
+      footLink.textContent = origin === 'intel' ? '全部档案 →' : backLabels[origin];
+      document.title = '读取档案 · StarsofDeduce';
+      content.replaceChildren(element('p', '正在读取档案内容……', 'article-loading'));
+      metaBox.replaceChildren(element('span', '正在读取元数据'));
+      [toc, mobileToc].forEach(list => list.replaceChildren(element('li', '正在建立目录')));
+      related.replaceChildren(element('p', '正在同步索引……'));
+      readingTime.textContent = '约 — 分钟';
+      rail.scrollTop = related.closest('.related-panel').scrollTop = 0;
+    }
+    const savedFont = getPreference(fontKey);
+    setFontSize(fontSizes.includes(savedFont) ? savedFont : 'md');
+    setFocus(['true', '1'].includes(getPreference(focusKey)));
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       if (!validId(id)) throw new Error('档案编号无效');
-      const [index, response] = await Promise.all([loadIndex(), get(`./posts/${id}.md`)]);
-      const { meta, body } = parseFrontmatter(await response.text());
+      const [index, markdown] = await Promise.all([
+        loadIndex(), get(`./posts/${id}.md`, controller.signal).then(response => response.text()),
+        loadScript('./js/vendor/purify-3.4.17.min.js', 'DOMPurify'), loadScript('./js/marked.min.js', 'marked')
+      ]);
+      if (request !== controller) return;
+      const { meta, body } = parseFrontmatter(markdown);
       const posts = new Map(index.map(post => [post.id, post]));
       const current = { ...posts.get(id), ...meta, id };
       posts.set(id, current);
-      content.replaceChildren(DOMPurify.sanitize(marked.parse(body), {
+      const html = marked.parse(body);
+      content.replaceChildren(DOMPurify.sanitize(html, {
         USE_PROFILES: { html: true },
         FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'meta', 'link', 'base', 'dialog'],
-        FORBID_ATTR: ['style', 'srcdoc'],
+        FORBID_ATTR: ['style', 'srcdoc', 'autofocus'],
+        ALLOW_DATA_ATTR: false,
         SANITIZE_NAMED_PROPS: true,
         RETURN_DOM_FRAGMENT: true
       }));
@@ -428,28 +537,50 @@
       enhanceCodeBlocks();
       buildToc();
       renderArchive(posts, current);
-      syncArchive(posts, current);
     } catch (error) {
-      showError(error);
+      if (request === controller) showError(error);
     } finally {
-      requestAnimationFrame(() => {
+      clearTimeout(timeout);
+      if (request === controller) {
+        stage.removeAttribute('aria-busy');
         document.body.classList.add('is-content-ready');
         scheduleUpdate();
-      });
+      }
     }
   }
 
-  document.addEventListener('click', event => {
-    const link = event.target.closest?.('.back-link, .article-foot a, .related-list a, .article-pager a, .article-error a');
-    if (!link || !isPlainClick(event) || reducedMotion.matches || link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download')) return;
+  if (!standalone) return;
+  let leaving = false;
+  const postPath = location.pathname;
+  // Reloading a pushed post URL can leave Classic entries in this document's
+  // history. Back then changes the URL without loading the Classic shell.
+  window.addEventListener('popstate', async () => {
+    if (location.pathname === postPath || leaving) return;
+    leaving = true;
+    try { await window.SodAudio?.fadeOut?.(120); }
+    finally { location.reload(); }
+  });
+  document.addEventListener('click', async event => {
+    const link = event.target.closest?.('.back-link, .topbar .brand, .topbar .nav-link, .article-foot a, .related-list a, .article-pager a, .article-error a');
+    if (!link || !isPlainClick(event) || link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download')) return;
     event.preventDefault();
-    if (document.body.classList.contains('is-leaving')) return;
-    document.body.classList.add('is-leaving');
-    window.setTimeout(() => location.assign(link.href), 285);
+    if (leaving || document.body.matches('.is-leaving, .is-leaving-back')) return;
+    leaving = true;
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const transition = reducedMotion.matches ? 0 : 300;
+    if (transition) {
+      const forward = link.matches('.related-list a, .article-pager a');
+      document.body.classList.add(forward ? 'is-leaving' : 'is-leaving-back');
+      await wait(transition - 120);
+    }
+    try { await Promise.all([window.SodAudio?.fadeOut?.(120), transition && wait(120)]); }
+    finally { location.assign(link.href); }
   });
   window.addEventListener('pageshow', () => {
-    document.body.classList.remove('is-leaving');
+    leaving = false;
+    document.body.classList.remove('is-leaving', 'is-leaving-back');
     scheduleUpdate();
   });
-  loadArticle();
+  const params = new URLSearchParams(location.search);
+  loadArticle(params.get('id') ?? 'tar-v-design', params.get('from'));
 })();

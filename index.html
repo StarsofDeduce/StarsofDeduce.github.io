@@ -2,20 +2,22 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="StarsofDeduce 的个人系统档案：Windows、交互设计与独立开发。">
   <meta name="author" content="StarsofDeduce">
-  <meta name="theme-color" content="#e9f1f8">
+  <meta name="theme-color" content="#eaf1f7">
   <meta property="og:title" content="StarsofDeduce · Personal Operations Directory">
   <meta property="og:description" content="在代码、系统与界面之间，建立自己的秩序。">
-  <meta property="og:image" content="https://starsofdeduce.github.io/avatar-cutout.png">
+  <meta property="og:image" content="./avatar-cutout.png">
   <title>StarsofDeduce · Personal Operations Directory</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="preload" as="image" href="./assets/visuals/hero-analyst.webp" type="image/webp" fetchpriority="high">
-  <link rel="preload" href="./assets/fonts/noto-sans-sc-chinese-simplified-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/MiSans-Regular.3a6e471c7bda67a3.0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
 </head>
@@ -67,18 +69,20 @@
   </section>
   <script src="./js/intro.js"></script>
 
+  <div class="reading-progress" id="reading-progress" aria-hidden="true" hidden></div>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="#overview" aria-label="S/DEDUCE 返回总览">
+      <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-word">S/DEDUCE</span>
       </a>
+      <a class="mobile-back-link back-link" hidden href="./#intel">← 返回档案目录</a>
       <nav class="primary-nav" aria-label="主要导航">
-        <a class="nav-link is-active" href="#overview" data-view="overview">关于本站</a>
-        <a class="nav-link" href="#intel" data-view="intel">文章档案</a>
-        <a class="nav-link" href="#systems" data-view="systems">解决方案</a>
-        <a class="nav-link" href="#lab" data-view="lab">实验终端</a>
-        <a class="nav-link" href="#identity" data-view="identity">个人档案</a>
+        <a class="nav-link is-active" href="./#overview" data-view="overview">关于本站</a>
+        <a class="nav-link" href="./#intel" data-view="intel">文章档案</a>
+        <a class="nav-link" href="./#systems" data-view="systems">解决方案</a>
+        <a class="nav-link" href="./#lab" data-view="lab">实验终端</a>
+        <a class="nav-link" href="./#identity" data-view="identity">个人档案</a>
       </nav>
       <div class="topbar-tools">
         <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
@@ -87,12 +91,21 @@
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
           <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
         </button>
+        <div class="dark-sampler" role="group" aria-label="暗色样例切换">
+          <button type="button" class="sampler-pill is-active" data-dark-variant="obsidian" aria-pressed="true" title="暗色样例 A：黑曜石墨">黑曜</button>
+          <button type="button" class="sampler-pill" data-dark-variant="titanium" aria-pressed="false" title="暗色样例 B：钛金暖炭">钛金</button>
+        </div>
         <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
           <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
         </button>
-        <div class="signal-meter" aria-label="系统索引">
+        <button class="audio-toggle mobile-audio-toggle" id="mobile-audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i></button>
+        <a class="desk-portal-btn" href="./desk.html" title="进入虚拟极客桌面工作站 (Desk OS)" aria-label="进入虚拟极客桌面工作站">
+          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK</span>
+        </a>
+        <div class="signal-meter" title="双击跃迁至虚拟桌面工作站 (Desk OS)" aria-label="系统索引">
           <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
           <div><span>系统索引</span><strong id="system-index">2585</strong></div>
+          <div hidden><span>读取权限</span><strong class="access-state">OPEN</strong></div>
         </div>
       </div>
     </header>
@@ -109,7 +122,7 @@
               <p class="hero-lead">在代码、系统与界面之间，建立自己的秩序。</p>
               <div class="hero-actions">
                 <button class="action-button action-primary" data-jump="intel">读取文章档案</button>
-                <a class="action-button" href="https://github.com/StarsofDeduce" target="_blank" rel="noopener noreferrer">GitHub 档案 ↗</a>
+                <a class="action-button" data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">GitHub 档案 ↗</a>
               </div>
             </div>
             <div class="hero-identity" aria-hidden="true"><span>OPERATOR</span><strong>StarsofDeduce</strong><small>INTERFACE / SYSTEM / WINDOWS</small></div>
@@ -222,7 +235,7 @@
           </div>
           <div class="forum-header" aria-hidden="true"><span>标题 / 标签</span><span>发布日期</span><span>状态</span></div>
           <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在读取档案……</div></div>
-          <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">CONTENT SOURCE / GITHUB</span></div>
+          <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">LOCAL INDEX</span></div>
         </div>
       </section>
 
@@ -264,18 +277,18 @@
           <div class="systems-grid" id="systems-grid" aria-live="polite">
             <article class="system-card" data-system="aplomb">
               <div class="system-meta"><span>SYS-01 / DESKTOP</span><span class="system-status">ACTIVE</span></div>
-              <h3>Aplomb</h3><p>按可见边框精确对齐的 Windows 窗口居中工具。</p>
-              <a href="https://github.com/StarsOfDeduce/Aplomb">查看仓库 ↗</a>
+              <h3><img src="./aplomb-logo.png" alt="">Aplomb</h3><p>按可见边框精确对齐的 Windows 窗口居中工具。</p>
+              <a data-github="StarsOfDeduce/Aplomb">查看仓库 ↗</a>
             </article>
             <article class="system-card" data-system="tar-v">
               <div class="system-meta"><span>SYS-02 / INTERFACE</span><span class="system-status">DEPLOYED</span></div>
               <h3><img src="./tar-v-logo.png" alt="">Tar V</h3><p>Electron 与 Windows API 驱动的轻量快捷启动面板。</p>
-              <a href="https://github.com/StarsofDeduce/Tar-V">查看仓库 ↗</a>
+              <a data-github="StarsofDeduce/Tar-V">查看仓库 ↗</a>
             </article>
             <article class="system-card" data-system="windhawk">
               <div class="system-meta"><span>SYS-03 / KERNEL</span><span class="system-status">ITERATING</span></div>
               <h3>WindHawk Modules</h3><p>用 C++ 对 Windows 交互细节进行针对性修正。</p>
-              <a href="https://github.com/StarsofDeduce/WindHawk">查看仓库 ↗</a>
+              <a data-github="StarsofDeduce/WindHawk">查看仓库 ↗</a>
             </article>
             <article class="system-card" data-system="publishing-node">
               <div class="system-meta"><span>SYS-04 / CLOUD</span><span class="system-status">ONLINE</span></div>
@@ -386,6 +399,15 @@ border-radius: 18px;</code></pre>
           <h2 id="identity-title">个人档案</h2>
           <p>独立开发者，长期关注 Windows 工具、系统交互与界面结构。我偏爱清晰的层级、克制的反馈，以及真正减少操作成本的软件。</p>
           <div class="identity-quote">“先把问题看清楚，再决定界面应该长什么样。”</div>
+          <div class="identity-focus">
+            <span>Windows 底层工具</span><span>AI Agent 治理</span><span>系统交互界面</span>
+          </div>
+          <dl class="identity-telemetry">
+            <div><dt>SYSTEMS</dt><dd id="id-stat-systems">06</dd></div>
+            <div><dt>SKILLS</dt><dd id="id-stat-skills">25</dd></div>
+            <div><dt>DISPATCHES</dt><dd id="id-stat-posts">06</dd></div>
+          </dl>
+          <a class="identity-desk-cta" href="./desk.html">启动 Desk OS 桌面 →</a>
         </aside>
         <div class="identity-shell">
           <article class="personnel-card primary-personnel">
@@ -407,7 +429,7 @@ border-radius: 18px;</code></pre>
                 <div><dt>状态</dt><dd>持续构建</dd></div>
               </dl>
             </div>
-            <a href="https://github.com/StarsofDeduce" target="_blank" rel="noopener noreferrer">访问公开档案 ↗</a>
+            <a data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">访问公开档案 ↗</a>
           </article>
           <article class="personnel-card system-personnel">
             <div class="personnel-top"><span>PUBLISHING CHAIN</span><span class="personnel-status"><span class="status-pulse"></span>ONLINE</span></div>
@@ -423,13 +445,88 @@ border-radius: 18px;</code></pre>
             </div>
             <button data-jump="intel">检查内容档案</button>
           </article>
+          <article class="personnel-card capability-matrix">
+            <h3 class="personnel-top"><span>CAPABILITY MATRIX</span><span id="matrix-total"></span></h3>
+            <ul id="domain-list"></ul>
+            <a class="capability-note-link" href="./post.html?id=ai-agent-skills-library&amp;from=identity" target="_self">阅读 SKILL 技能库实践 →</a>
+          </article>
+          <article class="personnel-card build-log">
+            <h3 class="personnel-top"><span>BUILD LOG</span><span>CHRONOLOGICAL</span></h3>
+            <ol id="build-list"></ol>
+          </article>
         </div>
       </section>
     </main>
 
+    <main class="article-stage" hidden tabindex="-1">
+      <aside class="article-rail">
+        <a class="back-link" href="./#intel">← 返回档案目录</a>
+        <p class="micro-label">TRANSMISSION RECORD</p>
+        <h2>文章档案</h2>
+        <div class="article-meta-box" id="article-meta-box"><span>正在读取元数据</span></div>
+        <nav class="toc-box" aria-label="文章目录"><strong>SECTION INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
+      </aside>
+      <article class="article-document">
+        <header class="article-header">
+          <div class="document-author">
+            <img src="./avatar-cutout.png" alt="" decoding="async">
+            <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
+          </div>
+          <div class="reading-controls" role="group" aria-label="阅读设置">
+            <span id="reading-time" class="reading-time">约 — 分钟</span>
+            <div class="reading-options">
+              <div class="segmented" role="group" aria-label="正文字号">
+                <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
+                <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
+                <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
+              </div>
+              <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
+            </div>
+          </div>
+        </header>
+        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
+        <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
+      </article>
+      <aside class="related-panel">
+        <div class="section-heading-row"><div><p class="micro-label">RELATED RECORDS</p><h3>相关档案</h3></div></div>
+        <div id="related-posts" class="related-list"><p>正在同步索引……</p></div>
+      </aside>
+    </main>
+    <div class="mobile-reader-bar" hidden role="group" aria-label="阅读工具">
+      <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+      </button>
+      <div class="segmented" role="group" aria-label="正文字号">
+        <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
+        <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
+        <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
+      </div>
+      <button type="button" data-focus-toggle aria-pressed="false">专注</button>
+      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+    </div>
+
+    <nav class="mobile-tabbar" aria-label="移动端导航">
+      <a href="./#overview" data-view="overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>总览
+      </a>
+      <a href="./#intel" data-view="intel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18M7 15h6"/></svg>档案
+      </a>
+      <a href="./#systems" data-view="systems">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3M6 15v-3h12v3"/></svg>方案
+      </a>
+      <a href="./#lab" data-view="lab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 9l3 3-3 3M12 15h6"/></svg>实验
+      </a>
+      <a href="./#identity" data-view="identity">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-3 3-4 8-4s8 1 8 4v2"/></svg>个人
+      </a>
+    </nav>
     <footer class="command-bar">
       <div class="command-left"><span class="status-pulse"></span><span id="channel-status">ARCHIVE ONLINE</span></div>
       <div class="command-center">
+        <span id="reading-state" hidden>SCROLL / 000%</span>
         <span id="clock">--:--:--</span>
         <div class="audio-module">
           <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
@@ -447,16 +544,21 @@ border-radius: 18px;</code></pre>
           </section>
         </div>
       </div>
+      <div class="command-actions" hidden><button id="back-top" data-back-top aria-label="回到顶部">TOP ↑</button></div>
       <div class="command-actions">
         <button id="replay-intro" aria-label="重播开场动画" title="重播开场动画"><i aria-hidden="true"></i></button>
         <a href="./admin/" aria-label="内容管理">CMS</a>
-        <a href="https://github.com/StarsofDeduce" aria-label="GitHub">GITHUB</a>
+        <a data-github="StarsofDeduce" aria-label="GitHub">GITHUB</a>
         <button id="next-panel" aria-label="切换到下一页">NEXT →</button>
       </div>
     </footer>
   </div>
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="metadata" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
 
+  <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
+    <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
+    <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>
+  </dialog>
   <dialog id="cmd-palette" aria-label="命令面板">
     <div class="cmd-prompt">
       <span aria-hidden="true">&gt;_</span>
@@ -490,6 +592,7 @@ border-radius: 18px;</code></pre>
   <script src="./js/palette.js"></script>
   <script src="./js/systems.js"></script>
   <script src="./js/lab.js"></script>
+  <script src="./js/post.js"></script>
   <script src="./js/site.js"></script>
 </body>
 </html>

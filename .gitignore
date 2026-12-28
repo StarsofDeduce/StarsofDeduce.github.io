@@ -21,3 +21,8 @@ pnpm-debug.log*
 Thumbs.db
 .idea/
 .vscode/
+
+# Local worktrees, previews and agent task sheets
+/_aplomb-release-worktree/
+/profile-*/
+/GEMINI_TASK.md

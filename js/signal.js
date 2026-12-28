@@ -201,8 +201,11 @@
       if (sample?.playing) energy = sample;
     }
     const dark = window.SodTheme?.get() === 'dark';
+    const titanium = dark && document.documentElement.dataset.darkVariant === 'titanium';
+    const ink = titanium ? '#f1f0ec' : (dark ? '#d9eefc' : '#121922');
+    const accent = titanium ? '#d9b47a' : (dark ? '#4fb9ee' : '#1267b5');
     for (const view of views) {
-      if (view.visible) draw(view, energy, dark ? '#d9eefc' : '#121922', dark ? '#4fb9ee' : '#1267b5');
+      if (view.visible) draw(view, energy, ink, accent);
     }
     if (!motion.matches) scheduleFrame();
   }

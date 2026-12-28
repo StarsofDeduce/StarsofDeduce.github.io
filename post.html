@@ -2,16 +2,18 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; font-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="StarsofDeduce 的文章档案">
   <meta name="author" content="StarsofDeduce">
-  <meta name="theme-color" content="#e9f1f8">
+  <meta name="theme-color" content="#eaf1f7">
   <title>读取档案 · StarsofDeduce</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
-  <link rel="preload" href="./assets/fonts/noto-sans-sc-chinese-simplified-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/ibm-plex-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/MiSans-Regular.3a6e471c7bda67a3.0.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
 </head>
@@ -23,6 +25,7 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-word">S/DEDUCE</span>
       </a>
+      <a class="mobile-back-link back-link" href="./#intel">← 返回档案目录</a>
       <nav class="primary-nav" aria-label="主要导航">
         <a class="nav-link" href="./#overview">关于本站</a>
         <a class="nav-link is-active" href="./#intel" aria-current="page">文章档案</a>
@@ -37,10 +40,17 @@
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
           <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
         </button>
+        <div class="dark-sampler" role="group" aria-label="暗色样例切换">
+          <button type="button" class="sampler-pill is-active" data-dark-variant="obsidian" aria-pressed="true" title="暗色样例 A：黑曜石墨">黑曜</button>
+          <button type="button" class="sampler-pill" data-dark-variant="titanium" aria-pressed="false" title="暗色样例 B：钛金暖炭">钛金</button>
+        </div>
         <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
           <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
         </button>
-        <div class="signal-meter" aria-label="读取权限">
+        <a class="desk-portal-btn" href="./desk.html" title="进入虚拟极客桌面工作站 (Desk OS)" aria-label="进入虚拟极客桌面工作站">
+          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK</span>
+        </a>
+        <div class="signal-meter" title="双击跃迁至虚拟桌面工作站 (Desk OS)" aria-label="读取权限">
           <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
           <div><span>读取权限</span><strong class="access-state">OPEN</strong></div>
         </div>
@@ -69,7 +79,7 @@
                 <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
                 <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
               </div>
-              <button type="button" id="focus-toggle" aria-pressed="false">专注阅读</button>
+              <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
             </div>
           </div>
         </header>
@@ -82,6 +92,18 @@
         <div id="related-posts" class="related-list"><p>正在同步索引……</p></div>
       </aside>
     </main>
+    <div class="mobile-reader-bar" role="group" aria-label="阅读工具">
+      <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+      </button>
+      <div class="segmented" role="group" aria-label="正文字号">
+        <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
+        <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
+        <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
+      </div>
+      <button type="button" data-focus-toggle aria-pressed="false">专注</button>
+      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+    </div>
     <footer class="command-bar">
       <div class="command-left"><span class="status-pulse"></span><span id="channel-status">DOCUMENT CHANNEL</span></div>
       <div class="command-center">
@@ -102,11 +124,15 @@
           </section>
         </div>
       </div>
-      <div class="command-actions"><button id="back-top" aria-label="回到顶部">TOP ↑</button></div>
+      <div class="command-actions"><button id="back-top" data-back-top aria-label="回到顶部">TOP ↑</button></div>
     </footer>
   </div>
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="metadata" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
 
+  <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
+    <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
+    <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>
+  </dialog>
   <dialog id="cmd-palette" aria-label="命令面板">
     <div class="cmd-prompt">
       <span aria-hidden="true">&gt;_</span>

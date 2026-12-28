@@ -266,5 +266,5 @@ with wave.open(str(OUTPUT), "wb") as output_file:
     output_file.writeframes(pcm.tobytes())
 
 rms = float(np.sqrt(np.mean(np.square(mix), dtype=np.float64)))
-print(f"Created: {OUTPUT}")
+print(f"Created: {OUTPUT.relative_to(ROOT).as_posix()}")
 print(f"Duration: {DURATION:.2f}s | BPM: {BPM} | Peak: {float(np.max(np.abs(mix))):.3f} | RMS: {rms:.3f}")

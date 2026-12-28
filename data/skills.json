@@ -1,0 +1,546 @@
+{
+  "meta": {
+    "version": "1.0",
+    "totalSkills": 25,
+    "totalDomains": 7,
+    "repository": "https://github.com/StarsofDeduce/SKILL",
+    "clients": [
+      "antigravity",
+      "agy-cli",
+      "claude",
+      "codex",
+      "agents"
+    ]
+  },
+  "domains": [
+    {
+      "id": "thinking-planning",
+      "name": "思维与规划",
+      "enName": "Thinking & Planning",
+      "count": 5,
+      "summary": "需求对齐、方案拷问、思维框架蒸馏与哲学视角顾问"
+    },
+    {
+      "id": "research-memory",
+      "name": "调研、笔记与记忆",
+      "enName": "Research & Memory",
+      "count": 5,
+      "summary": "多 Agent 深度调研、单项目/跨项目长期记忆、课程笔记整理"
+    },
+    {
+      "id": "frontend-design",
+      "name": "前端与交互设计",
+      "enName": "Frontend & UI Design",
+      "count": 3,
+      "summary": "高质感网页构建、快速原型验证、UI/UX 设计智能检索"
+    },
+    {
+      "id": "engineering-quality",
+      "name": "工程规范与质量治理",
+      "enName": "Engineering & Quality",
+      "count": 6,
+      "summary": "完整交付契约、PR/发布门禁/范围审查/安全审查、Orca Worktree 协同"
+    },
+    {
+      "id": "security-audit",
+      "name": "安全研究与代码审计",
+      "enName": "Security & Audit",
+      "count": 1,
+      "summary": "SRC 漏洞挖掘与大型开源项目白盒 0day 源码审计"
+    },
+    {
+      "id": "automation",
+      "name": "桌面与系统自动化",
+      "enName": "Desktop Automation",
+      "count": 1,
+      "summary": "基于 Enhanced Windows-MCP 的零锁死 Windows 桌面自动化"
+    },
+    {
+      "id": "system-workflow",
+      "name": "系统管理与上下文流转",
+      "enName": "System & Context",
+      "count": 4,
+      "summary": "上下文压缩锚点保护、跨会话交接文档、0-Token 本地 Skill 看板、工作区产物标记清理"
+    }
+  ],
+  "skills": [
+    {
+      "id": "align-first",
+      "name": "align-first",
+      "domain": "thinking-planning",
+      "domainLabel": "思维与规划",
+      "path": "skills/thinking-planning/align-first/SKILL.md",
+      "summary": "编码前先确认需求与验收条件，审批方案后再执行，记录偏差和个人偏好。",
+      "triggers": [
+        "需求对齐",
+        "方案审批",
+        "偏离诊断"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs align-first --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs align-first --target antigravity",
+        "claude": "node scripts/install.mjs align-first --target claude",
+        "codex": "node scripts/install.mjs align-first --target codex"
+      }
+    },
+    {
+      "id": "grilling",
+      "name": "grilling",
+      "domain": "thinking-planning",
+      "domainLabel": "思维与规划",
+      "path": "skills/thinking-planning/grilling/SKILL.md",
+      "summary": "沿决策树逐轮追问，检验架构设计、产品方案和复杂决策中的前提。",
+      "triggers": [
+        "深度追问",
+        "决策树",
+        "方案拷问"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs grilling --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs grilling --target antigravity",
+        "claude": "node scripts/install.mjs grilling --target claude",
+        "codex": "node scripts/install.mjs grilling --target codex"
+      }
+    },
+    {
+      "id": "grill-me",
+      "name": "grill-me",
+      "domain": "thinking-planning",
+      "domainLabel": "思维与规划",
+      "path": "skills/thinking-planning/grill-me/SKILL.md",
+      "summary": "手动启动 grilling 的快捷入口，只在明确调用时开始追问。",
+      "triggers": [
+        "/grill-me"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs grill-me --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs grill-me --target antigravity",
+        "claude": "node scripts/install.mjs grill-me --target claude",
+        "codex": "node scripts/install.mjs grill-me --target codex"
+      }
+    },
+    {
+      "id": "nuwa-skill",
+      "name": "huashu-nuwa",
+      "domain": "thinking-planning",
+      "domainLabel": "思维与规划",
+      "path": "skills/thinking-planning/nuwa-skill/SKILL.md",
+      "summary": "从人名、主题或初步想法出发，调研并提炼心智模型，生成人物思维 Skill。",
+      "triggers": [
+        "huashu-nuwa",
+        "女娲造人",
+        "思维蒸馏",
+        "心智模型"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs nuwa-skill --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs nuwa-skill --target antigravity",
+        "claude": "node scripts/install.mjs nuwa-skill --target claude",
+        "codex": "node scripts/install.mjs nuwa-skill --target codex"
+      }
+    },
+    {
+      "id": "nietzsche-perspective",
+      "name": "nietzsche-perspective",
+      "domain": "thinking-planning",
+      "domainLabel": "思维与规划",
+      "path": "skills/thinking-planning/nietzsche-perspective/SKILL.md",
+      "summary": "用尼采的五个心智模型与六条决策启发式，重新审视问题与选择。",
+      "triggers": [
+        "尼采视角",
+        "哲学顾问",
+        "Nietzsche"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs nietzsche-perspective --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs nietzsche-perspective --target antigravity",
+        "claude": "node scripts/install.mjs nietzsche-perspective --target claude",
+        "codex": "node scripts/install.mjs nietzsche-perspective --target codex"
+      }
+    },
+    {
+      "id": "deep-research",
+      "name": "deep-research",
+      "domain": "research-memory",
+      "domainLabel": "调研、笔记与记忆",
+      "path": "skills/research-memory/deep-research/SKILL.md",
+      "summary": "多位 Agent 分头检索、交叉验证证据，再汇总成一份调研报告。",
+      "triggers": [
+        "深度调研",
+        "并行检索",
+        "交叉验证"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs deep-research --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs deep-research --target antigravity",
+        "claude": "node scripts/install.mjs deep-research --target claude",
+        "codex": "node scripts/install.mjs deep-research --target codex"
+      }
+    },
+    {
+      "id": "mem",
+      "name": "mem",
+      "domain": "research-memory",
+      "domainLabel": "调研、笔记与记忆",
+      "path": "skills/research-memory/mem/SKILL.md",
+      "summary": "按需读取项目根目录的 MEMORY.md，仅在显式调用 /mem 时写入长期记忆。",
+      "triggers": [
+        "/mem",
+        "单项目记忆",
+        "MEMORY.md"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs mem --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs mem --target antigravity",
+        "claude": "node scripts/install.mjs mem --target claude",
+        "codex": "node scripts/install.mjs mem --target codex"
+      }
+    },
+    {
+      "id": "memory-distill",
+      "name": "memory-distill",
+      "domain": "research-memory",
+      "domainLabel": "调研、笔记与记忆",
+      "path": "skills/research-memory/memory-distill/SKILL.md",
+      "summary": "将跨会话决策提炼成增量 JSON Patch，更新 Project_Memory 而不重写整份文件。",
+      "triggers": [
+        "记忆蒸馏",
+        "memory_commit",
+        "JSON Patch"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs memory-distill --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs memory-distill --target antigravity",
+        "claude": "node scripts/install.mjs memory-distill --target claude",
+        "codex": "node scripts/install.mjs memory-distill --target codex"
+      }
+    },
+    {
+      "id": "memory-cross-project",
+      "name": "memory-cross-project",
+      "domain": "research-memory",
+      "domainLabel": "调研、笔记与记忆",
+      "path": "skills/research-memory/memory-cross-project/SKILL.md",
+      "summary": "按章节读取关联仓库的记忆片段，对齐跨项目的接口约定和决策。",
+      "triggers": [
+        "跨项目记忆",
+        "memory_link",
+        "关联仓库"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs memory-cross-project --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs memory-cross-project --target antigravity",
+        "claude": "node scripts/install.mjs memory-cross-project --target claude",
+        "codex": "node scripts/install.mjs memory-cross-project --target codex"
+      }
+    },
+    {
+      "id": "note",
+      "name": "note",
+      "domain": "research-memory",
+      "domainLabel": "调研、笔记与记忆",
+      "path": "skills/research-memory/note/SKILL.md",
+      "summary": "把课程字幕、手写笔记与课件整理成分层清晰的 Markdown 学习笔记。",
+      "triggers": [
+        "课程笔记",
+        "课件整理",
+        "字幕转笔记"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs note --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs note --target antigravity",
+        "claude": "node scripts/install.mjs note --target claude",
+        "codex": "node scripts/install.mjs note --target codex"
+      }
+    },
+    {
+      "id": "gemini-frontend-design",
+      "name": "gemini-frontend-design",
+      "domain": "frontend-design",
+      "domainLabel": "前端与交互设计",
+      "path": "skills/frontend-design/gemini-frontend-design/SKILL.md",
+      "summary": "从首屏构图到字体、配色、图像与动效，设计并实现网站和 Web 应用。",
+      "triggers": [
+        "网页设计",
+        "前端实现",
+        "视觉方向"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs gemini-frontend-design --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs gemini-frontend-design --target antigravity",
+        "claude": "node scripts/install.mjs gemini-frontend-design --target claude",
+        "codex": "node scripts/install.mjs gemini-frontend-design --target codex"
+      }
+    },
+    {
+      "id": "prototype",
+      "name": "prototype",
+      "domain": "frontend-design",
+      "domainLabel": "前端与交互设计",
+      "path": "skills/frontend-design/prototype/SKILL.md",
+      "summary": "用一次性原型快速验证状态模型、交互逻辑或界面方向。",
+      "triggers": [
+        "快速原型",
+        "交互验证",
+        "概念验证"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs prototype --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs prototype --target antigravity",
+        "claude": "node scripts/install.mjs prototype --target claude",
+        "codex": "node scripts/install.mjs prototype --target codex"
+      }
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "name": "ui-ux-pro-max",
+      "domain": "frontend-design",
+      "domainLabel": "前端与交互设计",
+      "path": "skills/frontend-design/ui-ux-pro-max/SKILL.md",
+      "summary": "在本地设计库检索界面风格、产品配色、字体搭配、图表和技术栈规范。",
+      "triggers": [
+        "UI/UX",
+        "配色方案",
+        "字体搭配",
+        "设计规范"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs ui-ux-pro-max --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs ui-ux-pro-max --target antigravity",
+        "claude": "node scripts/install.mjs ui-ux-pro-max --target claude",
+        "codex": "node scripts/install.mjs ui-ux-pro-max --target codex"
+      }
+    },
+    {
+      "id": "broken",
+      "name": "broken",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/broken/SKILL.md",
+      "summary": "对照原始要求检查交付物是否完整可用，避免偷换问题、遗漏实现或只交付骨架。",
+      "triggers": [
+        "完整交付",
+        "执行契约",
+        "交付检查"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs broken --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs broken --target antigravity",
+        "claude": "node scripts/install.mjs broken --target claude",
+        "codex": "node scripts/install.mjs broken --target codex"
+      }
+    },
+    {
+      "id": "criterion-pr-craft",
+      "name": "criterion-pr-craft",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/criterion-pr-craft/SKILL.md",
+      "summary": "根据实际 Git diff 与验证证据撰写简洁的 PR 或推送说明。",
+      "triggers": [
+        "PR 说明",
+        "Git diff",
+        "推送说明"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs criterion-pr-craft --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs criterion-pr-craft --target antigravity",
+        "claude": "node scripts/install.mjs criterion-pr-craft --target claude",
+        "codex": "node scripts/install.mjs criterion-pr-craft --target codex"
+      }
+    },
+    {
+      "id": "criterion-release-gate",
+      "name": "criterion-release-gate",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/criterion-release-gate/SKILL.md",
+      "summary": "发布前核验远端同步、构建测试、数据迁移和回滚预案。",
+      "triggers": [
+        "发布门禁",
+        "上线检查",
+        "回滚预案"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs criterion-release-gate --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs criterion-release-gate --target antigravity",
+        "claude": "node scripts/install.mjs criterion-release-gate --target claude",
+        "codex": "node scripts/install.mjs criterion-release-gate --target codex"
+      }
+    },
+    {
+      "id": "criterion-scope-review",
+      "name": "criterion-scope-review",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/criterion-scope-review/SKILL.md",
+      "summary": "改动范围超出预期时，分拣核心变更与无关重构，避免混入同一次提交。",
+      "triggers": [
+        "范围审查",
+        "范围漂移",
+        "变更影响"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs criterion-scope-review --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs criterion-scope-review --target antigravity",
+        "claude": "node scripts/install.mjs criterion-scope-review --target claude",
+        "codex": "node scripts/install.mjs criterion-scope-review --target codex"
+      }
+    },
+    {
+      "id": "criterion-security-audit",
+      "name": "criterion-security-audit",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/criterion-security-audit/SKILL.md",
+      "summary": "对认证、支付、数据库、CI 等高风险路径的变更进行定向安全审查。",
+      "triggers": [
+        "安全审查",
+        "高风险变更",
+        "安全合规"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs criterion-security-audit --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs criterion-security-audit --target antigravity",
+        "claude": "node scripts/install.mjs criterion-security-audit --target claude",
+        "codex": "node scripts/install.mjs criterion-security-audit --target codex"
+      }
+    },
+    {
+      "id": "orca-cli",
+      "name": "orca-cli",
+      "domain": "engineering-quality",
+      "domainLabel": "工程规范与质量治理",
+      "path": "skills/engineering-quality/orca-cli/SKILL.md",
+      "summary": "用 Orca CLI 管理工作树、终端、仓库和自动化任务，协调 Agent 之间的通信。",
+      "triggers": [
+        "Orca",
+        "Worktree",
+        "多 Agent 协同"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs orca-cli --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs orca-cli --target antigravity",
+        "claude": "node scripts/install.mjs orca-cli --target claude",
+        "codex": "node scripts/install.mjs orca-cli --target codex"
+      }
+    },
+    {
+      "id": "clown-src",
+      "name": "clown-src",
+      "domain": "security-audit",
+      "domainLabel": "安全研究与代码审计",
+      "path": "skills/security-audit/clown-src/SKILL.md",
+      "summary": "面向 SRC 和大型开源项目的白盒代码审计与中文报告整理。",
+      "triggers": [
+        "SRC",
+        "白盒审计",
+        "审计报告"
+      ],
+      "install": {
+        "all": "",
+        "antigravity": "",
+        "claude": "",
+        "codex": ""
+      }
+    },
+    {
+      "id": "windows-computer-use",
+      "name": "windows-computer-use",
+      "domain": "automation",
+      "domainLabel": "桌面与系统自动化",
+      "path": "skills/automation/windows-computer-use/SKILL.md",
+      "summary": "通过 Enhanced Windows-MCP 操作 Windows 桌面，支持 UIA、词级中文 OCR 和批量动作。",
+      "triggers": [
+        "桌面自动化",
+        "Windows-MCP",
+        "UIA",
+        "OCR"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs windows-computer-use --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs windows-computer-use --target antigravity",
+        "claude": "node scripts/install.mjs windows-computer-use --target claude",
+        "codex": "node scripts/install.mjs windows-computer-use --target codex"
+      }
+    },
+    {
+      "id": "context-anchor",
+      "name": "context-anchor",
+      "domain": "system-workflow",
+      "domainLabel": "系统管理与上下文流转",
+      "path": "skills/system-workflow/context-anchor/SKILL.md",
+      "summary": "筛选、合并与裁剪上下文锚点，让关键决策、约束和状态在压缩后仍可查阅。",
+      "triggers": [
+        "上下文压缩",
+        "锚点保护",
+        "保留决策"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs context-anchor --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs context-anchor --target antigravity",
+        "claude": "node scripts/install.mjs context-anchor --target claude",
+        "codex": "node scripts/install.mjs context-anchor --target codex"
+      }
+    },
+    {
+      "id": "handoff",
+      "name": "handoff",
+      "domain": "system-workflow",
+      "domainLabel": "系统管理与上下文流转",
+      "path": "skills/system-workflow/handoff/SKILL.md",
+      "summary": "将当前会话提炼成带时间戳的交接文档，保存在系统临时目录，便于下一位 Agent 接手。",
+      "triggers": [
+        "会话交接",
+        "上下文移交",
+        "接力文档"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs handoff --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs handoff --target antigravity",
+        "claude": "node scripts/install.mjs handoff --target claude",
+        "codex": "node scripts/install.mjs handoff --target codex"
+      }
+    },
+    {
+      "id": "mark",
+      "name": "mark",
+      "domain": "system-workflow",
+      "domainLabel": "系统管理与上下文流转",
+      "path": "skills/system-workflow/mark/SKILL.md",
+      "summary": "用 MARK.md 跟踪和清理工作区产物；无清单时先列出候选目录请用户确认。",
+      "triggers": [
+        "/mark",
+        "/mark clear",
+        "产物清理",
+        "MARK.md"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs mark --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs mark --target antigravity",
+        "claude": "node scripts/install.mjs mark --target claude",
+        "codex": "node scripts/install.mjs mark --target codex"
+      }
+    },
+    {
+      "id": "skill-catalog",
+      "name": "skill-catalog",
+      "domain": "system-workflow",
+      "domainLabel": "系统管理与上下文流转",
+      "path": "skills/system-workflow/skill-catalog/SKILL.md",
+      "summary": "在本地扫描与分类全局 Skill，通过 sk 命令或 Web 看板检索，不消耗模型 Token。",
+      "triggers": [
+        "sk",
+        "Skill 看板",
+        "技能目录",
+        "本地检索"
+      ],
+      "install": {
+        "all": "node scripts/install.mjs skill-catalog --target antigravity,claude,codex,agents",
+        "antigravity": "node scripts/install.mjs skill-catalog --target antigravity",
+        "claude": "node scripts/install.mjs skill-catalog --target claude",
+        "codex": "node scripts/install.mjs skill-catalog --target codex"
+      }
+    }
+  ]
+}

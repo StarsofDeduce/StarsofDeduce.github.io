@@ -1,10 +1,24 @@
 (() => {
   'use strict';
 
-  const key = 'sod-theme-v1';
+  const themeKey = 'sod-theme-v1';
+  const variantKey = 'sod-dark-variant-v1';
+  const darkColors = { obsidian: '#090a0d', titanium: '#0c0c0e' };
+  const variants = Object.keys(darkColors);
   const root = document.documentElement;
   const color = document.querySelector('meta[name="theme-color"]');
   const get = () => root.dataset.theme;
+  const getVariant = () => root.dataset.darkVariant;
+
+  if (/\/(?:index\.html)?$/.test(location.pathname)) {
+    const views = ['overview', 'intel', 'systems', 'lab', 'identity'];
+    const requested = location.hash.slice(1);
+    root.dataset.initialView = views.includes(requested) ? requested : 'overview';
+  }
+
+  function persist(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* Keep the in-memory selection. */ }
+  }
 
   function syncButtons() {
     const dark = get() === 'dark';
@@ -16,36 +30,80 @@
       const name = button.querySelector('[data-theme-label]');
       if (name) name.textContent = dark ? 'Tactical Dark' : 'Blueprint Light';
     });
+    document.querySelectorAll('.dark-sampler').forEach(group => group.classList.toggle('is-dark-active', dark));
+    // The root also carries data-dark-variant; only buttons are controls.
+    document.querySelectorAll('button[data-dark-variant]').forEach(button => {
+      const active = button.dataset.darkVariant === getVariant();
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
   }
 
-  function apply(theme) {
+  function apply(theme, variant, notify = true) {
+    const changed = theme !== get() || variant !== getVariant();
     root.dataset.theme = theme;
-    if (color) color.content = theme === 'dark' ? '#091119' : '#e9f1f8';
+    root.dataset.darkVariant = variant;
+    if (color) color.content = theme === 'dark' ? darkColors[variant] : '#eaf1f7';
     syncButtons();
+    if (changed && notify) {
+      document.dispatchEvent(new CustomEvent('sod:themechange', { bubbles: true, detail: { theme, variant } }));
+    }
   }
 
   function set(theme) {
-    if ((theme !== 'light' && theme !== 'dark') || theme === get()) return get();
-    apply(theme);
-    try { localStorage.setItem(key, theme); } catch { /* Keep the in-memory selection. */ }
-    document.dispatchEvent(new CustomEvent('sod:themechange', { bubbles: true, detail: { theme } }));
+    if (theme !== 'light' && theme !== 'dark') return get();
+    persist(themeKey, theme);
+    apply(theme, getVariant());
     return theme;
   }
 
+  function setVariant(variant, activateDark = true) {
+    if (!variants.includes(variant)) return getVariant();
+    persist(variantKey, variant);
+    if (activateDark && get() !== 'dark') persist(themeKey, 'dark');
+    apply(activateDark ? 'dark' : get(), variant);
+    return variant;
+  }
+
+  function cycleVariant() {
+    const next = (variants.indexOf(getVariant()) + 1) % variants.length;
+    return setVariant(variants[next], true);
+  }
+
   function subscribe(fn) {
-    const notify = event => fn(event.detail.theme);
+    const notify = event => fn(event.detail.theme, event.detail);
     document.addEventListener('sod:themechange', notify);
     return () => document.removeEventListener('sod:themechange', notify);
   }
 
-  // This script runs in <head>, before either theme's stylesheets are parsed.
-  let saved;
-  try { saved = localStorage.getItem(key); } catch { /* Storage may be disabled. */ }
-  apply(saved === 'dark' ? 'dark' : 'light');
+  // Read both keys together so a remote sample activation paints as one change.
+  function restore(notify) {
+    let theme, variant;
+    try {
+      theme = localStorage.getItem(themeKey);
+      variant = localStorage.getItem(variantKey);
+    } catch {
+      if (notify) return; // Don't reset a session-only choice on history navigation.
+    }
+    if (!variants.includes(variant)) {
+      if (variant) persist(variantKey, 'obsidian');
+      variant = 'obsidian';
+    }
+    apply(theme === 'dark' ? 'dark' : 'light', variant, notify);
+  }
+
+  // This script runs synchronously in <head>, before any stylesheet is parsed.
+  restore(false);
   const toggle = () => set(get() === 'dark' ? 'light' : 'dark');
-  window.SodTheme = { get, set, toggle, subscribe };
+  window.SodTheme = { get, set, toggle, getVariant, setVariant, cycleVariant, subscribe };
   document.addEventListener('DOMContentLoaded', syncButtons, { once: true });
   document.addEventListener('click', event => {
-    if (event.target.closest('[data-theme-toggle]')) toggle();
+    if (event.target.closest('[data-theme-toggle]')) return toggle();
+    const button = event.target.closest('button[data-dark-variant]');
+    if (button) setVariant(button.dataset.darkVariant, true);
   });
+  window.addEventListener('storage', event => {
+    if (event.key === themeKey || event.key === variantKey || event.key === null) restore(true);
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) restore(true); });
 })();
