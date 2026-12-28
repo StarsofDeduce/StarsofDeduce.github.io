@@ -31,8 +31,8 @@
       if (name) name.textContent = dark ? 'Tactical Dark' : 'Blueprint Light';
     });
     document.querySelectorAll('.dark-sampler').forEach(group => group.classList.toggle('is-dark-active', dark));
-    // The root also carries data-dark-variant; only buttons are controls.
-    document.querySelectorAll('button[data-dark-variant]').forEach(button => {
+    // The sampler shows the saved dark variant. Studio tracks the current theme separately.
+    document.querySelectorAll('.dark-sampler button[data-dark-variant]').forEach(button => {
       const active = button.dataset.darkVariant === getVariant();
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));

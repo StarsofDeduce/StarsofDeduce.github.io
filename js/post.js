@@ -4,7 +4,6 @@
   const content = document.getElementById('article-content');
   const stage = content.closest('.article-stage');
   const metaBox = document.getElementById('article-meta-box');
-  const readingTime = document.getElementById('reading-time');
   const progress = document.getElementById('reading-progress');
   const state = document.getElementById('reading-state');
   const toc = document.getElementById('toc-list');
@@ -41,15 +40,14 @@
   const footLink = document.querySelector('.article-foot a');
 
   const fallbackPosts = [
-    { id: 'ai-agent-skills-library', title: 'SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀', date: '2026-12-15', tags: ['Python', 'AI Agent', 'Skills', '工作流'], readingMinutes: 4 },
-    { id: 'project-criterion-engine', title: 'Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发', date: '2026-12-08', tags: ['TypeScript', 'AI Agent', '工程规范', 'MCP'], readingMinutes: 5 },
+    { id: 'ai-agent-skills-library', title: 'SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀', date: '2026-12-15', tags: ['Python', 'AI Agent', 'Skills', '工作流'] },
+    { id: 'project-criterion-engine', title: 'Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发', date: '2026-12-08', tags: ['TypeScript', 'AI Agent', '工程规范', 'MCP'] },
     { id: 'aplomb-window-centering', title: 'Aplomb：把 Windows 窗口真正摆到正中', date: '2026-10-20', tags: ['Python', 'PySide6', 'Windows', 'Win32'] },
     { id: 'tar-v-design', title: 'Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板', date: '2026-10-10', tags: ['Electron', 'Windows', '毛玻璃拟物', '交互设计'] },
     { id: 'windhawk-mods', title: '深入 WindHawk：用 C++ 重塑 Windows 11 交互体验', date: '2026-10-05', tags: ['C++', 'WindHawk', 'Windows 11', '系统底层'] },
     { id: 'glassmorphism-web', title: '探索极客美学：从毛玻璃拟物到 Bento Grid 现代化主页', date: '2026-10-01', tags: ['Web 前端', '设计系统', 'Bento Grid', '极客文化'] }
   ];
   let fontSize = 'md';
-  let readingMinutes = 0;
   let sections = [];
   let currentSection = null;
   let frame = 0;
@@ -240,7 +238,7 @@
 
   function updateProgress() {
     frame = 0;
-    if (!readingMinutes) return;
+    if (!origin || !document.body.classList.contains('is-content-ready')) return;
     const total = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = total > 0 ? Math.max(0, Math.min(1, window.scrollY / total)) : 1;
     const percent = Math.round(ratio * 100);
@@ -248,10 +246,9 @@
     if (state.getAttribute('aria-valuenow') === String(percent)) return;
     progress.style.width = `${percent}%`;
     state.textContent = `SCROLL / ${String(percent).padStart(3, '0')}%`;
-    const remaining = Math.ceil(readingMinutes * (100 - percent) / 100);
-    state.title = remaining ? `预计剩余 ${remaining} 分钟` : '已读完';
+    state.title = percent >= 100 ? '已读完' : `${percent}%`;
     state.setAttribute('aria-valuenow', String(percent));
-    state.setAttribute('aria-valuetext', `${percent}% · ${state.title}`);
+    state.setAttribute('aria-valuetext', state.title);
   }
 
   function scheduleUpdate() {
@@ -414,9 +411,6 @@
     document.querySelector('meta[name="description"]').content = post.description || 'StarsofDeduce 的文章档案';
     // Count Han characters and English words in rendered text, not markup, URLs or reader controls.
     const chars = content.textContent.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:['’\-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
-    readingMinutes = Number.isInteger(post.readingMinutes) && post.readingMinutes > 0
-      ? post.readingMinutes : Math.max(1, Math.round(chars / 300));
-    readingTime.textContent = `约 ${readingMinutes} 分钟 · ${chars} 字`;
     state.setAttribute('role', 'progressbar');
     state.setAttribute('aria-label', '阅读进度');
     const tags = tagsOf(post);
@@ -427,7 +421,7 @@
     metaBox.replaceChildren(
       element('span', `FILE / ${post.id.toUpperCase()}`),
       element('span', `DATE / ${post.date || 'UNFILED'}`),
-      element('span', `READ / 约 ${readingMinutes} MIN`),
+      element('span', `SIZE / ${chars} 字`),
       tagList
     );
   }
@@ -441,7 +435,6 @@
     window.applyLinkPolicy?.(content);
     metaBox.replaceChildren(element('span', 'FILE / UNAVAILABLE'));
     [toc, mobileToc].forEach(list => list.replaceChildren(element('li', '读取失败')));
-    readingTime.textContent = '阅读时长未知';
     related.replaceChildren(element('p', '暂无相关档案。'));
     pager.replaceChildren();
   }
@@ -476,7 +469,6 @@
     sectionObserver = null;
     sections = [];
     currentSection = null;
-    readingMinutes = 0;
     cancelAnimationFrame(frame);
     frame = 0;
     if (tocDrawer.open) tocDrawer.close();
@@ -497,15 +489,14 @@
       link.href = `./#${origin}`;
       link.textContent = backLabels[origin];
     });
+    footLink.href = `./#${origin}`;
+    footLink.textContent = origin === 'intel' ? '全部档案 →' : backLabels[origin];
     if (!standalone) {
-      footLink.href = `./#${origin}`;
-      footLink.textContent = origin === 'intel' ? '全部档案 →' : backLabels[origin];
       document.title = '读取档案 · StarsofDeduce';
       content.replaceChildren(element('p', '正在读取档案内容……', 'article-loading'));
       metaBox.replaceChildren(element('span', '正在读取元数据'));
       [toc, mobileToc].forEach(list => list.replaceChildren(element('li', '正在建立目录')));
       related.replaceChildren(element('p', '正在同步索引……'));
-      readingTime.textContent = '约 — 分钟';
       rail.scrollTop = related.closest('.related-panel').scrollTop = 0;
     }
     const savedFont = getPreference(fontKey);

@@ -111,7 +111,7 @@
     </header>
 
     <main class="stage">
-      <section class="view-panel overview-panel is-active" data-panel="overview" aria-labelledby="overview-title">
+      <section class="view-panel overview-panel is-active" id="overview" data-panel="overview" aria-labelledby="overview-title">
         <div class="hero-grid" aria-hidden="true"></div>
         <div class="hero-slides">
           <article class="hero-slide is-active" data-hero-slide="0" aria-hidden="false">
@@ -196,7 +196,7 @@
         </div>
       </section>
 
-      <section class="view-panel split-panel" data-panel="intel" aria-labelledby="intel-title">
+      <section class="view-panel split-panel" id="intel" data-panel="intel" aria-labelledby="intel-title">
         <aside class="section-brief">
           <p class="micro-label">KNOWLEDGE ARCHIVE / 02</p>
           <h2 id="intel-title">文章档案</h2>
@@ -226,7 +226,7 @@
               <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false" hidden>展开全部</button>
             </div>
             <select id="archive-sort" aria-label="档案排序">
-              <option value="date">最新优先</option><option value="readingMinutes">阅读时长</option>
+              <option value="date">最新优先</option><option value="oldest">最早优先</option>
             </select>
             <div class="segmented" role="group" aria-label="档案布局">
               <button class="list-icon is-active" data-layout="list" aria-label="列表" aria-pressed="true"></button>
@@ -239,7 +239,7 @@
         </div>
       </section>
 
-      <section class="view-panel split-panel" data-panel="systems" aria-labelledby="systems-title">
+      <section class="view-panel split-panel" id="systems" data-panel="systems" aria-labelledby="systems-title">
         <aside class="section-brief">
           <p class="micro-label">DEPLOYED SYSTEMS / 03</p>
           <h2 id="systems-title">解决方案</h2>
@@ -299,7 +299,7 @@
         </div>
       </section>
 
-      <section class="view-panel split-panel" data-panel="lab" aria-labelledby="lab-title">
+      <section class="view-panel split-panel" id="lab" data-panel="lab" aria-labelledby="lab-title">
         <aside class="section-brief">
           <p class="micro-label">INTERACTION LAB / 04</p>
           <h2 id="lab-title">实验终端</h2>
@@ -393,7 +393,7 @@ border-radius: 18px;</code></pre>
         </div>
       </section>
 
-      <section class="view-panel split-panel" data-panel="identity" aria-labelledby="identity-title">
+      <section class="view-panel split-panel" id="identity" data-panel="identity" aria-labelledby="identity-title">
         <aside class="section-brief">
           <p class="micro-label">IDENTITY FILE / 05</p>
           <h2 id="identity-title">个人档案</h2>
@@ -458,7 +458,7 @@ border-radius: 18px;</code></pre>
       </section>
     </main>
 
-    <main class="article-stage" hidden tabindex="-1">
+    <main class="article-stage" id="article-reader" hidden tabindex="-1">
       <aside class="article-rail">
         <a class="back-link" href="./#intel">← 返回档案目录</a>
         <p class="micro-label">TRANSMISSION RECORD</p>
@@ -473,15 +473,12 @@ border-radius: 18px;</code></pre>
             <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
           </div>
           <div class="reading-controls" role="group" aria-label="阅读设置">
-            <span id="reading-time" class="reading-time">约 — 分钟</span>
-            <div class="reading-options">
-              <div class="segmented" role="group" aria-label="正文字号">
-                <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
-                <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
-                <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
-              </div>
-              <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
+            <div class="segmented" role="group" aria-label="正文字号">
+              <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
+              <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
+              <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
             </div>
+            <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
           </div>
         </header>
         <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>

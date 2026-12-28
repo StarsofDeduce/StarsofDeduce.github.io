@@ -2,9 +2,13 @@
 body.desk-page {
   /* Floor → inactive frame → focused frame → instruments. */
   --fs-xs: 12.5px;
+  --dock-clearance: 78px;
   --desk-bg: #e7eff7;
-  --win-bg-inactive: #f3f8fd;
-  --win-bg: #fbfdff;
+  --win-bg-inactive: #edf3f9;
+  --win-bg: #fff;
+  --win-max-title: #e1ebf5;
+  --desk-sheen: rgba(255, 255, 255, 0.85);
+  --desk-cast: rgba(23, 54, 89, .23);
   --win-border: #88adc9;
   --win-border-active: #2876bb;
   --win-hairline: rgba(18, 42, 68, 0.08);
@@ -22,7 +26,8 @@ body.desk-page {
   --term-error: #b12e38;
   --desk-tint: color-mix(in srgb, var(--desk-accent) 10%, var(--win-bg));
   --desk-elevation: 0 1px 3px var(--win-hairline), 0 6px 18px -6px var(--desk-depth);
-  --win-shadow-active: 0 2px 5px var(--desk-depth), 0 12px 32px -8px var(--desk-depth), 0 30px 64px -16px var(--desk-depth);
+  --win-shadow-active: inset 0 1px 0 var(--desk-sheen), 0 0 0 1px var(--win-hairline),
+    0 2px 5px var(--desk-depth), 0 12px 26px -8px var(--desk-cast), 0 34px 72px -18px var(--desk-cast);
   margin: 0; height: 100vh; height: 100dvh; overflow: hidden; user-select: none;
   background: var(--desk-bg); color: var(--ink); font-size: var(--fs-base);
 }
@@ -31,7 +36,10 @@ body.desk-page {
 [data-theme="dark"] .desk-page {
   --desk-bg: #07080b;
   --win-bg-inactive: #101319;
-  --win-bg: #161a23;
+  --win-bg: #181d27;
+  --win-max-title: #0e141d;
+  --desk-sheen: rgba(255, 255, 255, .14);
+  --desk-cast: rgba(0, 0, 0, .68);
   --win-border: #2a3140;
   --win-border-active: #628faa;
   --win-hairline: rgba(255, 255, 255, 0.06);
@@ -52,7 +60,8 @@ body.desk-page {
 [data-theme="dark"][data-dark-variant="titanium"] .desk-page {
   --desk-bg: #0a0b0d;
   --win-bg-inactive: #131418;
-  --win-bg: #191b20;
+  --win-bg: #1d1f24;
+  --win-max-title: #111317;
   --win-border: #303238;
   --win-border-active: #92979e;
   --win-hairline: rgba(255, 255, 255, 0.07);
@@ -119,10 +128,11 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
     calc(.5px - var(--major) / 2) calc(.5px - var(--major) / 2) / var(--major) var(--major);
 }
 .wp-preview.wp-grid { --minor: 9px; --registration: 3px; }
-.desk-wallpaper-aurora { background-image: url("../assets/visuals/wallpapers/wp-aurora.webp"); }
-.desk-wallpaper-void { background-image: url("../assets/visuals/wallpapers/wp-void.webp"); }
-/* These two wallpapers stay dark even with the light window palette. */
-.desk-page:is([data-wallpaper="aurora"], [data-wallpaper="void"]) {
+:root:not([data-theme="dark"]) .desk-wallpaper-aurora { background-image: url("../assets/visuals/wallpapers/wp-aurora-light.webp"); }
+:root:not([data-theme="dark"]) .desk-wallpaper-void { background-image: url("../assets/visuals/wallpapers/wp-void-light.webp"); }
+[data-theme="dark"] .desk-wallpaper-aurora { background-image: url("../assets/visuals/wallpapers/wp-aurora.webp"); }
+[data-theme="dark"] .desk-wallpaper-void { background-image: url("../assets/visuals/wallpapers/wp-void.webp"); }
+[data-theme="dark"] .desk-page:is([data-wallpaper="aurora"], [data-wallpaper="void"]) {
   --wall-ink: #eff5fc; --wall-muted: #dbe6f1;
 }
 .desk-wallpaper-character {
@@ -147,7 +157,10 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
 .desk-capsule {
   position: fixed; top: 0; left: 0; right: 0; height: 46px; z-index: 120;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 0 18px;
-  background: var(--win-bg); border-bottom: 1px solid var(--line-strong); border-radius: 0; white-space: nowrap;
+  white-space: nowrap; border-bottom: 1px solid var(--win-hairline);
+  background: color-mix(in srgb, var(--desk-panel) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: inset 0 -1px var(--win-hairline), 0 2px 5px -2px var(--desk-depth), 0 6px 16px -9px var(--desk-cast);
 }
 .capsule-left, .capsule-center, .capsule-right, .desk-brand, .capsule-cmd, .capsule-portal {
   display: flex; align-items: center; min-width: 0; gap: 10px;
@@ -211,11 +224,14 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
 .desk-icon-item:not(.is-dragging) { transition: left .18s var(--ease), top .18s var(--ease); }
 .desk-icons > [hidden] { display: none; }
 .desk-icon-glyph {
-  display: grid; place-items: center; width: 40px; height: 34px; border: 1px solid var(--win-border);
-  border-top: 2px solid var(--desk-accent); border-radius: 2px; background: var(--win-bg); color: var(--blue-dark);
-  font: 700 13px/1 var(--mono); box-shadow: 0 2px 4px var(--desk-depth);
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px;
+  background: color-mix(in srgb, var(--desk-panel) 78%, transparent); backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: inset 0 1px var(--desk-sheen), 0 0 0 1px var(--win-hairline),
+    0 2px 3px -1px var(--desk-depth), 0 6px 12px -5px var(--desk-cast);
+  color: var(--blue-dark); font: 700 13px/1 var(--mono);
 }
 .desk-icon-item:not(:hover, :focus-visible, .is-selected) .desk-icon-name { color: var(--wall-ink, var(--ink)); }
+:root:not([data-theme="dark"]) .desk-icon-name { text-shadow: 0 1px 3px #fffe; }
 .desk-icon-name { font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .desk-icon-item:is(:hover, :focus-visible, .is-selected) {
   border-color: var(--win-border-active); background: var(--desk-tint); color: var(--blue-dark); outline-offset: -2px;
@@ -226,13 +242,17 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
   border: 1px dashed var(--desk-accent); border-radius: 2px; background: var(--desk-tint);
 }
 .desk-widgets {
-  position: absolute; top: 16px; right: 18px; z-index: 8; display: grid; width: 316px; gap: 12px;
-  pointer-events: auto; max-height: calc(100dvh - 142px); overflow: auto;
+  /* Keep the cast shadows inside the scrollport on shorter desktops. */
+  position: absolute; top: 0; right: 0; z-index: 8; display: grid; width: 352px; gap: 16px;
+  padding: 16px 18px 24px; pointer-events: auto; max-height: calc(100% - var(--dock-clearance)); overflow: auto;
   scrollbar-width: none; overscroll-behavior: contain;
 }
 .desk-widget {
-  min-width: 0; padding: 14px; border-radius: 2px; border: 1px solid var(--win-border);
-  border-top: 2px solid var(--desk-accent); background: var(--win-bg-inactive);
+  min-width: 0; padding: 16px; border-radius: 12px;
+  background: color-mix(in srgb, var(--win-bg-inactive) 90%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  box-shadow: inset 0 1px var(--desk-sheen), 0 0 0 1px var(--win-hairline),
+    0 2px 4px -1px var(--desk-depth), 0 9px 18px -9px var(--desk-cast);
 }
 .widget-head, .widget-win-bar, .aplomb-section-title, .alt-tab-head {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; min-width: 0;
@@ -250,9 +270,9 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
 .widget-profile p { margin: 3px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 .widget-stats {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
-  margin: 14px 0 0; padding: 12px 0; border-block: 1px solid var(--win-border); text-align: center;
+  margin: 14px 0 0; padding: 12px 0; border-block: 1px solid var(--win-hairline); text-align: center;
 }
-.widget-stats > * + * { border-left: 1px solid var(--win-border); }
+.widget-stats > * + * { border-left: 1px solid var(--win-hairline); }
 .widget-stats span { display: block; color: var(--muted); font: 500 var(--fs-xs)/1.25 var(--mono); letter-spacing: .03em; }
 .widget-stats strong { display: block; margin-top: 4px; font: 700 20px/1.1 var(--mono); }
 .widget-win-bar { margin-top: 10px; flex-wrap: wrap; gap: 3px 6px; }
@@ -266,12 +286,13 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
 .widget-audio-controls { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px minmax(0, 1fr); gap: 4px; }
 
 /* DWM · the stage is transparent to input outside the actual window frames. */
-.desk-stage { position: absolute; inset: 46px 0 68px 0; z-index: 10; pointer-events: none; }
+.desk-stage { position: absolute; inset: 46px 0 0 0; z-index: 10; pointer-events: none; }
 .desk-windows { position: relative; z-index: 10; width: 100%; height: 100%; isolation: isolate; }
 .dwm-guides, .snap-preview {
   position: absolute; inset: 0; z-index: 90; pointer-events: none; opacity: 0; visibility: hidden;
   transition: opacity .12s, visibility .12s;
 }
+.dwm-guides { bottom: var(--dock-clearance); }
 .dwm-guides.is-visible, .snap-preview.is-visible { visibility: visible; opacity: 1; }
 .dwm-guides::before, .dwm-guides::after, .aplomb-minimap::before, .aplomb-minimap::after {
   content: ""; position: absolute; opacity: .5; background: var(--desk-accent); pointer-events: none;
@@ -287,12 +308,18 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
 /* Match the 12px outer gutters and the 12px seam in snapWindow. */
 .snap-preview[data-snap="left"] { inset: 12px calc(50% + 6px) 12px 12px; }
 .snap-preview[data-snap="right"] { inset: 12px 12px 12px calc(50% + 6px); }
+.snap-preview:is([data-snap="left"], [data-snap="right"]) { bottom: calc(var(--dock-clearance) + 12px); }
 .snap-preview[data-snap="max"] { inset: 0; border-style: solid; }
 .os-window {
   position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0;
-  background: var(--win-bg-inactive); border: 1px solid var(--win-hairline); border-radius: 5px;
-  box-shadow: var(--desk-elevation); pointer-events: auto;
+  border-radius: 10px; pointer-events: auto;
   transition: box-shadow .2s, background-color .2s, opacity .2s, transform .22s var(--ease);
+}
+.os-window:not(.is-focused) {
+  --win-bg: var(--win-bg-inactive);
+  --desk-panel: var(--win-bg-inactive);
+  background: var(--win-bg-inactive);
+  box-shadow: 0 0 0 1px var(--win-hairline), 0 2px 4px -1px var(--desk-depth), 0 9px 22px -9px var(--desk-depth);
 }
 .os-window.is-focused {
   background: var(--win-bg); box-shadow: var(--win-shadow-active);
@@ -315,7 +342,11 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
   background: var(--win-bg-inactive); cursor: grab; user-select: none; touch-action: none;
 }
 .is-focused .win-titlebar {
-  background: color-mix(in srgb, var(--desk-accent) 5%, var(--win-bg)); color: var(--ink);
+  background: color-mix(in srgb, var(--desk-accent) 6%, var(--win-bg)); color: var(--ink);
+  box-shadow: inset 0 1px var(--desk-sheen);
+}
+.os-window.is-maximized .win-titlebar {
+  background: var(--win-max-title); box-shadow: inset 0 3px 6px -5px var(--desk-cast);
 }
 .is-dragging .win-titlebar { cursor: grabbing; }
 .win-title-group, .win-controls { display: flex; align-items: center; min-width: 0; gap: 9px; }
@@ -330,7 +361,7 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
 .win-btn.win-close:is(:hover, :focus-visible) { color: #fff; background: #c63443; }
 .win-body {
   flex: 1; min-width: 0; min-height: 0; overflow: auto; user-select: text; overscroll-behavior: contain;
-  container: desk-window / inline-size; border-radius: 0 0 4px 4px;
+  container: desk-window / inline-size; border-radius: 0 0 10px 10px;
 }
 .is-maximized .win-body { border-radius: 0; }
 /* Straddle the frame so the inside portion doesn't cover the scroll track. */
@@ -354,45 +385,51 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
 
 /* Tar V · keep overflow visible so the preview and its hover bridge are clickable. */
 .desk-hotkey-hint {
-  position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%); z-index: 2;
+  position: fixed; bottom: var(--dock-clearance); left: 0; right: 0; width: max-content; margin-inline: auto; z-index: 2;
   display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
   font: 400 12.5px/1.4 var(--sans); color: var(--wall-muted, var(--muted)); background: transparent;
-  opacity: 0.44; transition: opacity .2s, visibility .2s;
+  opacity: .74; text-shadow: 0 1px 3px #000b; transition: opacity .2s, visibility .2s;
 }
 .desk-hotkey-hint kbd {
   padding: 0; border: 0; background: transparent; color: inherit; font: 400 12.5px/1.4 var(--mono);
 }
 .desk-hotkey-hint:hover { opacity: 0.86; }
-:root:not([data-theme="dark"]) .desk-hotkey-hint { color: #334155; opacity: 0.62; text-shadow: 0 1px 2px rgba(255, 255, 255, .85); }
+:root:not([data-theme="dark"]) .desk-hotkey-hint { color: #253b55; opacity: .84; text-shadow: 0 1px 2px rgba(255, 255, 255, .85); }
 :root:not([data-theme="dark"]) .desk-hotkey-hint:hover { opacity: 0.92; }
-.desk-hotkey-hint.is-occluded { opacity: 0; visibility: hidden; }
+body.desk-page .desk-hotkey-hint.is-occluded { opacity: 0; visibility: hidden; }
 .tarv-dock {
-  position: fixed; bottom: 7px; left: 50%; transform: translateX(-50%); z-index: 130;
-  height: 54px; padding: 5px 8px; display: flex; align-items: center; gap: 8px;
-  background: var(--win-bg); border: 1px solid var(--win-border); border-radius: 2px; box-shadow: var(--desk-elevation);
-  width: max-content; max-width: calc(100vw - 24px);
+  position: fixed; left: 0; right: 0; bottom: 12px; z-index: 130;
+  margin-inline: auto; width: max-content; max-width: calc(100vw - 24px);
+  height: 54px; padding: 6px 8px; display: flex; align-items: center; gap: 8px; border-radius: 18px;
+  background: color-mix(in srgb, var(--desk-panel) 85%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px var(--desk-sheen), 0 0 0 1px var(--win-hairline),
+    0 2px 5px var(--desk-depth), 0 9px 20px -6px var(--desk-cast), 0 16px 40px -12px var(--desk-cast);
 }
 .dock-launcher-btn, .dock-apps, .dock-item { display: flex; align-items: center; flex: none; gap: 8px; }
 .dock-launcher-btn, .dock-item {
-  position: relative; height: 42px; padding: 0 10px; border-radius: 2px; border: 1px solid transparent;
+  position: relative; height: 42px; padding: 0 11px; border-radius: 12px; border: 0;
   white-space: nowrap; color: var(--muted); font-size: 13.5px; font-weight: 600;
 }
 .dock-launcher-btn { color: var(--ink); font: 700 15px/1 var(--display); letter-spacing: -.02em; }
-.dock-launcher-btn img { width: 26px; height: 26px; object-fit: contain; }
+.dock-launcher-btn img { width: 28px; height: 28px; object-fit: contain; }
 .dock-divider { width: 1px; height: 24px; flex: none; background: var(--win-border); }
 .dock-apps { gap: 4px; }
 .dock-item-wrap { position: relative; }
 .dock-glyph { display: grid; place-items: center; padding: 0 4px; min-width: 26px; height: 26px; line-height: 1; letter-spacing: 0; }
 .dock-label { overflow: hidden; text-overflow: ellipsis; }
-.tarv-dock :is(.dock-launcher-btn, .dock-item):is(:hover, :focus-visible) { background: var(--desk-tint); color: var(--ink); }
+.tarv-dock :is(.dock-launcher-btn, .dock-item):is(:hover, :focus-visible, :active) {
+  background: var(--desk-tint); box-shadow: inset 0 0 0 1px var(--win-hairline);
+}
 .dock-item.is-running::after {
-  content: ""; position: absolute; inset: auto 38% 1px; height: 2px; background: var(--muted);
-  transition: inset-inline .2s var(--ease), background-color .2s;
+  content: ""; position: absolute; left: 50%; right: auto; transform: translateX(-50%); bottom: 3px;
+  width: 16px; height: 2.5px; border-radius: 999px; background: var(--muted);
+  transition: width .2s var(--ease), background-color .2s;
 }
 .dock-item.is-focused, .dock-launcher-btn[aria-expanded="true"] {
-  background: var(--desk-tint); color: var(--blue-dark); border-color: var(--win-border);
+  background: var(--desk-tint); color: var(--blue-dark); box-shadow: inset 0 1px var(--desk-sheen);
 }
-.dock-item.is-focused::after { inset-inline: 8%; background: var(--desk-accent); }
+.dock-item.is-focused::after { width: 26px; background: var(--desk-accent); }
 .dock-item.is-minimized:not(:hover, :focus-visible) { opacity: .75; }
 .dock-preview {
   position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); width: 254px;
@@ -466,15 +503,18 @@ canvas.desk-polyhedron:active { cursor: grabbing; }
 .desk-app-logo, .dock-app-logo, .tarv-app-logo, .win-app-logo, .sys-app-logo {
   display: block; object-fit: contain; flex: none; width: 24px; height: 24px;
 }
-.desk-app-logo, .tarv-app-logo { width: 26px; height: 26px; }
-.win-app-logo { width: 18px; height: 18px; }
-.dock-glyph.has-logo, .win-code.has-logo {
-  width: fit-content; min-width: 0; height: auto; padding: 0; background: transparent;
-  border: 0; border-radius: 0; box-shadow: none;
+.desk-icon-glyph.has-logo { padding: 5px; }
+.dock-glyph.has-logo, .win-code.has-logo, .alt-tab-code.has-logo, .tarv-tile .tarv-tile-icon.has-logo {
+  display: grid; place-items: center; flex: none; min-width: 0; padding: 0; background: transparent; border: 0;
 }
-.tarv-tile .tarv-tile-icon.has-logo img { width: 22px; height: 22px; }
-.desk-icon-glyph.has-logo { padding: 3px; }
-.desk-icon-glyph.has-logo img { width: 24px; height: 24px; }
+.dock-glyph.has-logo { width: 28px; height: 28px; }
+.win-code.has-logo { width: 22px; height: 22px; }
+.tarv-tile .tarv-tile-icon.has-logo { width: 36px; height: 36px; }
+.alt-tab-code.has-logo { width: 26px; height: 26px; }
+.has-logo > :is(.desk-app-logo, .dock-app-logo, .tarv-app-logo, .win-app-logo) { width: 100%; height: 100%; }
+.minimap-win.has-logo > .win-app-logo { width: 16px; height: 16px; }
+[data-theme="dark"] .desk-shell img[src$="aplomb-logo.png"] { filter: brightness(1.65) saturate(.8); }
+[data-theme="dark"] .dock-launcher-btn img { filter: brightness(1.3); }
 .tarv-tile strong { font: 700 var(--fs-base)/1.3 var(--display); }
 .tarv-tile:is(:hover, :focus-visible) { transform: translateY(-2px); border-color: var(--win-border-active); background: var(--desk-tint); }
 .tarv-tile.is-dragging { opacity: .4; transform: scale(.96); cursor: grabbing; }
@@ -686,7 +726,8 @@ input.term-input::placeholder { color: var(--muted); }
 }
 .reader-doc-header, .reader-pager { display: flex; flex-wrap: wrap; align-items: center; padding-inline: var(--reader-padding); }
 .reader-doc-header {
-  gap: 5px; max-height: 28%; overflow-y: auto; padding-block: 15px 5px;
+  gap: 5px; max-height: 28%; overflow-y: auto; padding-block: 12px 10px;
+  background: var(--desk-panel); border-bottom: 1px solid var(--win-hairline);
   font: 500 var(--fs-xs)/1.5 var(--display); color: var(--muted); font-variant-numeric: tabular-nums;
 }
 .reader-doc-meta { margin-right: 5px; }
@@ -694,7 +735,7 @@ input.term-input::placeholder { color: var(--muted); }
 .reader-article {
   --header-h: 0px; --fs-article-h1: clamp(23px, 3cqi, 32px);
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px var(--reader-padding) 38px;
-  font-size: var(--reading-size); line-height: 1.9; user-select: text;
+  scroll-padding-top: 14px; font-size: var(--reading-size); line-height: 1.9; user-select: text;
 }
 .reader-article.is-font-sm { --reading-size: 14px; }
 .reader-article.is-font-md { --reading-size: 16px; }
@@ -754,7 +795,6 @@ input.term-input::placeholder { color: var(--muted); }
   .reader-topbar { padding: 7px 8px; }
   .reader-topbar button { padding-inline: 6px; font-size: var(--fs-xs); }
   .reader-main { --reader-padding: 16px; }
-  .reader-doc-header { padding-block: 10px 3px; }
   .reader-article { padding-top: 12px; }
   .reader-pager { padding-block: 2px; }
 }
@@ -1046,7 +1086,7 @@ canvas.studio-spectrum {
 .sample-window::before { top: 36%; left: 32%; width: 40%; }
 .sample-window::after { top: 56%; left: 32%; width: 53%; height: 2px; background: var(--sample-detail); box-shadow: 0 5px var(--sample-detail); }
 .sample-dock {
-  bottom: 4%; left: 32%; width: 36%; height: 9%; border-radius: 2px;
+  bottom: 4%; left: 32%; width: 36%; height: 9%; border-radius: 5px;
   background: repeating-linear-gradient(90deg, var(--sample-line) 0 4px, transparent 4px 9px) center / 76% 45% no-repeat, var(--sample-bar);
 }
 .studio-chamber-wallpaper { padding-top: 14px; }
@@ -1088,6 +1128,13 @@ body.desk-page:not([data-wallpaper="character"]) .studio-characters { display: n
   .aplomb-action-btn { font-size: 13px; text-wrap: balance; }
   .aplomb-section-title { gap: 2px 8px; }
   .aplomb-stat strong { font-size: 15px; }
+}
+
+/* The opaque frame continues beneath the floating Dock, including below pinned controls. */
+@media (min-width: 901px) {
+  .os-window.is-maximized :is(.reader-article, .reader-sidebar, .reader-toc, .sys-cards-grid,
+    .sys-inspector, .aplomb-app, .studio-app, .term-output) { padding-bottom: 96px; }
+  .os-window.is-maximized :is(.term-input-row, .reader-pager) { margin-bottom: var(--dock-clearance); }
 }
 
 @media (max-width: 1180px) {
@@ -1137,7 +1184,6 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   .dock-launcher-btn { flex: 1 0 0; }
   .dock-apps { flex: 5 1 0; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
   .dock-item { width: 100%; gap: 4px; }
-  .dock-item.is-focused::after { bottom: 0; }
   .ctx-item, .term-copy-btn, .aplomb-action-btn, .aplomb-mini-btn, .reader-topbar button,
   .reader-pager button, .reader-toc :is(a, button), .sys-inspector-close, .sys-filter-btn,
   :is(.desk-sys-actions, .sys-inspector-actions) :is(button, a), .studio-track, .studio-play-btn, .character-picker button,
