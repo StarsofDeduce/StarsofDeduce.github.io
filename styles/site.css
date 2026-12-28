@@ -480,7 +480,6 @@ body.is-warping::after {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--blue-dark); background: var(--tint);
   border: 1px solid var(--line); border-radius: 2px; padding: 1px 5px;
 }
-.dispatch-read { margin-left: auto; flex: none; }
 .dispatch-card strong, .dispatch-excerpt {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
@@ -560,9 +559,7 @@ a.dispatch-card:is(:hover,:focus-visible)::after, .feature-card:is(:hover,:focus
 }
 #domain-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
 #domain-list li + li, #build-list li + li { border-top: 1px solid var(--line); }
-#domain-list small, .build-log-link small { font-size: var(--fs-xs); color: var(--muted); }
-#domain-list small, .build-log-link strong { grid-column: 1 / -1; }
-#domain-list small { order: 2; }
+#domain-list small { grid-column: 1 / -1; order: 2; font-size: var(--fs-xs); color: var(--muted); }
 #domain-list b, .build-log-link span { padding: 1px 6px; font-family: var(--mono); }
 .domain-meter { grid-column: 1 / -1; order: 1; appearance: none; width: 100%; min-width: 0; height: 5px; border: 0; background: var(--line); }
 .domain-meter::-webkit-progress-bar { background: var(--line); }
@@ -570,12 +567,12 @@ a.dispatch-card:is(:hover,:focus-visible)::after, .feature-card:is(:hover,:focus
 .domain-meter::-moz-progress-bar { background: var(--blue); }
 #build-list { margin-bottom: 0; }
 .build-log-link {
-  position: relative; height: 100%; grid-template-columns: auto 1fr auto; padding-left: 18px;
+  position: relative; height: 100%; grid-template-columns: auto minmax(0, 1fr); padding-left: 18px;
   font: 500 var(--fs-xs)/1.5 var(--mono); color: var(--blue-dark);
 }
 .build-log-link::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 7px; height: 7px; background: var(--blue); }
 .build-log-link span { justify-self: start; }
-.build-log-link strong { color: var(--ink); font: 600 var(--fs-sm)/1.55 var(--display); }
+.build-log-link strong { grid-column: 1 / -1; color: var(--ink); font: 600 var(--fs-sm)/1.55 var(--display); }
 .build-log-link:is(:hover, :focus-visible) { background: var(--paper-blue); }
 .build-log-link:is(:hover, :focus-visible) strong { color: var(--blue-dark); text-decoration: underline; }
 @media (min-width: 921px) and (max-width: 1080px) {
@@ -761,6 +758,10 @@ a.dispatch-card:is(:hover,:focus-visible)::after, .feature-card:is(:hover,:focus
     background: var(--paper-2); box-shadow: inset 0 1px var(--line-strong); color: var(--muted);
   }
   .mobile-tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* Keep panel shortcuts above the reader tools on phones. */
+  .article-shell:has(.mobile-tabbar) { --tabs-h: 44px; padding-bottom: calc(var(--bar-h) + var(--tabs-h)); }
+  .article-shell .mobile-tabbar { bottom: var(--bar-h); height: var(--tabs-h); padding-bottom: 0; }
+  .article-shell .mobile-tabbar svg { display: none; }
   .mobile-tabbar a {
     display: grid; position: relative; place-content: center; justify-items: center; gap: 4px;
     font: 500 var(--fs-xs)/1.25 var(--sans);

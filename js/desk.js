@@ -13,10 +13,10 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const apps = {
     aplomb: { code: 'APL', label: '窗口居中', title: 'Aplomb', logo: './aplomb-logo.png', w: 760, h: 590, mount: mountAplomb },
-    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', w: 920, h: 600, mount: mountTerminal },
-    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', w: 920, h: 640, mount: mountReader },
-    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', w: 880, h: 600, mount: mountSystems },
-    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
+    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', logo: './assets/visuals/icons/app-terminal.svg', logoTitanium: './assets/visuals/icons/app-terminal-steel.svg', w: 920, h: 600, mount: mountTerminal },
+    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', logo: './assets/visuals/icons/app-reader.svg', logoTitanium: './assets/visuals/icons/app-reader-steel.svg', w: 920, h: 640, mount: mountReader },
+    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', logo: './assets/visuals/icons/app-systems.svg', logoTitanium: './assets/visuals/icons/app-systems-steel.svg', w: 880, h: 600, mount: mountSystems },
+    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', logo: './assets/visuals/icons/app-studio.svg', logoTitanium: './assets/visuals/icons/app-studio-steel.svg', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
   };
   const pad = n => String(n).padStart(2, '0');
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -54,13 +54,31 @@
     image.src = src;
     return image;
   }
+  function isTitaniumTheme() {
+    const { theme, darkVariant } = document.documentElement.dataset;
+    return theme === 'dark' && darkVariant === 'titanium';
+  }
+  function appLogoSrc(key) {
+    const app = apps[key];
+    return isTitaniumTheme() && app.logoTitanium ? app.logoTitanium : app.logo;
+  }
   function appGlyph(key, container, imageClass, size) {
-    const { code, logo: src } = apps[key];
+    const src = appLogoSrc(key);
     if (src) {
+      const image = logo(src, imageClass, size);
+      image.dataset.appLogo = key;
       container.classList.add('has-logo');
-      container.replaceChildren(logo(src, imageClass, size));
-    } else setText(container, code);
+      container.replaceChildren(image);
+    } else setText(container, apps[key].code);
     return container;
+  }
+  function syncAppIcons() {
+    for (const image of shell.querySelectorAll('img[data-app-logo]')) {
+      const key = image.dataset.appLogo;
+      if (!Object.hasOwn(apps, key)) continue;
+      const src = appLogoSrc(key);
+      if (src && image.getAttribute('src') !== src) image.src = src;
+    }
   }
   function button(className, text, action) {
     const node = element('button', className, text);
@@ -154,8 +172,13 @@
   let readerNumber = 0;
   let arrangement = null;
   const visible = () => [...windows.values()].filter(win => !win.minimized).sort((a, b) => b.z - a.z);
-  const bounds = () => ({ w: stage.clientWidth, h: stage.clientHeight });
-  const frameOf = win => compact.matches || win.maximized ? { x: 0, y: 0, ...bounds() } : win;
+  // The Dock overlays the stage. Only floating frames and icons reserve its space.
+  const dockClearance = parseFloat(getComputedStyle(shell).getPropertyValue('--dock-clearance'));
+  const workArea = () => ({
+    w: stage.clientWidth, h: Math.max(0, stage.clientHeight - (compact.matches ? 0 : dockClearance))
+  });
+  const frameOf = win => compact.matches || win.maximized
+    ? { x: 0, y: 0, w: stage.clientWidth, h: stage.clientHeight } : win;
   const layoutKey = 'sod-desk-layout-v1';
   const windowLimit = 8;
   let appFrames = Object.create(null);
@@ -218,8 +241,8 @@
   window.addEventListener('pagehide', saveLayout);
   window.addEventListener('beforeunload', saveLayout);
   function syncHotkeyHint() {
-    const limit = stage.clientHeight - 34;
-    const occluded = arrangement !== null || [...windows.values()].some(win =>
+    const limit = workArea().h - 34;
+    const occluded = [...windows.values()].some(win =>
       !win.minimized && (win.maximized || win.y + win.h > limit));
     byId('desk-hotkey-hint')?.classList.toggle('is-occluded', occluded);
   }
@@ -232,14 +255,14 @@
     win.el.style.height = `${h}px`;
   }
   function constrain(win) {
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     win.w = clamp(win.w, minW, w);
     win.h = clamp(win.h, minH, h);
     win.x = clamp(win.x, 0, w - win.w);
     win.y = clamp(win.y, 0, h - win.h);
   }
   function safeCanvasRect() {
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     const leftPad = 112;
     const rightPad = widgets?.getBoundingClientRect().width && getComputedStyle(widgets).visibility !== 'hidden' ? 348 : 0;
     const usableW = Math.max(minW, w - leftPad - rightPad);
@@ -301,6 +324,13 @@
     updateAplomb();
   }
   function focusWindow(id, keyboard = true) {
+    // Rebase long-running or restored sessions without changing their stacking order.
+    if (topZ >= 120) {
+      topZ = 0;
+      for (const item of [...windows.values()].sort((a, b) => a.z - b.z)) {
+        item.el.style.zIndex = item.z = ++topZ;
+      }
+    }
     const win = windows.get(id);
     if (win && (activeId !== id || win.minimized)) {
       win.minimized = false;
@@ -368,7 +398,7 @@
   function snapWindow(win, zone) {
     if (zone === 'max') setMaximized(win, true);
     else {
-      const { w, h } = bounds();
+      const { w, h } = workArea();
       const half = Math.floor((w - 36) / 2);
       Object.assign(win, { x: zone === 'left' ? 12 : half + 24, y: 12, w: half, h: h - 24 });
       constrain(win);
@@ -404,7 +434,7 @@
       return { x: win.x, y: win.y, grabX: (event.clientX - rect.left) / (rect.width || 1), grabY: event.clientY - rect.top };
     }, (start, dx, dy, event) => {
       if (compact.matches) return;
-      const { w, h } = bounds();
+      const { w, h } = workArea();
       const stageRect = stage.getBoundingClientRect();
       const relX = event.clientX - stageRect.left;
       const relY = event.clientY - stageRect.top;
@@ -442,7 +472,7 @@
         if (compact.matches || win.maximized) return;
         arrangement = null;
         win.autoPlaced = false;
-        const { w, h } = bounds();
+        const { w, h } = workArea();
         let { left, top, right, bottom } = start;
         if (dir.includes('w')) left = clamp(left + dx, 0, right - minW);
         if (dir.includes('n')) top = clamp(top + dy, 0, bottom - minH);
@@ -509,7 +539,7 @@
       Object.assign(win, appFrames[app], { autoPlaced: false });
       if (!compact.matches) {
         constrain(win);
-        const { w, h } = bounds();
+        const { w, h } = workArea();
         cascadeFrame(win, 0, w - win.w, 0, h - win.h);
       }
     } else initialFrame(win);
@@ -535,7 +565,7 @@
     arrangement = null;
     focusWindow(win.id);
     setMaximized(win, false);
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     const { x, y } = win;
     if (!compact.matches) {
       win.autoPlaced = false;
@@ -563,7 +593,7 @@
   function arrange(list) {
     if (!list.length || compact.matches || list.some(win => !win)) return;
     arrangement = list.map(win => win.id);
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     const gap = 12;
     const count = list.length;
     const maxCols = Math.max(1, Math.floor((w + gap) / (minW + gap)));
@@ -644,7 +674,7 @@
       event.preventDefault();
       const rect = map.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const { w, h } = bounds();
+      const { w, h } = workArea();
       const scaleX = w / rect.width, scaleY = h / rect.height;
       // A maximized proxy fills the map. Restore under the grip on first movement.
       const x = win.maximized ? (event.clientX - rect.left) / rect.width * (w - win.w) : win.x;
@@ -688,12 +718,13 @@
     const controller = windows.get('aplomb');
     if (!controller || controller.el.hidden) return;
     const root = controller.el;
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     const delta = n => `${Math.round(n)}px`;
     setText(root.querySelector('[data-metric="stage"]'), `${w} × ${h}`);
     setText(root.querySelector('[data-metric="windows"]'), `${pad(visible().length)} / ${pad(windows.size)}`);
+    const centerH = active?.maximized ? stage.clientHeight : h;
     setText(root.querySelector('[data-metric="offset"]'), frame
-      ? `${delta(frame.x - (w - frame.w) / 2)} / ${delta(frame.y - (h - frame.h) / 2)}` : '—');
+      ? `${delta(frame.x - (w - frame.w) / 2)} / ${delta(frame.y - (centerH - frame.h) / 2)}` : '—');
     const map = root.querySelector('.aplomb-minimap');
     if (map && w && h) {
       map.style.aspectRatio = `${w} / ${h}`;
@@ -714,7 +745,7 @@
           background: win === active ? 'color-mix(in srgb, var(--desk-accent) 24%, transparent)' : 'var(--desk-line)',
           boxShadow: win === active ? 'inset 0 2px var(--desk-accent)' : 'none',
           left: `${rect.x / w * 100}%`, top: `${rect.y / h * 100}%`,
-          width: `${rect.w / w * 100}%`, height: `${rect.h / h * 100}%`, zIndex: win.z
+          width: `${rect.w / w * 100}%`, height: win.maximized ? '100%' : `${rect.h / h * 100}%`, zIndex: win.z
         });
       }
     }
@@ -816,7 +847,6 @@
   const readerCategories = [['all', '全部'], ['bookmarked', '收藏'], ...readerTopics];
   const postTags = post => Array.isArray(post.tags) ? post.tags : [];
   const inTopic = (post, pattern) => [post.id, ...postTags(post)].some(tag => pattern.test(tag));
-  const readingTime = post => `约 ${post.readingMinutes || Math.max(1, Math.ceil((post.chars || 0) / 300))} 分钟`;
 
   function readerItem(post, activeId, select) {
     const item = button('reader-item', '', () => select(post.id));
@@ -826,17 +856,17 @@
     item.classList.toggle('is-active', post.id === activeId);
     const title = element('strong', 'reader-item-title', post.title || post.id);
     if (bookmarks.has(post.id)) title.prepend(element('span', 'reader-item-star', '★ '));
-    const meta = [post.date, readingTime(post), postTags(post)[0]].filter(Boolean);
+    const meta = [post.date, postTags(post)[0]].filter(Boolean);
     item.append(title, element('small', 'reader-item-meta', meta.join(' · ')),
       element('span', 'reader-item-excerpt', (post.excerpt || post.description || '').slice(0, 90)));
     return item;
   }
   function renderPostInfo(app, post, readPost) {
     const topic = readerTopics.find(([, , pattern]) => inTopic(post, pattern));
-    setText(app.querySelector('.reader-active-meta'), `${topic?.[1] || '全部'} · ${readingTime(post)}`);
+    setText(app.querySelector('.reader-active-meta'), topic?.[1] || '全部');
     const header = app.querySelector('.reader-doc-header');
     if (header) {
-      const facts = [post.date, readingTime(post), post.chars && `${post.chars} 字`].filter(Boolean);
+      const facts = [post.date, post.chars && `${post.chars} 字`].filter(Boolean);
       header.replaceChildren(element('span', 'reader-doc-meta', facts.join(' · ')),
         ...postTags(post).map(tag => element('span', 'reader-tag', tag)));
     }
@@ -912,8 +942,13 @@
   }
 
   // Share pending ratios so switching windows during the throttle interval cannot lose a position.
-  const progress = new Map(Object.entries(readPreference(progressKey) || {}).filter(([id, ratio]) =>
-    validId(id) && Number.isFinite(ratio) && ratio >= 0 && ratio <= 1));
+  function loadProgress() {
+    const saved = readPreference(progressKey);
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return new Map();
+    return new Map(Object.entries(saved).filter(([id, ratio]) =>
+      validId(id) && Number.isFinite(ratio) && ratio >= 0 && ratio <= 1));
+  }
+  const progress = loadProgress();
   let progressTimer;
   function flushProgress() {
     if (!progressTimer) return;
@@ -1614,8 +1649,7 @@
     const bar = Math.max(1, Math.round(step * .64));
     const base = Math.max(1, Math.round(height * .09));
     spectrumCtx.clearRect(0, 0, width, height);
-    const titanium = window.SodTheme?.get?.() === 'dark' && document.documentElement.dataset.darkVariant === 'titanium';
-    const accent = titanium ? '#d9b47a' : getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
+    const accent = isTitaniumTheme() ? '#d9b47a' : getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
     spectrumCtx.fillStyle = accent || (window.SodTheme?.get?.() === 'dark' ? '#4fb9ee' : '#1267b5');
     for (let i = 0; i < 12; i++) {
       const band = i < 4 ? energy?.bass : i < 8 ? energy?.mid : energy?.overall;
@@ -1707,11 +1741,25 @@
       adjustSignal({ pulse: 0, audioGain: start.audioGain });
     });
   }
+  let currentCharacter = 'architect';
+  function syncWallpaperPreviews() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const suffix = dark ? '-thumb.webp' : '-light-thumb.webp';
+    for (const name of ['aurora', 'void', 'char']) {
+      const thumb = byId(`studio-${name}-thumb`);
+      const asset = name === 'char' ? `char-${currentCharacter}` : name;
+      const src = `./assets/visuals/wallpapers/wp-${asset}${suffix}`;
+      if (thumb && thumb.getAttribute('src') !== src) thumb.src = src;
+    }
+    setText(byId('studio-aurora-label'), dark ? '深邃弥散流光' : '晴空弥散流光');
+    setText(byId('studio-void-label'), dark ? '纯净零纹暗室' : '纯净零纹光室');
+  }
   function syncTheme() {
+    syncAppIcons();
+    syncWallpaperPreviews();
     refreshSpectrum();
     const dark = window.SodTheme?.get?.() === 'dark';
     const variant = document.documentElement.dataset.darkVariant || 'obsidian';
-    shell.querySelectorAll('.sampler-pill').forEach(item => pressed(item, item.dataset.darkVariant === variant));
     studio?.querySelectorAll('.theme-sample-card').forEach(item => {
       pressed(item, dark ? item.dataset.darkVariant === variant : item.dataset.setTheme === 'light');
     });
@@ -1720,13 +1768,10 @@
     if (!themes.includes(theme)) return;
     if (theme === 'light') window.SodTheme?.set?.('light');
     else window.SodTheme?.setVariant?.(theme, true);
-    syncTheme();
   }
-  document.querySelectorAll('.sampler-pill, .theme-sample-card').forEach(item => {
-    item.addEventListener('click', () => applyTheme(item.dataset.darkVariant || 'light'));
-  });
+  // theme.js delegates all dark variant buttons, including Studio cards.
+  studio?.querySelector('[data-set-theme="light"]')?.addEventListener('click', () => applyTheme('light'));
   window.SodTheme?.subscribe?.(syncTheme);
-  syncTheme();
   const wallpaperKey = 'sod-desk-wallpaper-v1';
   const characterKey = 'sod-desk-character-v1';
   const wallpapers = ['grid', 'aurora', 'void', 'character'];
@@ -1734,14 +1779,14 @@
   function setWallpaper(name, character) {
     if (!wallpapers.includes(name)) return false;
     if (characters.includes(character)) {
-      const thumb = byId('studio-char-thumb');
-      if (thumb) thumb.src = './assets/visuals/wallpapers/wp-char-' + character + '-thumb.webp';
+      currentCharacter = character;
       const art = byId('desk-character-art');
       if (art) art.src = `./assets/visuals/hero-${character}.webp`;
       studio?.querySelectorAll('[data-character]').forEach(item => pressed(item, item.dataset.character === character));
       save(characterKey, character);
     }
     document.body.dataset.wallpaper = name;
+    syncWallpaperPreviews();
     studio?.querySelectorAll('[data-set-wallpaper]').forEach(item => pressed(item, item.dataset.setWallpaper === name));
     save(wallpaperKey, name);
     return true;
@@ -1896,7 +1941,7 @@
     }
   } catch { /* Keep default positions when storage is invalid. */ }
   function iconGridBounds() {
-    const { w, h } = bounds();
+    const { w, h } = workArea();
     return {
       cols: Math.max(1, Math.floor((w - ICON_ORIGIN_X * 2 + ICON_CELL_W - ICON_W) / ICON_CELL_W)),
       rows: Math.max(1, Math.floor((h - ICON_ORIGIN_Y - 40 + ICON_CELL_H - ICON_H) / ICON_CELL_H))
@@ -2185,4 +2230,5 @@
   resizeStage();
   window.SodDesk = { openApp, centerActive, splitDual, tileGrid, setWallpaper, toggleDesktop, resetLayout, resetIcons };
   restoreLayout();
+  syncTheme();
 })();

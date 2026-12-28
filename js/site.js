@@ -20,7 +20,7 @@
   const reader = shell.querySelector('.article-stage');
   const systemIndex = byId('system-index');
   const meter = systemIndex.closest('.signal-meter');
-  const classicElements = [stage, shell.querySelector('.mobile-tabbar'), byId('clock'), byId('next-panel').parentElement,
+  const classicElements = [stage, byId('clock'), byId('next-panel').parentElement,
     byId('mobile-audio-toggle'), systemIndex.parentElement];
   const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
     byId('reading-progress'), byId('reading-state'), byId('back-top').parentElement, meter.querySelector('.access-state').parentElement];
@@ -124,15 +124,16 @@
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href]');
     if (link && (link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download'))) return;
-    if (!reader.hidden && link?.matches('.back-link, .article-foot a, .topbar .nav-link, .topbar .brand')) {
+    if (!reader.hidden && link?.matches('.back-link, .article-foot a')) {
       event.preventDefault();
-      history.back();
+      if (history.state?.pjaxPost) history.back();
+      else setView(currentView);
       return;
     }
     const trigger = event.target.closest('[data-view], [data-jump], .topbar .brand, .article-error a');
     if (trigger) {
       event.preventDefault();
-      setView(trigger.dataset.view || trigger.dataset.jump || trigger.hash.slice(1));
+      setView(trigger.dataset.view || trigger.dataset.jump || trigger.hash?.slice(1) || 'overview');
       if (trigger.matches('.feature-card[data-feature="tar-v"]')) window.SodSystems?.openDrawer('tar-v');
       return;
     }
@@ -327,19 +328,19 @@
     {
       id: 'ai-agent-skills-library', title: 'SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀',
       description: '如何把日常高频使用的 25 个 AI Agent Skill 按 7 大功能域梳理成跨 Antigravity、Claude Code 与 Codex 的可复用工程资产。',
-      date: '2026-12-15', tags: ['Python', 'AI Agent', 'Skills', '工作流'], chars: 981, readingMinutes: 4, featured: true,
+      date: '2026-12-15', tags: ['Python', 'AI Agent', 'Skills', '工作流'], chars: 981, featured: true,
       excerpt: '把一个 Skill 搬到另一台电脑，说明还在，配色检索却用不了。整理技能库时，按什么找和按什么搬，是两个不同的问题。'
     },
     {
       id: 'project-criterion-engine', title: 'Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发',
       description: '从个人自律到团队 Git 原生治理，解析如何用本地 <50ms 快路径、Hooks、Micro-Skills 与策略下限锁构建不烧 Token 的工程规范引擎。',
-      date: '2026-12-08', tags: ['TypeScript', 'AI Agent', '工程规范', 'MCP'], chars: 1268, readingMinutes: 5, featured: true,
+      date: '2026-12-08', tags: ['TypeScript', 'AI Agent', '工程规范', 'MCP'], chars: 1268, featured: true,
       excerpt: '打开项目时发现分支落后，提醒一句就够了。准备推送时分支仍然落后，同一条规则就该拦下这次操作。'
     },
-    { id: 'aplomb-window-centering', title: 'Aplomb：把 Windows 窗口真正摆到正中', description: '从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具。', date: '2026-10-20', tags: ['Python', 'PySide6', 'Windows', 'Win32'], chars: 1396, readingMinutes: 5 },
-    { id: 'tar-v-design', title: 'Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板', description: '探索 Electron 进程分离架构、Win32 图标提取与界面设计。', date: '2026-10-10', tags: ['Electron', 'Windows', '毛玻璃拟物', '交互设计'], chars: 517, readingMinutes: 2 },
-    { id: 'windhawk-mods', title: '深入 WindHawk：用 C++ 重塑 Windows 11 交互体验', description: '解析动态注入、消息循环拦截与系统交互定制。', date: '2026-10-05', tags: ['C++', 'WindHawk', 'Windows 11', '系统底层'], chars: 367, readingMinutes: 2 },
-    { id: 'glassmorphism-web', title: '探索极客美学：从毛玻璃拟物到 Bento Grid 现代化主页', description: '关于个人主页视觉系统与前端实现的阶段性记录。', date: '2026-10-01', tags: ['Web 前端', '设计系统', 'Bento Grid', '极客文化'], chars: 300, readingMinutes: 1 }
+    { id: 'aplomb-window-centering', title: 'Aplomb：把 Windows 窗口真正摆到正中', description: '从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具。', date: '2026-10-20', tags: ['Python', 'PySide6', 'Windows', 'Win32'], chars: 1396 },
+    { id: 'tar-v-design', title: 'Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板', description: '探索 Electron 进程分离架构、Win32 图标提取与界面设计。', date: '2026-10-10', tags: ['Electron', 'Windows', '毛玻璃拟物', '交互设计'], chars: 517 },
+    { id: 'windhawk-mods', title: '深入 WindHawk：用 C++ 重塑 Windows 11 交互体验', description: '解析动态注入、消息循环拦截与系统交互定制。', date: '2026-10-05', tags: ['C++', 'WindHawk', 'Windows 11', '系统底层'], chars: 367 },
+    { id: 'glassmorphism-web', title: '探索极客美学：从毛玻璃拟物到 Bento Grid 现代化主页', description: '关于个人主页视觉系统与前端实现的阶段性记录。', date: '2026-10-01', tags: ['Web 前端', '设计系统', 'Bento Grid', '极客文化'], chars: 300 }
   ];
   const search = byId('archive-search');
   const sort = byId('archive-sort');
@@ -442,7 +443,7 @@
       const text = [post.title, post.date, post.description, post.excerpt, ...post.tags].join(' ').toLowerCase();
       return terms.every(term => text.includes(term));
     });
-    if (sort.value === 'readingMinutes') matches.sort((a, b) => b.readingMinutes - a.readingMinutes);
+    if (sort.value === 'oldest') matches.sort((a, b) => a.date.localeCompare(b.date));
     const total = `${pad(indexedPosts.length)} 份记录`;
     byId('archive-count').textContent = selectedTag || terms.length ? `${pad(matches.length)} / ${total}` : total;
     const grid = list.classList.contains('is-grid');
@@ -451,10 +452,10 @@
       const description = post.description || post.excerpt || '';
       const summary = !searchHits(description) && post.excerpt && searchHits(post.excerpt) ? post.excerpt : description;
       const preview = summary && (grid || searchHits(summary)) ? `<span class="forum-description">${mark(summary)}</span>` : '';
-      return `<a class="forum-row" href="./post.html?id=${encodeURIComponent(post.id)}&from=intel" target="_self">
+      return `<a class="forum-row" href="./post.html?id=${escapeHTML(post.id)}&amp;from=intel" target="_self">
         <span class="forum-index">${pad(i + 1)}</span>
         <div class="forum-title"><strong>${mark(post.title)}</strong>${preview}
-          <small>${mark(post.tags.join(' / ') || '未分类')} <span class="reading-time">约 ${post.readingMinutes} 分钟</span></small>
+          <small>${mark(post.tags.join(' / ') || '未分类')}</small>
         </div>
         <time>${mark(post.date || '—')}</time>
         <span class="forum-status">${post === indexedPosts[0] ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span>
@@ -494,11 +495,10 @@
   });
 
   function renderHome() {
-    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${encodeURIComponent(post.id)}&from=overview" target="_self">
+    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
       <div class="dispatch-head">
         <span class="dispatch-index">${pad(i + 1)}</span>
         <span class="dispatch-tag">${escapeHTML(post.tags[0] || 'NOTE')}</span>
-        <span class="dispatch-read">约 ${post.readingMinutes} 分钟</span>
       </div>
       <strong>${escapeHTML(post.title)}</strong>
       <p class="dispatch-excerpt">${escapeHTML(post.excerpt || post.description)}</p>
@@ -571,7 +571,7 @@
       link.target = '_self';
       link.append(dossierText('time', post.date));
       if (post.tags.length) link.append(dossierText('span', post.tags[0]));
-      link.append(dossierText('small', post.readingMinutes + ' MIN'), dossierText('strong', post.title));
+      link.append(dossierText('strong', post.title));
       item.append(link);
       return item;
     }));
@@ -591,10 +591,9 @@
     return records.filter(post => typeof post?.id === 'string' && /^[a-z0-9_-]+$/i.test(post.id)).map(post => {
       const tags = Array.isArray(post.tags) ? post.tags.map(tag => String(tag).trim()).filter(Boolean) : [];
       const chars = Number.isInteger(post.chars) && post.chars > 0 ? post.chars : 0;
-      const readingMinutes = Number.isInteger(post.readingMinutes) && post.readingMinutes > 0 ? post.readingMinutes : Math.max(1, Math.round(chars / 300));
       return {
-        ...post, title: String(post.title || post.id), date: String(post.date || ''), tags: [...new Set(tags)],
-        description: String(post.description || ''), excerpt: String(post.excerpt || ''), chars, readingMinutes
+        id: post.id, title: String(post.title || post.id), date: String(post.date || ''), tags: [...new Set(tags)],
+        description: String(post.description || ''), excerpt: String(post.excerpt || ''), chars, featured: post.featured === true
       };
     });
   }

@@ -74,8 +74,8 @@ flowchart LR
 
 | 入口 | 定位与核心交互 |
 | :--- | :--- |
-| **经典档案主站**（[index.html](https://starsofdeduce.github.io/)） | 五大主视图（关于本站 / 文章档案 / 解决方案 / 实验终端 / 个人档案）；文章阅读采用同源无刷新 PJAX（零闪屏、背景音乐不断流），个人档案内置 `CAPABILITY MATRIX`（7 大能力域 / 25 项技能）与 `BUILD LOG` 里程碑时间线。 |
-| **Desk OS 虚拟桌面**（[desk.html](https://starsofdeduce.github.io/desk.html)） | 多窗口 Web 工作站：内置 **Aplomb 窗口居中**、**极客终端**（Criterion / SKILL 交互）、**三栏知识库阅读器**、**多域系统矩阵** 与三舱分离的 **声学与外观工作室**；支持 Windows 风格自由拖拽/磁吸格桌面图标、右键菜单与双层窗口坐标持久化。 |
+| **经典档案主站**（[index.html](https://starsofdeduce.github.io/)） | 五大主视图（关于本站 / 文章档案 / 解决方案 / 实验终端 / 个人档案）；归档支持「最新优先 / 最早优先」排序与纯字数展示（无阅读时长标签），阅读采用同源无刷新 PJAX（零闪屏、顶栏直跳 1 次点击不断音），个人档案内置 `CAPABILITY MATRIX`（7 大能力域 / 25 项技能）与 `BUILD LOG` 里程碑时间线。 |
+| **Desk OS 虚拟桌面**（[desk.html](https://starsofdeduce.github.io/desk.html)） | 多窗口 Web 工作站：内置 **Aplomb 窗口居中**、**极客终端**（Criterion / SKILL 交互）、**三栏知识库阅读器**、**多域系统矩阵** 与三舱分离的 **声学与外观工作室**；采用无边框多层投影与真全屏最大化设计（悬浮圆角 Dock 恒定置顶居中指示、正文与控件预留底部安全余量），支持自由拖拽/磁吸格桌面图标、右键菜单与双层窗口坐标持久化。 |
 | **移动端与直达阅读**（[mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`） | 移动端采用五视图底部导航栏、TOC 抽屉与字号/专注模式切换；`mobile.html` 提供独立同源真机框架预览台，`post.html` 保持独立文章 URL 直达兼容。 |
 
 | 快捷键 | 作用域 | 功能 |
@@ -95,10 +95,10 @@ flowchart LR
 | 维度 | 实现方案 |
 | :--- | :--- |
 | **零构建双模式原生前端** | 纯 HTML5 / CSS3 / 原生 ES 模块化脚本，通过 `.nojekyll` 直接部署至 GitHub Pages；由 `data/{posts-index,projects,skills}.json` 驱动双端统一数据模型。 |
-| **0ms PJAX 与持续声学引擎** | 经典主站 ↔ 文章详情通过 `js/site.js` + `js/post.js` 实现同源无刷新 PJAX 切换（复用同一 `<audio>` 实例不断音），`js/theme.js` 在 `<head>` 阶段同步注入初始视图状态消除首帧闪屏；内置 `Interface Drift` 原创三音轨（附 `tools/generate_original_bgm.py`）、统一 12 柱实时均衡器与跨页平滑淡出淡入。 |
-| **三套主题与定制视觉体系** | 全站（含伪 3D 空间多边形信号标 `js/signal.js`、均衡器与声学面板）同步适配 **蓝图亮色**、**黑曜石墨**、**钛金暖炭** 三套主题；Desk OS 提供纯 CSS 无损精密坐标光桌、深邃弥散流光、纯净零纹暗室与动态角色立绘 4 套壁纸方案。 |
+| **0ms PJAX 与持续声学引擎** | 经典主站 ↔ 文章详情通过 `js/site.js` + `js/post.js` 实现同源无刷新 PJAX 切换（顶栏导航 / 品牌标 1 次点击直达目标视图且复用同一 `<audio>` 实例不断音，返回链接回退来源视图）；`js/theme.js` 在 `<head>` 阶段同步注入初始视图状态消除首帧闪屏；内置 `Interface Drift` 原创三音轨（附 `tools/generate_original_bgm.py`）、统一 12 柱实时均衡器与跨页平滑淡出淡入。 |
+| **三套主题与定制视觉体系** | 全站同步适配 **蓝图亮色**、**黑曜石墨**、**钛金暖炭** 三套主题（含伪 3D 多边形信号标 `js/signal.js`、均衡器与声学面板）；Desk OS 配备 4 套原生无边框几何多面体 SVG 应用图标（蓝图亮色与黑曜石墨使用 **钴蓝系**，钛金暖炭实时切换为 **钢灰系**，覆盖桌面/Dock/标题栏/Tar V/Alt+Tab/缩略图 6 处），并提供纯 CSS 精密坐标光桌、明暗双版弥散流光（`晴空` / `深邃`）、纯净零纹光/暗室与动态角色立绘 4 套零元数据 WebP 壁纸及联动缩略图。 |
 | **严格内容安全策略（CSP）** | 全站启用 `default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'`，彻底禁止内联脚本、内联样式与第三方外连。 |
-| **HTML 净化与零 `innerHTML` 沙箱** | Markdown 文章渲染经本地化 `DOMPurify 3.4.17`（开启 `ALLOW_DATA_ATTR: false` 并禁用危险标签/属性）；`js/desk.js` 与 `js/mobile-stage.js` 严格保持零 `innerHTML` 构建 DOM；`js/link-policy.js` 通过 `MutationObserver` 自动为外链注入 `noopener noreferrer` 并剥离非 HTTP(S) 危险协议。 |
+| **HTML 净化与零 `innerHTML` 沙箱** | Markdown 文章渲染经本地化 `DOMPurify 3.4.17`（开启 `ALLOW_DATA_ATTR: false` 与 `SANITIZE_NAMED_PROPS: true`，禁用危险标签/属性）；`js/desk.js` 与 `js/mobile-stage.js` 严格保持零 `innerHTML` 构建 DOM，并对 `localStorage` 持久化数据执行严格结构校验（防原型污染与畸形数组）；`js/link-policy.js` 通过 `MutationObserver` 自动为外链注入 `noopener noreferrer` 并剥离非 HTTP(S) 危险协议。 |
 | **本地化字体与 SHA-256 锁定** | 安全敏感依赖（`DOMPurify`、`Marked`、`Sveltia CMS`）及三套字体（`IBM Plex Sans`、`JetBrains Mono`、224 分片 `MiSans` unicode-range）全部本地化存档并记录 SHA-256 哈希，零外部 CDN 漂移风险（详见 [VENDORING.md](./VENDORING.md)）。 |
 | **最小权限 OAuth 网关** | `cms-oauth-worker/` 托管于单个 Cloudflare Worker，强制精确 `ORIGINS` 白名单、锁定 `public_repo` 最小权限、`state` Cookie 防 CSRF 与 `Cache-Control: no-store`，密钥绝不进入公开仓库。 |
 
@@ -164,7 +164,7 @@ StarsofDeduce.github.io/
 ├── styles/
 │   ├── site.css                # 主站基础布局、三主题变量与个人档案视觉体系
 │   ├── modules.css             # 解决方案矩阵、实验终端、命令面板与音轨控件样式
-│   ├── desk.css                # Desk OS 多窗桌面、Tar V、Aplomb 居中与三舱工作室样式
+│   ├── desk.css                # Desk OS 无边框多层投影、全屏悬浮圆角 Dock、Tar V 与三舱工作室样式
 │   └── mobile-stage.css        # 移动端独立预览台外壳样式
 ├── js/
 │   ├── theme.js                # <head> 同步主题/暗色变体与初始视图防闪屏初始化
@@ -191,7 +191,9 @@ StarsofDeduce.github.io/
 ├── assets/
 │   ├── audio/                  # Interface Drift 原创三音轨（MP3 + 预览 WAV）
 │   ├── fonts/                  # 本地化 IBM Plex Sans / JetBrains Mono / MiSans 分片字体
-│   └── visuals/                # 角色立绘主视觉、文章配图与无元数据 WebP 壁纸
+│   └── visuals/                # 角色立绘主视觉、文章配图
+│       ├── icons/              # 8 枚双主题静态 SVG 应用图标（钴蓝 / 钢灰）
+│       └── wallpapers/         # 明暗双版零元数据 WebP 壁纸与 Studio 缩略图
 ├── tools/
 │   └── generate_original_bgm.py # 原创背景音乐生成脚本
 ├── samples/                    # 开场装配与动态信号标设计探索样本

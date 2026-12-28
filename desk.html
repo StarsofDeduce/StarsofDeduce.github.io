@@ -228,7 +228,7 @@
     </div>
   </template>
 
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="metadata" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
   <!-- Bind audio.js once, then move the same Studio controls between the host and its window. -->
   <div id="studio-host" hidden>
     <button type="button" id="audio-deck-toggle" aria-controls="audio-deck" aria-expanded="false">音轨选择</button>
@@ -281,15 +281,15 @@
             <strong>精密坐标光桌</strong>
           </button>
           <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="aurora">
-            <span class="wp-preview wp-aurora"><img class="wp-thumb" src="./assets/visuals/wallpapers/wp-aurora-thumb.webp" alt="" loading="lazy"></span>
-            <strong>深邃弥散流光</strong>
+            <span class="wp-preview wp-aurora"><img class="wp-thumb" id="studio-aurora-thumb" src="./assets/visuals/wallpapers/wp-aurora-light-thumb.webp" alt="" loading="lazy"></span>
+            <strong id="studio-aurora-label">晴空弥散流光</strong>
           </button>
           <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="void">
-            <span class="wp-preview wp-void"><img class="wp-thumb" src="./assets/visuals/wallpapers/wp-void-thumb.webp" alt="" loading="lazy"></span>
-            <strong>纯净零纹暗室</strong>
+            <span class="wp-preview wp-void"><img class="wp-thumb" id="studio-void-thumb" src="./assets/visuals/wallpapers/wp-void-light-thumb.webp" alt="" loading="lazy"></span>
+            <strong id="studio-void-label">纯净零纹光室</strong>
           </button>
           <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="character">
-            <span class="wp-preview wp-character"><img class="wp-thumb" id="studio-char-thumb" src="./assets/visuals/wallpapers/wp-char-architect-thumb.webp" alt="" loading="lazy"></span>
+            <span class="wp-preview wp-character"><img class="wp-thumb" id="studio-char-thumb" src="./assets/visuals/wallpapers/wp-char-architect-light-thumb.webp" alt="" loading="lazy"></span>
             <strong>角色立绘主题</strong>
           </button>
         </div>

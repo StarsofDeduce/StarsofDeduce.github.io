@@ -104,7 +104,7 @@ dialog::backdrop { background: #02132470; backdrop-filter: blur(8px); }
 .tag-expand-toggle:is(:hover,:focus-visible) { background: var(--raised); border-color: var(--blue); box-shadow: 0 2px 8px var(--glow); }
 .filter-rail button:focus-visible { outline-offset: -3px; }
 .filter-pill, #archive-sort, .segmented button, #focus-toggle { font: 600 var(--fs-sm)/1.4 var(--sans); min-height: 36px; padding: 7px 14px; border: 1px solid var(--line); background: var(--surface); white-space: nowrap; }
-.filter-pill, #archive-sort, .segmented button, #focus-toggle, .reading-time, .archive-search, .forum-index { border-radius: 2px; }
+.filter-pill, #archive-sort, .segmented button, #focus-toggle, .archive-search, .forum-index { border-radius: 2px; }
 .archive-tools > :is(#archive-sort, .segmented) { margin-top: 4px; flex: none; }
 #archive-sort { margin-left: auto; background: var(--paper-2); padding: 7px; }
 .segmented { gap: 0; }
@@ -134,8 +134,6 @@ dialog::backdrop { background: #02132470; backdrop-filter: blur(8px); }
   padding: 0 2px; border-radius: 1px;
 }
 [data-theme="dark"] :is(#cmd-results, #forum-list) mark { background: var(--glow); color: var(--blue-dark); border-bottom-color: var(--blue); }
-.reading-time { display: inline-flex; align-items: center; gap: 7px; width: max-content; color: var(--blue-dark); background: var(--tint); padding: 5px 9px; font: 600 var(--fs-sm)/1.4 var(--sans); }
-.reading-time::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(currentColor 0 0) 50% 2px / 1px 4px no-repeat, linear-gradient(currentColor 0 0) 5px 5px / 3px 1px no-repeat; }
 .forum-shell:has(.forum-list.is-grid) .forum-header { display: none; }
 .forum-list.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .forum-list.is-grid .forum-row { border: 1px solid var(--line); grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 14px; align-items: start; }
@@ -444,8 +442,7 @@ dialog::backdrop { background: #02132470; backdrop-filter: blur(8px); }
 .document-author strong { font: 700 var(--fs-base)/1.45 var(--display); }
 .document-author span { color: var(--muted); font: 500 var(--fs-xs)/1.4 var(--mono); }
 .reading-controls { gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
-.reading-options { display: inline-flex; align-items: center; gap: inherit; }
-.reading-controls :is(button, .reading-time), #focus-toggle { height: 34px; min-height: 34px; padding-block: 6px; }
+.reading-controls button, #focus-toggle { height: 34px; min-height: 34px; padding-block: 6px; }
 .reading-controls .segmented button { font-family: var(--mono); min-width: 36px; padding-inline: 9px; }
 #focus-toggle[aria-pressed="true"] { background: rgba(79, 185, 238, 0.14); border-color: var(--cyan); color: var(--blue-dark); }
 [data-theme="dark"] #focus-toggle[aria-pressed="true"] { background: var(--glow); }
@@ -549,7 +546,7 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
   .lab-workspace { grid-template-columns: minmax(0, 1fr) 252px; }
 }
 @media (max-width: 768px) {
-  .article-rail, .reading-options { display: none; }
+  .article-rail, .reading-controls { display: none; }
   .article-stage { padding-top: 14px; padding-bottom: 24px; }
   .article-document { padding-inline: 16px; }
   .article-header { padding-block: 14px; gap: 10px; }
@@ -631,10 +628,6 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
   .article-stage { padding-inline: var(--gutter); }
   .article-document { padding-inline: 17px; }
   .article-header { padding-block: 16px; }
-  .reading-controls { width: 100%; gap: 6px; }
-  #focus-toggle { padding-inline: 9px; }
-  .reading-controls .segmented button { padding-inline: 6px; min-width: 33px; }
-  .reading-time { padding-inline: 6px; }
   .markdown-body { padding-block: 24px; }
   .markdown-body pre > code { padding: 15px; }
   .article-pager { grid-template-columns: 1fr; gap: 8px; }
