@@ -777,3 +777,41 @@ body.classic-page.article-page {
     .markdown-body h1 + hr + h2 { margin-top: 1em; }
   }
 }
+
+/* Playback mode controls inside Classic Audio Deck (compact & shared fallback). */
+#audio-deck .audio-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+#audio-deck .audio-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12px/1 var(--sans);
+  cursor: pointer;
+  transition: color .16s, background-color .16s, border-color .16s;
+}
+#audio-deck .audio-mode-btn svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#audio-deck .audio-mode-btn:is(:hover, :focus-visible, .is-active) {
+  color: var(--sd-action, var(--blue-dark));
+  background: var(--tint);
+  border-color: var(--sd-edge, var(--blue));
+}

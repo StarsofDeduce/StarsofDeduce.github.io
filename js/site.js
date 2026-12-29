@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   const pad = value => String(value).padStart(2, '0');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 901px)');
   const views = ['overview', 'intel', 'systems', 'lab', 'identity'];
   const channels = {
     overview: 'ARCHIVE ONLINE', intel: 'INDEX CHANNEL READY', systems: 'SYSTEMS OPERATIONAL',
@@ -20,10 +21,35 @@
   const reader = shell.querySelector('.article-stage');
   const systemIndex = byId('system-index');
   const meter = systemIndex.closest('.signal-meter');
+  const nav = shell.querySelector('.primary-nav');
+  const topTools = shell.querySelector('.topbar-tools');
+  const plaque = shell.querySelector('.operator-plaque');
+  const fullscreen = byId('fullscreen-toggle');
+  function dispatchIndex(i) {
+    return pad(i + 1) + (desktop.matches ? '' : i ? ' / DISPATCH' : ' / LATEST');
+  }
+
+  // Move the live controls, keeping their bindings and the compact layout intact.
+  function fitShell() {
+    shell.querySelectorAll('[data-desktop-only]').forEach(el => { el.hidden = !desktop.matches; });
+    shell.querySelector('.knowledge-archive').toggleAttribute('data-spotlight-card', desktop.matches);
+    shell.querySelector('.flagship .card-caption span').textContent = desktop.matches ? 'PRIMARY SYSTEM' : 'FLAGSHIP SYSTEM';
+    shell.querySelectorAll('.dispatch-index').forEach((label, i) => { label.textContent = dispatchIndex(i); });
+    if (desktop.matches) {
+      topTools.insertBefore(fullscreen, topTools.querySelector('.desk-portal-btn'));
+      topTools.append(meter);
+    } else {
+      shell.querySelector('.hud-tools').prepend(fullscreen);
+      plaque.prepend(meter);
+    }
+  }
+  fitShell();
+  desktop.addEventListener('change', fitShell);
   systemIndex.setAttribute('aria-hidden', 'true');
+  meter.setAttribute('role', 'group');
   meter.setAttribute('aria-label', '系统索引 2410 · 在线');
   function play(key, target, start, settle) {
-    if (window.SDMotion) window.SDMotion.play(key, target, start, settle);
+    if (window.SDMotion?.play) window.SDMotion.play(key, target, start, settle, settle);
     else settle();
   }
   const adapter = instance => ({ stop: () => instance.pause(), finished: instance.then(() => undefined) });
@@ -32,6 +58,7 @@
   const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
     byId('reading-progress'), byId('reading-state'), byId('back-top')];
   let currentView;
+  let requestedPost = null, routeRevision = 0;
   let indexedPosts = [];
   let returnFocus, returnScroll = 0;
   let chainDrawn = false;
@@ -63,7 +90,17 @@
 
   // The player, spectrum and header stay attached throughout the reader's lifetime.
   function showPage(view, reading) {
-    document.querySelectorAll('.view-panel.is-active, .article-stage:not([hidden])').forEach(panel => window.SDMotion?.cancelWithin(panel));
+    const previous = shell.querySelector('.view-panel.is-active, .article-stage:not([hidden])');
+    if (previous) {
+      window.SDMotion?.cancelWithin?.(previous);
+      // Interrupted card entrances must not leave a restored panel half transparent.
+      previous.querySelectorAll('.sd-revealing').forEach(el => {
+        el.classList.remove('sd-revealing');
+        el.style.removeProperty('--sd-arrival');
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('transform');
+      });
+    }
     document.body.classList.toggle('article-page', reading);
     shell.classList.toggle('article-shell', reading);
     classicElements.forEach(node => { node.hidden = reading; });
@@ -82,23 +119,59 @@
       } else link.removeAttribute('aria-current');
     });
     byId('channel-status').textContent = reading ? 'DOCUMENT CHANNEL' : channels[view];
-    const nav = shell.querySelector('.primary-nav');
+    if (desktop.matches) updateIndex(view, reading);
     window.SDMotion?.glidePill?.(nav, nav.querySelector('.is-active'));
     if (reading) return syncMotion();
     description.content = indexDescription;
     document.dispatchEvent(new CustomEvent('sod:viewchange', { bubbles: true, detail: { view } }));
   }
 
-  function savePanel() {
-    history.replaceState({ view: currentView, scrollY: window.scrollY }, '');
+  // History follows the request immediately. Only the latest midpoint can change
+  // visibility, start a reader request, restore focus or announce the new view.
+  let pendingSwap;
+  function transitionPage(incomingPanel, swap, restore = false) {
+    const revision = ++routeRevision;
+    const outgoingPanel = shell.querySelector('.view-panel.is-active, .article-stage:not([hidden])');
+    const position = panel => panel === reader ? views.length : views.indexOf(panel?.id);
+    const direction = position(incomingPanel) < position(outgoingPanel) ? -1 : 1;
+    let result, committed = false;
+    function onMidpoint() {
+      if (revision !== routeRevision || committed) return result;
+      committed = true;
+      pendingSwap = null;
+      result = swap();
+      return result;
+    }
+    if (revision === 1 || !desktop.matches || !window.SDMotion?.transitionPanels) return onMidpoint();
+    pendingSwap = onMidpoint;
+    const motion = window.SDMotion?.transitionPanels?.(outgoingPanel, incomingPanel, {
+      direction, scanEl: byId('tactical-scanline'), onMidpoint,
+      staggerSelector: restore ? null : '[data-spotlight-card]'
+    });
+    // Preserve openPost's completion promise even if motion is interrupted or unavailable.
+    return motion?.then?.(onMidpoint, onMidpoint);
   }
+  desktop.addEventListener('change', () => {
+    if (desktop.matches) return;
+    window.SDMotion?.transitionPanels?.(null, null, { onMidpoint: pendingSwap });
+  });
+
+  function savePanel() {
+    // A second click during exit must never save the old panel's offset under the new hash.
+    if (reader.hidden && byId(currentView).classList.contains('is-active')) {
+      history.replaceState({ view: currentView, scrollY: window.scrollY }, '');
+    }
+  }
+  window.addEventListener('scrollend', () => {
+    if (desktop.matches && !pendingSwap && !requestedPost && location.hash === '#' + currentView) savePanel();
+  });
 
   function setView(name, traversal = false) {
     const view = views.includes(name) ? name : 'overview';
-    const returning = !reader.hidden;
+    const returning = Boolean(requestedPost) || !reader.hidden;
     const same = currentView === view;
     const url = `${indexPath}#${view}`;
-    const top = traversal ? history.state?.scrollY : returning && same ? returnScroll : 0;
+    const top = (traversal ? history.state?.scrollY : returning && same ? returnScroll : 0) || 0;
     if (location.pathname + location.search + location.hash !== url) {
       if (traversal || !currentView || view !== name) history.replaceState({ view }, '', url);
       else {
@@ -107,21 +180,28 @@
       }
     }
     if (!returning && same) {
-      window.scrollTo({ top: top || 0, behavior: 'instant' });
+      if (!pendingSwap) window.scrollTo({ top, behavior: 'instant' });
       return;
     }
-    if (returning) window.SodPost.closeArticle();
     if (view !== 'systems') window.SodSystems?.closeDrawer(false);
+    const initial = !currentView;
     currentView = view;
-    stage.classList.toggle('is-returning', returning);
-    showPage(view, false);
-    const masthead = byId(view).querySelector('.editorial-head');
-    if (masthead) play('masthead', masthead, anime => adapter(anime.animate(masthead, {
-      opacity: [.6, 1], duration: 200, ease: 'outQuad'
-    })), () => masthead.style.removeProperty('opacity'));
-    if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
-    if (returning && same) returnFocus?.focus({ preventScroll: true });
-    window.scrollTo({ top: top || 0, behavior: 'instant' });
+    requestedPost = null;
+    const panel = byId(view);
+    return transitionPage(panel, () => {
+      if (!reader.hidden) window.SodPost.closeArticle();
+      if (initial || !panel.classList.contains('is-active')) {
+        stage.classList.toggle('is-returning', returning);
+        showPage(view, false);
+        const masthead = panel.querySelector('.editorial-head');
+        if (masthead && !desktop.matches) play('masthead', masthead, anime => adapter(anime.animate(masthead, {
+          opacity: [.6, 1], duration: 200, ease: 'outQuad'
+        })), () => masthead.style.removeProperty('opacity'));
+        if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
+      } else syncMotion();
+      if (returning && same) returnFocus?.focus({ preventScroll: true });
+      window.scrollTo({ top, behavior: 'instant' });
+    }, returning || traversal);
   }
 
   function openPost(href, traversal = false) {
@@ -132,34 +212,39 @@
     const from = url.searchParams.get('from');
     const origin = traversal && views.includes(from) ? from : currentView;
     const destination = `./post.html?id=${encodeURIComponent(id)}&from=${encodeURIComponent(origin)}`;
-    if (reader.hidden) {
+    const entering = !requestedPost;
+    if (entering && reader.hidden) {
       returnScroll = window.scrollY;
       if (!traversal) savePanel();
     }
     window.SodSystems?.closeDrawer(false);
-    if (reader.hidden) returnFocus = document.activeElement;
+    if (entering && reader.hidden) returnFocus = document.activeElement;
     if (!traversal) {
       // Keep one reader entry so Back always reaches the originating panel, even after paging.
-      if (reader.hidden) history.pushState({ pjaxPost: id, origin }, '', destination);
+      if (entering) history.pushState({ pjaxPost: id, origin }, '', destination);
       else history.replaceState({ pjaxPost: id, origin }, '', destination);
     }
     try { sessionStorage.setItem('sod-last-view', origin); } catch { /* The URL also carries the origin. */ }
     currentView = origin;
-    showPage(origin, true);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    reader.focus({ preventScroll: true });
-    return window.SodPost.loadArticle(id, origin);
+    requestedPost = id;
+    return transitionPage(reader, () => {
+      showPage(origin, true);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      reader.focus({ preventScroll: true });
+      return window.SodPost.loadArticle(id, origin);
+    });
   }
 
   window.SodSite = { setView, openPost, getView: () => currentView, getPosts: () => indexedPosts.slice() };
   window.addEventListener('popstate', () => {
     window.SodPalette?.close();
     if (location.pathname === postPath) {
-      if (reader.hidden) openPost(location.href, true);
+      if (requestedPost !== new URLSearchParams(location.search).get('id')) openPost(location.href, true);
     } else setView(location.hash.slice(1), true);
   });
   window.addEventListener('hashchange', () => {
-    if (location.pathname !== postPath) setView(location.hash.slice(1), true);
+    const view = location.hash.slice(1);
+    if (location.pathname !== postPath && (requestedPost || view !== currentView)) setView(view, true);
   });
   byId('next-panel').addEventListener('click', () => setView(views[(views.indexOf(currentView) + 1) % views.length]));
   document.addEventListener('click', event => {
@@ -236,7 +321,6 @@
   const dots = sequence.querySelectorAll('[data-hero-to]');
   const playback = byId('hero-playback');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
-  const compact = matchMedia('(max-width: 920px)');
   const motionBlocked = () => !reader.hidden || currentView !== 'overview' || document.hidden || reducedMotion.matches;
   const overlayOpen = () => document.querySelector('dialog[open], #boot-sequence:not([hidden])');
   let activeHero = 0, elapsed = 0, duration = 5200, lastTick = 0, autoplayFrame = 0;
@@ -244,12 +328,84 @@
   let explicitPlay = false;
   let px = 0, py = 0, targetX = 0, targetY = 0, pointerFrame = 0;
 
+  function updateIndex(view, reading) {
+    // The hundreds identify the channel, the tens its slide or document mode.
+    const offset = reading ? 50 : view === 'overview' ? activeHero * 10 : 0;
+    const nextVal = desktop.matches ? 2410 + views.indexOf(view) * 100 + offset : 2410;
+    meter.setAttribute('aria-label', '系统索引 ' + nextVal + ' · 在线');
+    if (desktop.matches && window.SDMotion?.countTo) {
+      window.SDMotion?.countTo?.(systemIndex, nextVal, { duration: 480 });
+    } else {
+      window.SDMotion?.cancel?.('count', systemIndex);
+      systemIndex.textContent = String(nextVal);
+    }
+  }
+
+  // Parallax owns transform. Slide motion uses independent translate and opacity
+  // tracks so pointer movement can continue through a reversal.
+  let unbindParallax;
+  function fitParallax() {
+    unbindParallax?.();
+    unbindParallax = null;
+    cancelAnimationFrame(pointerFrame);
+    pointerFrame = targetX = targetY = 0;
+    if (px || py) translate(0, 0);
+    if (!desktop.matches || !finePointer.matches || reducedMotion.matches) return;
+    const layers = (selector, depthX, depthY) =>
+      [...hero.querySelectorAll(selector)].map(el => ({ el, depthX, depthY }));
+    unbindParallax = window.SDMotion?.bindParallax?.(hero, [
+      ...layers('.hero-angle', -10, -5), ...layers('.hero-orbit', -5, -3), ...layers('.hero-portrait', 12, 6)
+    ]);
+  }
+  const heroRuns = new Map();
+  function finishLayeredSlide(slide) {
+    heroRuns.get(slide)?.forEach(animation => animation.cancel());
+    heroRuns.delete(slide);
+    slide.classList.remove('is-exiting');
+  }
+  function moveSlide(slide, entering, direction) {
+    const layers = ['.hero-angle', '.hero-copy', '.hero-portrait', '.hero-identity'].map(s => slide.querySelector(s));
+    const live = heroRuns.has(slide) && layers.map(layer => {
+      const { opacity, translate } = getComputedStyle(layer);
+      return { opacity, translate };
+    });
+    finishLayeredSlide(slide);
+    slide.classList.toggle('is-exiting', !entering);
+    const resting = layers.map(layer => ({ opacity: 1, translate: getComputedStyle(layer).translate }));
+    const animations = layers.map((layer, i) => {
+      const distance = [32, 22, 36, 14][i] * direction * (entering ? 1 : -1);
+      const rest = resting[i];
+      const displaced = { opacity: 0, translate: layer.matches('.hero-portrait') ? 'calc(-50% + ' + distance + 'px) 0' :
+        distance + 'px ' + (layer.matches('.hero-copy') ? '-50%' : '0') };
+      const start = live ? live[i] : entering ? displaced : rest;
+      return layer.animate([start, entering ? rest : displaced], {
+        duration: entering ? 390 : i === 0 ? 320 : 185,
+        delay: entering && !live ? i * 45 : 0,
+        easing: entering ? 'cubic-bezier(.22, 1, .36, 1)' : 'cubic-bezier(.4, 0, .6, 1)', fill: 'both'
+      });
+    });
+    heroRuns.set(slide, animations);
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (heroRuns.get(slide) === animations) finishLayeredSlide(slide);
+    });
+  }
+  desktop.addEventListener('change', () => {
+    heroRuns.forEach((_, slide) => finishLayeredSlide(slide));
+    window.SDMotion?.cancel?.('diagnostic', systemIndex);
+    updateIndex(currentView, !reader.hidden);
+    fitParallax();
+  });
+  finePointer.addEventListener('change', fitParallax);
+  reducedMotion.addEventListener('change', fitParallax);
+  fitParallax();
+
   let slideRevision = 0;
   function setHero(index, manual = true) {
     const revision = ++slideRevision;
     const outgoing = slides[activeHero];
     const changed = activeHero !== (index + slides.length) % slides.length;
-    window.SDMotion?.cancelWithin(outgoing);
+    const direction = index < activeHero ? -1 : 1;
+    window.SDMotion?.cancelWithin?.(outgoing);
     activeHero = (index + slides.length) % slides.length;
     if (outgoing !== slides[activeHero] && outgoing.contains(document.activeElement)) {
       dots[activeHero].focus({ preventScroll: true });
@@ -269,6 +425,14 @@
     elapsed = 0;
     lastTick = performance.now();
     sequence.style.setProperty('--hero-progress', '0');
+    if (desktop.matches && changed) {
+      if (currentView === 'overview' && reader.hidden) updateIndex(currentView, false);
+      if (!motionBlocked() && hero.animate) {
+        moveSlide(outgoing, false, direction);
+        moveSlide(slides[activeHero], true, direction);
+      }
+      return;
+    }
     if (changed) {
       const phrases = slides[activeHero].querySelectorAll('.hero-copy .micro-label, .hero-copy h1, .hero-lead');
       phrases.forEach((phrase, i) => play('hero-phrase', phrase, anime => adapter(anime.animate(phrase, {
@@ -316,6 +480,7 @@
   function syncMotion() {
     const blocked = motionBlocked() || overlayOpen();
     if (blocked) {
+      heroRuns.forEach((_, slide) => finishLayeredSlide(slide));
       cancelAnimationFrame(pointerFrame);
       pointerFrame = targetX = targetY = 0;
       if (px || py) translate(0, 0);
@@ -334,7 +499,7 @@
   }
 
   hero.addEventListener('pointermove', event => {
-    if (motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
+    if (unbindParallax || motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
     const rect = hero.getBoundingClientRect();
     const clamp = n => Math.max(-1, Math.min(1, n));
     targetX = clamp(2 * (event.clientX - rect.left) / rect.width - 1);
@@ -371,7 +536,7 @@
     syncMotion();
   });
   overview.addEventListener('wheel', event => {
-    if (compact.matches || currentView !== 'overview' || overlayOpen() || event.ctrlKey || event.metaKey) return;
+    if (!desktop.matches || currentView !== 'overview' || overlayOpen() || event.ctrlKey || event.metaKey) return;
     if (!event.deltaY || (!event.deltaMode && Math.abs(event.deltaY) < 12)) return;
     // On short desktop viewports the lower band must still be reachable by scrolling.
     if (document.documentElement.scrollHeight > innerHeight + 2 || heroFocused) return;
@@ -702,7 +867,7 @@
 
   function renderHome() {
     home.innerHTML = indexedPosts.slice(0, 4).map((post, i) => `<a class="dispatch-card sd-spotlight" data-spotlight-card href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
-      <div class="card-caption"><span class="dispatch-index">${pad(i + 1)} / ${i ? 'DISPATCH' : 'LATEST'}</span>
+      <div class="card-caption"><span class="dispatch-index">${dispatchIndex(i)}</span>
         <time>${escapeHTML(post.date || 'UNFILED')}</time>
       </div>
       <strong>${escapeHTML(post.title)}</strong>
@@ -825,6 +990,7 @@
 
   // Give each reading its own hold even when the first paint is slow.
   function resolveIndex() {
+    if (desktop.matches) return;
     const boot = byId('boot-sequence');
     if (!boot.hidden) {
       const observer = new MutationObserver(() => {

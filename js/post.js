@@ -11,6 +11,7 @@
   const rail = toc.closest('.article-rail');
   const topbar = document.querySelector('.topbar');
   const controls = stage.querySelector('.reading-controls');
+  const fontGroup = controls.querySelector('.segmented');
   const articleHeader = stage.querySelector('.article-header');
   const nextArticle = document.getElementById('reader-next');
   const pager = document.getElementById('article-pager');
@@ -20,6 +21,8 @@
   const focusButtons = document.querySelectorAll('[data-focus-toggle]');
   const fontButtons = document.querySelectorAll('[data-font-size]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Match the desktop stylesheet, including the compact landscape exception.
+  const desktopReader = window.matchMedia('(min-width: 901px) and (min-height: 541px), (min-width: 921px)');
   const focusKey = 'sod-reader-focus-v1';
   const fontKey = 'sod-reader-font-v1';
   const fontSizes = ['sm', 'md', 'lg'];
@@ -87,14 +90,53 @@
   let sections = [];
   let currentSection = null;
   let frame = 0;
+  let alignFont = false;
   function emitReader(phase, detail = { id: articleId, origin, standalone }) {
     document.dispatchEvent(new CustomEvent('sod:readerchange', { bubbles: true, detail: { phase, ...detail } }));
   }
 
+  const entranceTargets = [content, metaBox, toc];
+  function revealArticle() {
+    if (!desktopReader.matches || reducedMotion.matches) return;
+    for (const target of entranceTargets) {
+      window.SDMotion?.animateIn?.(target, { y: 10, scale: 1, duration: 240, bounce: 0 });
+    }
+  }
+
+  // SDMotion holds the last frame for reversals. Reader measurements and reused
+  // PJAX nodes need the final, fully visible position instead.
+  function finishEntrance() {
+    for (const target of entranceTargets) {
+      if (!target.classList.contains('sd-revealing')) continue;
+      window.SDMotion?.cancel?.('reveal', target);
+      target.classList.remove('sd-revealing');
+      target.style.removeProperty('--sd-arrival');
+      target.style.removeProperty('opacity');
+      target.style.removeProperty('transform');
+    }
+  }
+
+  const indexLabel = rail.querySelector('.toc-box > strong');
+  const originalLabel = indexLabel.textContent;
+  function syncReaderLayout() {
+    indexLabel.textContent = desktopReader.matches ? 'DOC INDEX // TOC' : originalLabel;
+    if (!desktopReader.matches && origin) {
+      finishEntrance();
+      window.SDMotion?.cancel?.('reader-type', content);
+      window.SDMotion?.cancelWithin?.(fontGroup);
+    }
+    alignFont = desktopReader.matches;
+    scheduleUpdate();
+  }
+  desktopReader.addEventListener('change', syncReaderLayout);
+  syncReaderLayout();
+
   // Commit reflow once and restore the same heading's viewport coordinate.
   function preserveAnchor(commit) {
+    alignFont = desktopReader.matches;
     let anchor = null;
     if (origin && window.scrollY > 1 && document.body.classList.contains('is-content-ready')) {
+      if (desktopReader.matches) finishEntrance();
       const line = headerHeight() + 56;
       // Preserve a nearby heading. Deep within a long section the visible paragraph
       // or table row is a better anchor than a heading several screens away.
@@ -157,7 +199,6 @@
       if (button.id === 'focus-toggle') button.querySelector('span').textContent = focused ? '退出专注' : '专注';
     });
     savePreference(focusKey, focused);
-    scheduleUpdate();
     return focused;
   }
 
@@ -167,6 +208,8 @@
 
   function setFontSize(size) {
     if (!fontSizes.includes(size)) return fontSize;
+    const changing = desktopReader.matches && size !== fontSize && document.body.classList.contains('is-content-ready');
+    if (changing) finishEntrance();
     fontSize = size;
     preserveAnchor(() => fontSizes.forEach(value => document.body.classList.toggle(`is-font-${value}`, value === size)));
     fontButtons.forEach(button => {
@@ -175,7 +218,13 @@
       button.setAttribute('aria-pressed', String(active));
     });
     savePreference(fontKey, size);
-    scheduleUpdate();
+    // Interpolate ink only. Animating font-size would rewrap the page on every frame.
+    if (changing && !reducedMotion.matches) {
+      window.SDMotion?.play?.('reader-type', content, () => {
+        const fade = content.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        return { stop: () => fade.cancel(), finished: fade.finished };
+      }, () => {});
+    }
     return fontSize;
   }
 
@@ -209,8 +258,21 @@
   }
 
   function scrollToSection(heading, smooth) {
+    // A click during the entrance must measure the final, untranslated heading.
+    if (smooth && desktopReader.matches) finishEntrance();
     const top = window.scrollY + heading.getBoundingClientRect().top - headerHeight() - 24;
     window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
+    if (smooth || !desktopReader.matches || document.fonts?.status !== 'loading') return;
+
+    // A deep link may land before the CJK fonts finish wrapping earlier lines.
+    // Measure within the moving article so its entrance cancels out of the delta.
+    const offset = () => heading.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    const initial = offset();
+    const scroll = window.scrollY;
+    document.fonts.ready.then(() => {
+      if (!desktopReader.matches || !heading.isConnected || window.scrollY !== scroll || location.hash !== '#' + heading.id) return;
+      window.scrollTo({ top: Math.max(0, top + offset() - initial), behavior: 'instant' });
+    });
   }
 
   let tocOpener, tocReturnFocus = true;
@@ -288,21 +350,23 @@
   function positionMarker(section) {
     if (!section) return;
     for (const item of section.items) {
-      if (!item.offsetHeight) continue;
+      const height = item.offsetHeight;
+      if (!height) continue;
       const list = item.parentElement;
-      list.style.setProperty('--toc-center', (item.offsetTop + item.offsetHeight / 2) + 'px');
-      list.style.setProperty('--toc-y', `${item.offsetTop}px`);
-      list.style.setProperty('--toc-height', `${item.offsetHeight}px`);
+      const y = item.offsetTop;
+      list.style.setProperty('--toc-center', (y + height / 2) + 'px');
+      list.style.setProperty('--toc-y', y + 'px');
+      list.style.setProperty('--toc-height', height + 'px');
+      if (list === toc && desktopReader.matches) list.style.setProperty('--toc-span', String(height));
     }
   }
 
-  function updateSection(atBottom) {
+  function updateSection(atBottom, line) {
     if (!sections.length) return;
     let next = sections[0];
     if (atBottom) {
       next = sections[sections.length - 1];
     } else if (window.scrollY > 1) {
-      const line = headerHeight() + 56;
       for (const section of sections) {
         if (section.heading.getBoundingClientRect().top > line) break;
         next = section;
@@ -331,13 +395,19 @@
 
   function updateProgress() {
     frame = 0;
+    if (alignFont && origin && desktopReader.matches) {
+      alignFont = false;
+      window.SDMotion?.glidePill?.(fontGroup, fontGroup.querySelector('.is-active'));
+    }
     if (!origin || !document.body.classList.contains('is-content-ready')) return;
-    controls.classList.toggle('is-docked', articleHeader.getBoundingClientRect().bottom < headerHeight());
+    const header = headerHeight();
+    const dock = articleHeader.getBoundingClientRect().bottom < header;
     const total = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = total > 0 ? Math.max(0, Math.min(1, window.scrollY / total)) : 1;
     const percent = Math.round(ratio * 100);
+    updateSection(total > 0 && window.scrollY >= total - 1, header + 56);
+    controls.classList.toggle('is-docked', dock);
     progress.style.transform = `scaleX(${ratio.toFixed(5)})`;
-    updateSection(total > 0 && window.scrollY >= total - 1);
     if (progress.getAttribute('aria-valuenow') === String(percent)) return;
     state.textContent = `SCROLL / ${String(percent).padStart(3, '0')}%`;
     state.title = percent >= 100 ? '已读完' : `${percent}%`;
@@ -351,6 +421,7 @@
 
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
   function reconcileReader() {
+    alignFont = desktopReader.matches;
     positionMarker(currentSection);
     scheduleUpdate();
   }
@@ -571,6 +642,7 @@
   function closeArticle(notify = true) {
     const closed = origin ? { id: articleId, origin, standalone } : null;
     window.SDMotion?.cancelWithin(stage);
+    finishEntrance();
     request?.abort();
     request = null;
     stage.removeAttribute('aria-busy');
@@ -580,6 +652,7 @@
     sectionObserver = null;
     sections = [];
     currentSection = null;
+    alignFont = false;
     controls.classList.remove('is-docked');
     nextArticle.hidden = true;
     cancelAnimationFrame(frame);
@@ -588,6 +661,7 @@
     if (siteMenu.open) siteMenu.close();
     document.body.classList.remove('is-content-ready', 'is-focus-mode', 'is-font-sm', 'is-font-md', 'is-font-lg');
     for (const node of [content, toc, mobileToc, related, pager, metaBox]) node.replaceChildren();
+    toc.style.removeProperty('--toc-span');
     for (const list of [toc, mobileToc]) {
       list.style.removeProperty('--toc-center');
       list.style.removeProperty('--toc-y');
@@ -670,6 +744,7 @@
       if (request === controller) {
         stage.removeAttribute('aria-busy');
         document.body.classList.add('is-content-ready');
+        if (phase === 'ready') revealArticle();
         scheduleUpdate();
         emitReader(phase);
       }
@@ -694,6 +769,7 @@
     if (leaving || document.body.matches('.is-leaving, .is-leaving-back')) return;
     leaving = true;
     window.SDMotion?.cancelWithin(stage);
+    finishEntrance();
     window.SodAudio?.fadeOut?.(120)?.catch?.(() => {});
     location.assign(link.href);
   });

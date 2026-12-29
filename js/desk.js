@@ -41,12 +41,22 @@
     previous: 'M3 3v10m9-10-7 5 7 5Z',
     next: 'M13 3v10M4 3l7 5-7 5Z',
     play: 'M4.5 2.5 12.5 8l-8 5.5Z',
-    pause: 'M5 3v10m6-10v10'
+    pause: 'M5 3v10m6-10v10',
+    single: 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3M11 10h1v4',
+    list: 'm17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+    shuffle: 'm18 14 4 4-4 4m0-16 4 4-4 4M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.972a4 4 0 0 1 3.6 2.2M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45'
   };
+  const lucide24 = new Set(['single', 'list', 'shuffle']);
   function chromeIcon(kind) {
     const svg = clone('control');
     const path = svg.querySelector('path');
     path.setAttribute('d', glyphPaths[kind]);
+    if (lucide24.has(kind)) {
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+    }
     if (kind === 'play') path.setAttribute('fill', 'currentColor');
     return svg;
   }
@@ -225,8 +235,10 @@
   let readerNumber = 0;
   let arrangement = null;
   const visible = () => [...windows.values()].filter(win => !win.minimized).sort((a, b) => b.z - a.z);
-  // The Dock overlays the stage. Only floating frames and icons reserve its space.
+  // The Dock floats above the full stage. Full-height tiling/snap/maximize extend
+  // down to the bottom edge while reserving internal clearance inside the window.
   const dockClearance = parseFloat(getComputedStyle(shell).getPropertyValue('--dock-clearance'));
+  const fullStageArea = () => ({ w: stage.clientWidth, h: stage.clientHeight });
   const workArea = () => ({
     w: stage.clientWidth, h: Math.max(0, stage.clientHeight - (compact.matches ? 0 : dockClearance))
   });
@@ -294,6 +306,14 @@
   }
   window.addEventListener('pagehide', saveLayout);
   window.addEventListener('beforeunload', saveLayout);
+  function syncHotkeyHint() {
+    const hint = byId('desk-hotkey-hint');
+    if (!hint) return;
+    const limit = stage.clientHeight - dockClearance - 36;
+    const occluded = [...windows.values()].some(win =>
+      !win.minimized && (win.maximized || win.y + win.h > limit));
+    hint.classList.toggle('is-occluded', occluded);
+  }
   // Full-stage presentation does not change the saved MRU ordering.
   const layerOf = win => win.maximized && win.id === activeId ? 130 : win.z;
   function paint(win) {
@@ -304,9 +324,12 @@
     win.el.style.top = `${y}px`;
     win.el.style.width = `${w}px`;
     win.el.style.height = `${h}px`;
+    const dockOverlapped = !compact.matches && !win.maximized && (y + h > stage.clientHeight - dockClearance - 8);
+    win.el.classList.toggle('is-dock-overlapped', dockOverlapped);
+    syncHotkeyHint();
   }
   function constrain(win) {
-    const { w, h } = workArea();
+    const { w, h } = fullStageArea();
     win.w = clamp(win.w, minW, w);
     win.h = clamp(win.h, minH, h);
     win.x = clamp(win.x, 0, w - win.w);
@@ -383,6 +406,7 @@
         : item.classList.contains('is-minimized') ? 'MINIMIZED' : 'RUNNING');
     }
     setText(byId('desk-active-app'), active ? active.app.toUpperCase() : 'DESKTOP');
+    syncHotkeyHint();
     updateAplomb();
   }
   function focusWindow(id, keyboard = true, fallbackApp) {
@@ -494,9 +518,10 @@
   function snapWindow(win, zone) {
     if (zone === 'max') setMaximized(win, true);
     else {
-      const { w, h } = workArea();
+      const { w, h } = fullStageArea();
       const half = Math.floor((w - 36) / 2);
-      Object.assign(win, { x: zone === 'left' ? 12 : half + 24, y: 12, w: half, h: h - 24 });
+      setMaximized(win, false);
+      Object.assign(win, { x: zone === 'left' ? 12 : half + 24, y: 12, w: half, h: Math.max(minH, h - 24) });
       constrain(win);
       rememberFrame(win);
       paint(win);
@@ -714,20 +739,23 @@
   function arrange(list, notify = true) {
     if (!list.length || compact.matches || list.some(win => !win)) return;
     arrangement = list.map(win => win.id);
-    const { w, h } = workArea();
+    const { w, h } = fullStageArea();
+    const pad = 12;
     const gap = 12;
+    const innerW = Math.max(minW, w - pad * 2);
+    const innerH = Math.max(minH, h - pad * 2);
     const count = list.length;
-    const maxCols = Math.max(1, Math.floor((w + gap) / (minW + gap)));
+    const maxCols = Math.max(1, Math.floor((innerW + gap) / (minW + gap)));
     const preferred = count <= 3 ? count : Math.ceil(Math.sqrt(count));
     const cols = Math.min(preferred, maxCols);
     const rows = Math.ceil(count / cols);
-    const height = (h - (rows - 1) * gap) / rows;
+    const height = (innerH - (rows - 1) * gap) / rows;
     list.forEach((win, index) => {
       win.autoPlaced = false;
       const row = Math.floor(index / cols);
       const cells = Math.min(cols, count - row * cols);
-      const width = (w - (cells - 1) * gap) / cells;
-      Object.assign(win, { x: (index % cols) * (width + gap), y: row * (height + gap), w: width, h: height });
+      const width = (innerW - (cells - 1) * gap) / cells;
+      Object.assign(win, { x: pad + (index % cols) * (width + gap), y: pad + row * (height + gap), w: width, h: height });
       constrain(win);
       setMaximized(win, false);
       rememberFrame(win);
@@ -1865,9 +1893,11 @@
     }
     drawSpectrum(performance.now());
   }
+  const widgetMode = byId('widget-audio-mode');
   function syncAudio(state) {
     playing = state?.playing ?? window.SodAudio?.getEnergy?.()?.playing ?? false;
     track = state?.track ?? window.SodAudio?.getTrack?.() ?? 0;
+    const mode = state?.mode ?? window.SodAudio?.getMode?.() ?? 'list';
     const label = playing ? '暂停' : '播放';
     setText(byId('desk-signal-state'), playing ? 'LIVE' : 'STANDBY');
     byId('studio-play-label')?.replaceChildren(chromeIcon(playing ? 'pause' : 'play'), document.createTextNode(label));
@@ -1875,13 +1905,17 @@
     widgetPlay?.replaceChildren(chromeIcon(playing ? 'pause' : 'play'));
     widgetPlay?.setAttribute('aria-label', label);
     widgetPlay?.setAttribute('aria-pressed', String(playing));
+    if (widgetMode) {
+      widgetMode.replaceChildren(chromeIcon(mode));
+      widgetMode.dataset.mode = mode;
+    }
     refreshSpectrum();
   }
   byId('widget-audio-prev')?.replaceChildren(chromeIcon('previous'));
   byId('widget-audio-next')?.replaceChildren(chromeIcon('next'));
   widgetPlay?.addEventListener('click', () => window.SodAudio?.toggle?.());
-  byId('widget-audio-prev')?.addEventListener('click', () => window.SodAudio?.setTrack?.((track + 2) % 3, true));
-  byId('widget-audio-next')?.addEventListener('click', () => window.SodAudio?.setTrack?.((track + 1) % 3, true));
+  byId('widget-audio-prev')?.addEventListener('click', () => window.SodAudio?.prevTrack?.(true));
+  byId('widget-audio-next')?.addEventListener('click', () => window.SodAudio?.nextTrack?.(true));
   widgets?.querySelector('[data-open-app="studio"]')?.addEventListener('click', () => openApp('studio'));
   window.SodAudio?.subscribe?.(syncAudio);
   document.addEventListener('visibilitychange', refreshSpectrum);

@@ -22,8 +22,13 @@
 
   const keys = {
     track: 'sod-audio-track-v1', enabled: 'sod-audio-enabled',
-    volume: 'sod-audio-volume-v2', position: 'sod-audio-position-v2'
+    volume: 'sod-audio-volume-v2', position: 'sod-audio-position-v2',
+    mode: 'sod-audio-mode-v1'
   };
+  const modes = ['list', 'single', 'shuffle'];
+  const modeLabels = { single: '单曲循环', list: '列表循环', shuffle: '随机播放' };
+  const modeButtons = () => [...document.querySelectorAll('[data-audio-mode]')];
+  const cycleButtons = () => [...document.querySelectorAll('[data-audio-mode-cycle]')];
   // Discard legacy playback timestamps; only preferences should outlive the tab.
   try { localStorage.removeItem(keys.position); } catch { /* Storage is optional. */ }
 
@@ -38,6 +43,7 @@
   }
 
   let track = 0;
+  let mode = 'list';
   let enabled = false;
   let pendingPosition = null;
   let lastSave = 0;
@@ -309,6 +315,7 @@
 
   function syncControls() {
     const { playing } = energy;
+    audio.loop = mode === 'single';
     deck.classList.toggle('is-playing', playing);
     toggle.classList.toggle('is-playing', playing);
     toggle.setAttribute('aria-pressed', String(playing));
@@ -319,8 +326,19 @@
       button.classList.toggle('is-active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
+    modeButtons().forEach(button => {
+      const selected = button.dataset.audioMode === mode;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    cycleButtons().forEach(button => {
+      const text = modeLabels[mode] || modeLabels.list;
+      button.dataset.mode = mode;
+      button.setAttribute('aria-label', `播放模式：${text}（点击切换）`);
+      button.title = `播放模式：${text}`;
+    });
     document.dispatchEvent(new CustomEvent('sod:audiochange', {
-      bubbles: true, detail: { track, playing, enabled, volume: preferredVolume }
+      bubbles: true, detail: { track, mode, playing, enabled, volume: preferredVolume }
     }));
   }
 
@@ -397,6 +415,28 @@
     return autoplay ? play() : pause();
   }
 
+  function setMode(next) {
+    if (!modes.includes(next)) return mode;
+    mode = next;
+    audio.loop = mode === 'single';
+    write(keys.mode, mode);
+    syncControls();
+    return mode;
+  }
+  function cycleMode() {
+    return setMode(modes[(modes.indexOf(mode) + 1) % modes.length]);
+  }
+  function pickNextIndex(direction = 1) {
+    if (tracks.length <= 1) return 0;
+    if (mode === 'shuffle') {
+      const pool = tracks.map((_, i) => i).filter(i => i !== track);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    return (track + direction + tracks.length) % tracks.length;
+  }
+  const nextTrack = (autoplay = true) => setTrack(pickNextIndex(1), autoplay);
+  const prevTrack = (autoplay = true) => setTrack(pickNextIndex(-1), autoplay);
+
   function setVolume(value) {
     if (!Number.isFinite(value)) return;
     preferredVolume = Math.max(0, Math.min(1, value));
@@ -411,6 +451,9 @@
 
   function restore() {
     enabled = read(keys.enabled) !== 'false';
+    const savedMode = read(keys.mode);
+    mode = modes.includes(savedMode) ? savedMode : 'list';
+    audio.loop = mode === 'single';
     const savedVolume = Number(read(keys.volume) ?? .24);
     setVolume(savedVolume >= 0 && savedVolume <= 1 ? savedVolume : .24);
     const index = Number(read(keys.track));
@@ -431,13 +474,53 @@
     redraw();
   }
 
-  function toggleDeck(force = deck.hidden) {
-    if (Boolean(force) === !deck.hidden) return !deck.hidden;
-    if (!force) window.SDMotion?.cancelWithin(deck);
-    deck.hidden = !force;
-    deckToggle.setAttribute('aria-expanded', String(!deck.hidden));
-    if (!deck.hidden) updateProgress();
-    return !deck.hidden;
+  let closing = null;
+  const deckOpen = () => !deck.hidden && !closing;
+  function clearDeckMotion() {
+    deck.classList.remove('sd-revealing');
+    deck.style.removeProperty('--sd-arrival');
+    deck.style.removeProperty('transform');
+    deck.style.removeProperty('opacity');
+  }
+
+  function toggleDeck(force = !deckOpen()) {
+    const open = Boolean(force);
+    if (open === deckOpen()) return open;
+    // Invalidate the old completion before cancelWithin can settle it.
+    closing = null;
+    window.SDMotion?.cancelWithin?.(deck);
+    deckToggle.setAttribute('aria-expanded', String(open));
+    const instant = motion.matches || document.hidden || window.SDMotion?.reduced?.();
+    if (open) {
+      deck.classList.remove('is-closing');
+      // Don't run the CSS entrance on top of the spring.
+      if (window.SDMotion?.animateIn) deck.style.animationName = 'none';
+      deck.hidden = false;
+      updateProgress();
+      if (instant || !window.SDMotion?.animateIn) clearDeckMotion();
+      else {
+        window.SDMotion?.animateIn?.(deck, { y: 10, scale: .97, duration: 220, bounce: .16 })?.catch?.(() => {});
+      }
+    } else {
+      const finish = () => {
+        if (closing !== finish) return;
+        closing = null;
+        deck.hidden = true;
+        clearDeckMotion();
+        deck.classList.remove('is-closing');
+        deck.style.removeProperty('animation-name');
+      };
+      closing = finish;
+      if (instant || !window.SDMotion?.animateOut) finish();
+      else {
+        deck.classList.add('is-closing');
+        try {
+          const exit = window.SDMotion?.animateOut?.(deck, { y: 8, scale: .975, duration: 145 });
+          Promise.resolve(exit).then(finish, finish);
+        } catch { finish(); }
+      }
+    }
+    return open;
   }
   function subscribe(fn) {
     const notify = event => fn(event.detail);
@@ -448,15 +531,25 @@
   toggle.addEventListener('click', togglePlayback);
   deckToggle.addEventListener('click', () => toggleDeck());
   buttons.forEach(button => button.addEventListener('click', () => setTrack(Number(button.dataset.track))));
+  document.addEventListener('click', event => {
+    const modeBtn = event.target.closest?.('[data-audio-mode]');
+    if (modeBtn) {
+      setMode(modeBtn.dataset.audioMode);
+      return;
+    }
+    if (event.target.closest?.('[data-audio-mode-cycle]')) {
+      cycleMode();
+    }
+  });
   volume.addEventListener('input', () => {
     setVolume(Number(volume.value) / 100);
     if (enabled && audio.volume && audio.paused) start(true);
   });
   document.addEventListener('click', event => {
-    if (!deck.hidden && !deck.contains(event.target) && !deckToggle.contains(event.target)) toggleDeck(false);
+    if (deckOpen() && !deck.contains(event.target) && !deckToggle.contains(event.target)) toggleDeck(false);
   }, true);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || deck.hidden || event.isComposing || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || !deckOpen() || event.isComposing || event.defaultPrevented) return;
     event.preventDefault();
     toggleDeck(false);
     deckToggle.focus({ preventScroll: true });
@@ -471,6 +564,15 @@
   });
   audio.addEventListener('pause', () => { if (audio.paused) setPlaying(false); });
   audio.addEventListener('error', () => { if (audio.error) setPlaying(false); });
+  audio.addEventListener('ended', () => {
+    if (!enabled) return;
+    if (mode === 'single') {
+      audio.currentTime = 0;
+      start();
+      return;
+    }
+    nextTrack(true);
+  });
   audio.addEventListener('timeupdate', () => {
     updateProgress();
     savePosition();
@@ -503,6 +605,7 @@
 
   window.SodAudio = {
     play, pause, fadeOut, toggle: togglePlayback, setTrack, getTrack: () => track,
+    nextTrack, prevTrack, setMode, getMode: () => mode, cycleMode,
     getTracks: () => tracks.map(item => ({ ...item })), setVolume,
     // The Desk widget and signal can still sample when Studio is off screen.
     getEnergy() { sampleEnergy(); return { ...energy }; }, toggleDeck, subscribe

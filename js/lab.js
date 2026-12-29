@@ -7,12 +7,34 @@
   const tabs = [...lab.querySelectorAll('[data-lab-tab]')];
   const panels = [...lab.querySelectorAll('[data-lab-panel]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 901px)');
+  const classicDesktop = () => desktop.matches && document.body.classList.contains('classic-page');
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
   let suspendAplomb = () => {}, flattenGlass = () => {};
+
+  function reveal(target, direction = 0) {
+    if (!classicDesktop() || motion.matches || !lab.classList.contains('is-active')) return;
+    const clear = () => {
+      target.style.removeProperty('opacity');
+      if (direction) target.style.removeProperty('transform');
+    };
+    window.SDMotion?.play?.('lab-reveal', target, anime => {
+      const run = anime.animate(target, {
+        ...(direction ? { translateX: [direction * 8, 0] } : {}),
+        opacity: [direction ? 0 : .72, 1], duration: direction ? 220 : 180, ease: 'outCubic'
+      });
+      return { stop: () => run.cancel(), finished: run.then(() => undefined) };
+    }, clear, clear);
+  }
+
+  function alignPreset(group) {
+    if (classicDesktop()) window.SDMotion?.glidePill?.(group, group.querySelector('button.is-active'));
+  }
 
   function selectTab(name) {
     const selected = tabs.find(tab => tab.dataset.labTab === name);
     if (!selected) return;
+    const previous = tabs.findIndex(tab => tab.classList.contains('is-active'));
     for (const tab of tabs) {
       const active = tab === selected;
       tab.classList.toggle('is-active', active);
@@ -29,6 +51,11 @@
     if (name !== 'glass') flattenGlass();
     if (name === 'aplomb') layoutMonitor();
     if (name === 'signal') readSignal();
+    if (!classicDesktop()) return;
+    const pane = byId(selected.getAttribute('aria-controls'));
+    pane.querySelectorAll('.segmented').forEach(alignPreset);
+    const direction = Math.sign(tabs.indexOf(selected) - previous);
+    if (direction) reveal(pane, direction);
   }
 
   tabs.forEach((tab, index) => {
@@ -54,6 +81,8 @@
       button.classList.toggle('is-active', button === selected);
       button.setAttribute('aria-pressed', String(button === selected));
     }
+    const group = buttons[0]?.parentElement;
+    if (group?.matches('.segmented')) alignPreset(group);
   }
 
   function feedback(button) {
@@ -343,9 +372,11 @@
     document.addEventListener('sod:themechange', render);
     render();
     backgrounds.forEach(button => button.addEventListener('click', () => {
+      const changed = scene.dataset.backdrop !== button.dataset.glassBg;
       scene.dataset.backdrop = button.dataset.glassBg;
       render();
       setPressed(backgrounds, button);
+      if (changed) reveal(scene);
     }));
 
     const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -450,6 +481,30 @@
   }
 
   const switcher = lab.querySelector('[role="tablist"]');
+  const groups = lab.querySelectorAll('.segmented');
+  const resizePresets = window.ResizeObserver && new ResizeObserver(entries => {
+    for (const { target } of entries) alignPreset(target);
+  });
+  function syncBench() {
+    resizePresets?.disconnect();
+    for (const group of groups) {
+      if (classicDesktop()) {
+        resizePresets?.observe(group);
+        alignPreset(group);
+      } else {
+        const pill = group.querySelector(':scope > .sd-glide-pill');
+        if (pill) {
+          window.SDMotion?.cancelWithin(pill);
+          pill.remove();
+        }
+      }
+    }
+    if (!desktop.matches) {
+      for (const target of [...panels, byId('glass-scene')]) window.SDMotion?.cancel?.('lab-reveal', target);
+    }
+  }
+  desktop.addEventListener('change', syncBench);
+  if (classicDesktop()) syncBench();
   if (window.ResizeObserver) new ResizeObserver(() => {
     window.SDMotion?.glidePill?.(switcher, switcher.querySelector('.is-active'));
   }).observe(switcher);

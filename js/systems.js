@@ -14,6 +14,8 @@
   const count = byId('topology-count') || document.querySelector('.topology-stage .instrument-label span');
   const pad = value => String(value).padStart(2, '0');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 901px)');
+  const classicDesktop = () => desktop.matches && document.body.classList.contains('classic-page');
   const ring = 'a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0';
   const emblems = new Map([
     ['aplomb', 'M12 2L21 7V17L12 22L3 17V7Z M12 2V7M12 17V22M3 12H7M17 12H21M9 9H15V15H9Z'],
@@ -193,8 +195,25 @@
     if (trace && id && !motion.matches && !document.hidden) { traceStart = performance.now(); requestDraw(); }
   }
 
+  let stopReveal;
+  function cancelLayerReveal() {
+    if (!stopReveal) return;
+    stopReveal();
+    stopReveal = null;
+    // Cancelled stagger effects retain their pose for a reversal. Cards that
+    // leave the grid or cross the desktop breakpoint have no successor.
+    for (const card of grid.querySelectorAll('.system-card.sd-revealing')) {
+      if (!card.hidden && classicDesktop() && !motion.matches) continue;
+      card.classList.remove('sd-revealing');
+      card.style.removeProperty('transform');
+      card.style.removeProperty('opacity');
+      card.style.removeProperty('--sd-arrival');
+    }
+  }
+
   function filterLayer(name) {
     if (!filters.some(button => button.dataset.layer === name)) return;
+    const changed = layer !== name;
     layer = name;
     filters.forEach(button => {
       const active = button.dataset.layer === layer;
@@ -202,6 +221,13 @@
       button.setAttribute('aria-pressed', String(active));
     });
     highlight(hovered || focused);
+    if (!changed || !classicDesktop()) return;
+    cancelLayerReveal();
+    if (!motion.matches && panel.classList.contains('is-active')) {
+      stopReveal = window.SDMotion?.revealStagger?.(grid.querySelectorAll('.system-card:not([hidden])'), {
+        distance: 10, duration: 220, stagger: 28
+      });
+    }
   }
 
   function syncFilters(records) {
@@ -213,17 +239,28 @@
       filterRail.append(button);
       filters.push(button);
     }
+    const counts = new Map([['all', records.length]]);
+    for (const item of records) counts.set(item.layer, (counts.get(item.layer) || 0) + 1);
+    for (const button of filters) {
+      button.dataset.layerCount = pad(counts.get(button.dataset.layer) || 0);
+    }
   }
 
   function navigate(view) {
-    if (window.SodSite?.setView) window.SodSite.setView(view);
-    else location.hash = view;
+    if (window.SodSite?.setView) return window.SodSite.setView(view);
+    location.hash = view;
   }
 
   function focusProject(id) {
     const project = projects.get(id);
     if (!project) return;
-    if (!panel.classList.contains('is-active')) navigate('systems');
+    if (!panel.classList.contains('is-active')) {
+      const transition = navigate('systems');
+      if (classicDesktop() && transition?.then) {
+        transition.then(() => { if (panel.classList.contains('is-active')) focusProject(id); });
+        return;
+      }
+    }
     if (layer !== 'all' && layer !== project.layer) filterLayer('all');
     const node = [...nodeList.children].find(el => el.dataset.system === id);
     node?.focus({ preventScroll: true });
@@ -277,25 +314,64 @@
       run.type = 'button';
       run.addEventListener('click', () => {
         closeDrawer(false);
-        navigate('lab');
+        const transition = navigate('lab');
         window.SodLab?.selectTab(lab);
-        byId(`tab-${lab}`).focus({ preventScroll: true });
+        const tab = byId(`tab-${lab}`);
+        const focusTab = () => {
+          if (tab.classList.contains('is-active')) tab.focus({ preventScroll: true });
+        };
+        if (classicDesktop() && transition?.then) transition.then(focusTab);
+        else focusTab();
       });
       actions.append(run);
     }
   }
 
   let drawerOrigin, returned, returnTimer, restoreOnClose = true;
+  function moveDrawer(closing, from) {
+    const settle = () => {
+      drawer.style.removeProperty('transform');
+      drawer.style.removeProperty('opacity');
+      // Reopening revokes the pending close before cancelling its animation.
+      if (closing && drawer.classList.contains('is-closing')) {
+        drawer.classList.remove('is-closing');
+        if (drawer.open) drawer.close();
+      }
+    };
+    if (!window.SDMotion?.play || motion.matches) return settle();
+    window.SDMotion.play('drawer-reveal', drawer, anime => {
+      const run = anime.animate(drawer, {
+        translateX: [from.x, closing ? 24 : 0], opacity: [from.opacity, closing ? 0 : 1],
+        duration: closing ? 155 : 240, ease: closing ? 'outCubic' : 'outQuint'
+      });
+      return { stop: () => run.cancel(), finished: run.then(() => undefined) };
+    }, settle, settle);
+  }
+
+  function drawerPosition() {
+    const style = getComputedStyle(drawer);
+    const x = style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m41;
+    return { x, opacity: Number(style.opacity) };
+  }
+
   function openDrawer(id, trigger = document.activeElement) {
     const project = projects.get(id);
     if (!project) return;
+    const desktopView = classicDesktop();
+    const from = desktopView && drawer.open ? drawerPosition() : { x: 28, opacity: 0 };
+    drawer.classList.remove('is-closing');
+    if (desktopView) window.SDMotion?.cancel?.('drawer-reveal', drawer);
     returned?.classList.remove('is-returned');
-    drawerOrigin = trigger;
+    if (!desktopView || !drawer.contains(trigger)) drawerOrigin = trigger;
     restoreOnClose = true;
     highlight(id, focused !== id);
     populateDrawer(project);
     if (!drawer.open) drawer.showModal();
     drawer.scrollTop = 0;
+    if (desktopView) {
+      moveDrawer(false, from);
+      return true;
+    }
     const settle = () => { drawer.style.transform = 'none'; drawer.style.opacity = '1'; };
     if (window.SDMotion) window.SDMotion.play('drawer-reveal', drawer, anime => {
       const run = anime.animate(drawer, { translateX: [12, 0], opacity: [.6, 1], duration: 200, ease: 'outQuad' });
@@ -305,12 +381,27 @@
     return true;
   }
 
-  function closeDrawer(restore = true) {
+  function closeDrawer(animate = true) {
     if (!drawer.open) return;
-    restoreOnClose = restore !== false;
+    restoreOnClose = animate !== false;
+    if (animate && classicDesktop() && !motion.matches) {
+      if (drawer.classList.contains('is-closing')) return;
+      const from = drawerPosition();
+      drawer.classList.add('is-closing');
+      moveDrawer(true, from);
+      return;
+    }
+    drawer.classList.remove('is-closing');
     window.SDMotion?.cancelWithin(drawer);
     if (drawer.open) drawer.close();
   }
+
+  desktop.addEventListener('change', () => {
+    if (!desktop.matches) {
+      cancelLayerReveal();
+      window.SDMotion?.cancel?.('drawer-reveal', drawer);
+    }
+  });
 
   byId('drawer-close').addEventListener('click', () => closeDrawer());
   drawer.addEventListener('click', event => {
@@ -319,7 +410,11 @@
     const rect = drawer.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDrawer();
   });
-  drawer.addEventListener('cancel', () => window.SDMotion?.cancelWithin(drawer));
+  drawer.addEventListener('cancel', event => {
+    if (!classicDesktop()) return window.SDMotion?.cancelWithin(drawer);
+    event.preventDefault();
+    closeDrawer();
+  });
   drawer.addEventListener('close', () => {
     if (drawer.open) return;
     window.SDMotion?.cancelWithin(drawer);
@@ -381,7 +476,7 @@
     const labelY = Math.round(midY + (vertical && width < 470 ? 28 : 0));
     const halfWidth = Math.ceil(ctx.measureText(edge.label).width / 2) + (width < 360 ? 3 : 7);
     const box = new Path2D();
-    box.roundRect(labelX - halfWidth + .5, labelY - 9.5, halfWidth * 2 - 1, 19, 9);
+    box.roundRect(labelX - halfWidth + .5, labelY - 9.5, halfWidth * 2 - 1, 19, classicDesktop() ? 3 : 9);
     return { ...edge, path, point, labelX, labelY, box };
   }
 
@@ -515,11 +610,93 @@
     card.lastElementChild.before(inspect);
   }
   for (const node of nodeList.children) wireProject(node, projects.get(node.dataset.system));
+  syncFilters([...projects.values()]);
   filterRail.addEventListener('click', event => {
     const button = event.target.closest('button[data-layer]');
     if (button) filterLayer(button.dataset.layer);
   });
   window.SodSystems = { openDrawer, closeDrawer, filterLayer, focusProject };
+
+  // The archive renderer replaces both lists on publication and the ledger on
+  // search/sort. Reuse its normalized index, including the offline directory.
+  function bindArchive() {
+    const tags = byId('archive-tags');
+    const ledger = byId('forum-list');
+    const toggle = byId('archive-tags-toggle');
+    if (!tags || !ledger) return;
+    const index = new Map();
+    function indexArchive() {
+      const posts = window.SodSite?.getPosts?.() || [];
+      index.clear();
+      if (!posts.length) return;
+      const counts = new Map([['', posts.length]]);
+      for (const post of posts) {
+        index.set(post.id, post);
+        for (const tag of post.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+      for (const button of tags.querySelectorAll('[data-tag]')) {
+        button.dataset.dispatchCount = pad(counts.get(button.dataset.tag) || 0);
+      }
+    }
+    function annotate() {
+      for (const row of ledger.querySelectorAll('a.forum-row')) {
+        const post = index.get(new URL(row.href).searchParams.get('id'));
+        if (!post) continue;
+        const time = row.querySelector('time');
+        if (time && post.chars) time.dataset.minutes = post.readingMinutes || Math.ceil(post.chars / 300);
+        const labels = row.querySelector('.forum-title small');
+        // Leave search matches and their <mark> elements intact.
+        if (labels && !labels.childElementCount && post.tags.length) {
+          labels.replaceChildren(...post.tags.map(tag => element('span', tag, 'dispatch-tag')));
+        }
+      }
+    }
+    // The shared toggle counts overflow along the horizontal mobile strip.
+    // The vertical desktop rail can scroll, so label the action without that count.
+    let lastTag;
+    function syncTagViewport() {
+      if (!toggle?.firstChild || tags.classList.contains('is-expanded')) {
+        lastTag = null;
+        return;
+      }
+      toggle.firstChild.nodeValue = '展开全部标签';
+      toggle.setAttribute('aria-label', '展开全部标签');
+      const active = tags.querySelector('.is-active');
+      if (!active || active === lastTag || !tags.clientHeight) return;
+      lastTag = active;
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      if (top < tags.scrollTop) tags.scrollTop = top;
+      else if (bottom > tags.scrollTop + tags.clientHeight) tags.scrollTop = bottom - tags.clientHeight;
+    }
+    const observer = new MutationObserver(changes => {
+      if (changes.some(change => change.target === tags)) indexArchive();
+      if (changes.some(change => change.target !== toggle)) annotate();
+      if (changes.some(change => change.target === toggle)) syncTagViewport();
+    });
+    function syncArchive() {
+      observer.disconnect();
+      if (classicDesktop()) {
+        observer.observe(tags, { childList: true });
+        observer.observe(ledger, { childList: true });
+        if (toggle) observer.observe(toggle, { childList: true });
+        indexArchive();
+        annotate();
+        syncTagViewport();
+      } else {
+        index.clear();
+        lastTag = null;
+        for (const button of tags.querySelectorAll('[data-dispatch-count]')) delete button.dataset.dispatchCount;
+        for (const time of ledger.querySelectorAll('[data-minutes]')) delete time.dataset.minutes;
+        for (const labels of ledger.querySelectorAll('small:has(> .dispatch-tag)')) {
+          labels.textContent = [...labels.children].map(tag => tag.textContent).join(' / ');
+        }
+      }
+    }
+    desktop.addEventListener('change', syncArchive);
+    if (classicDesktop()) syncArchive();
+  }
+  bindArchive();
 
   async function loadProjects() {
     const response = await fetch('./data/projects.json');

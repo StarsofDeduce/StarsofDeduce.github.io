@@ -6,13 +6,13 @@
   const key = 'sod-intro-seen-v1';
   // The intro may precede the bottom-script bundle. Keep this fallback local.
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
-  const reduced = () => window.SDMotion?.reduced() ?? (preference.matches || document.hidden);
+  const reduced = () => preference.matches || document.hidden || window.SDMotion?.reduced?.();
   const steps = [...boot.querySelectorAll('[data-boot-step]')];
   const groups = [...boot.querySelectorAll('[data-build]')];
   const counter = document.getElementById('boot-percent');
   const phaseName = document.getElementById('boot-phase');
   const skipButton = document.getElementById('boot-skip');
-  const revealTime = 160;
+  const revealTime = 240;
   const isRunning = () => !boot.hidden;
   let frame = 0;
   let timer = 0;
@@ -27,11 +27,14 @@
     paintObserver?.disconnect();
     paintObserver = null;
     frame = timer = 0;
-    window.SDMotion?.cancelWithin(boot);
+    window.SDMotion?.cancelWithin?.(boot);
     const restore = document.activeElement === skipButton && returnFocus?.isConnected;
     boot.hidden = true;
     boot.classList.remove('is-revealing');
     boot.style.removeProperty('--boot-progress');
+    boot.style.removeProperty('opacity');
+    boot.style.removeProperty('transform');
+    boot.style.removeProperty('transition-property');
     if (restore) returnFocus.focus({ preventScroll: true });
     returnFocus = null;
   }
@@ -40,23 +43,45 @@
   function stroke(group, duration) {
     const paths = [...group.querySelectorAll(':is(path, circle, rect):not([stroke-dasharray])')];
     const motion = window.SDMotion;
-    if (!paths.length || !motion || !window.anime?.svg?.createDrawable) return;
+    if (!paths.length || !motion?.play || !window.anime?.svg?.createDrawable) return;
     const attributes = ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset'];
     const original = paths.map(path => attributes.map(name => path.getAttribute(name)));
-    motion.play('boot-stroke', group, anime => {
-      const drawable = anime.svg.createDrawable(paths);
-      const instance = anime.animate(drawable, {
-        draw: ['0 0', '0 1'], ease: 'outQuad', duration: duration - (paths.length - 1) * 12,
-        delay: anime.stagger(12)
-      });
-      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
-    }, () => {
+    function restorePaths() {
       paths.forEach((path, index) => attributes.forEach((name, i) => {
         const value = original[index][i];
         if (value === null) path.removeAttribute(name);
         else path.setAttribute(name, value);
       }));
-    });
+    }
+    motion?.play?.('boot-stroke', group, anime => {
+      const drawable = anime.svg.createDrawable(paths);
+      // Dense groups still get most of the phase to draw their longest paths.
+      const stagger = Math.min(12, duration * .28 / Math.max(1, paths.length - 1));
+      const instance = anime.animate(drawable, {
+        draw: ['0 0', '0 1'], ease: 'outCubic', duration: duration - (paths.length - 1) * stagger,
+        delay: anime.stagger(stagger)
+      });
+      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
+    }, restorePaths, restorePaths);
+  }
+
+  function reveal(token) {
+    const finish = () => { if (token === generation) skip(); };
+    if (!window.SDMotion?.play || !window.anime) {
+      boot.classList.add('is-revealing');
+      timer = setTimeout(finish, revealTime);
+      return;
+    }
+    // Disable the CSS fallback so opacity and scale follow a single clock.
+    boot.style.transitionProperty = 'none';
+    boot.style.opacity = '1';
+    boot.classList.add('is-revealing');
+    window.SDMotion?.play?.('boot-veil', boot, anime => {
+      const instance = anime.animate(boot, {
+        opacity: [1, 0], scale: [1, 1.015], duration: revealTime, ease: 'outCubic'
+      });
+      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
+    }, finish, finish);
   }
 
   function run(explicit) {
@@ -78,7 +103,8 @@
       if (token !== generation || boot.hidden) return;
       if (reduced()) return skip();
       const elapsed = Math.max(0, now - start);
-      const progress = Math.min(1, elapsed / buildTime);
+      const fraction = Math.min(1, elapsed / buildTime);
+      const progress = Math.sin(fraction * Math.PI / 2);
       const phase = boundaries.filter(time => elapsed >= time).length;
       if (Number(boot.dataset.phase) !== phase) {
         boot.dataset.phase = String(phase);
@@ -95,13 +121,13 @@
         });
       }
       boot.style.setProperty('--boot-progress', String(progress));
-      if (counter) counter.textContent = `${String(Math.floor(progress * 100)).padStart(3, '0')}%`;
-      if (progress < 1) frame = requestAnimationFrame(draw);
+      const percent = `${String(Math.floor(progress * 100)).padStart(3, '0')}%`;
+      if (counter && counter.textContent !== percent) counter.textContent = percent;
+      if (fraction < 1) frame = requestAnimationFrame(draw);
       else {
         frame = 0;
         steps.forEach(step => step.classList.add('is-done'));
-        boot.classList.add('is-revealing');
-        timer = setTimeout(() => { if (token === generation) skip(); }, revealTime);
+        reveal(token);
       }
     }
     function begin() {
@@ -144,7 +170,7 @@
   window.addEventListener('pagehide', skip);
   document.addEventListener('visibilitychange', () => { if (document.hidden) skip(); });
   document.addEventListener('sod:motionchange', event => { if (event.detail.reduced) skip(); });
-  if (!window.SDMotion) preference.addEventListener('change', () => { if (preference.matches) skip(); });
+  preference.addEventListener('change', () => { if (preference.matches && isRunning()) skip(); });
 
   let seen = false;
   try { seen = sessionStorage.getItem(key) === '1'; } catch { /* First visit. */ }

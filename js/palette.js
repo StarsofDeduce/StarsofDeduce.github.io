@@ -41,6 +41,8 @@
   if (!dialog || !input || !results) return;
 
   const isOpen = () => dialog.open;
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => preference.matches || document.hidden || window.SDMotion?.reduced?.();
   const hints = dialog.querySelector('.cmd-hints');
   let posts = [];
   let projects = [];
@@ -49,6 +51,7 @@
   let active = -1;
   let returnFocus;
   let composing = false;
+  let closing = null;
 
   // Geometry is local and fixed. Search results only supply escaped text.
   const glyphs = {
@@ -76,17 +79,23 @@
     enter.setAttribute('aria-label', 'Enter');
   }
 
+  // The shared exit holds its final frame until the owner hides the surface.
+  function clearMotion() {
+    dialog.classList.remove('sd-revealing');
+    dialog.style.removeProperty('--sd-arrival');
+    dialog.style.removeProperty('transform');
+    dialog.style.removeProperty('opacity');
+  }
+
   function show() {
-    dialog.showModal();
-    window.SDMotion?.play('palette', dialog, anime => {
-      const instance = anime.animate(dialog, {
-        scale: [.97, 1], opacity: [0, 1], duration: 180, ease: anime.spring({ duration: 180, bounce: .16 }).ease
-      });
-      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
-    }, () => {
-      dialog.style.removeProperty('transform');
-      dialog.style.removeProperty('opacity');
-    });
+    // Cancellation can settle an exit synchronously. Retire its callback first.
+    closing = null;
+    window.SDMotion?.cancelWithin?.(dialog);
+    dialog.classList.remove('is-closing');
+    if (!isOpen()) dialog.showModal();
+    if (!isOpen() || closing) return;
+    if (reduced() || !window.SDMotion?.animateIn) return clearMotion();
+    window.SDMotion?.animateIn?.(dialog, { y: -8, scale: .96, duration: 210, bounce: .16 })?.catch?.(() => {});
   }
 
   function escapeHTML(value) {
@@ -281,7 +290,8 @@
       if (hints) hints.dataset.count = '00';
       return;
     }
-    entries[active]?.option.setAttribute('aria-selected', 'false');
+    const previous = entries[active]?.option;
+    previous?.setAttribute('aria-selected', 'false');
     active = (index + entries.length) % entries.length;
     const option = entries[active].option;
     option.setAttribute('aria-selected', 'true');
@@ -291,13 +301,25 @@
       const list = results.getBoundingClientRect();
       const row = option.getBoundingClientRect();
       const scale = list.height / results.offsetHeight || 1;
-      if (row.top < list.top + 10) results.scrollTop -= (list.top + 10 - row.top) / scale;
-      else if (row.bottom > list.bottom - 10) results.scrollTop += (row.bottom - list.bottom + 10) / scale;
+      const instant = reduced() || !previous;
+      if (!instant && previous !== option && window.KeyframeEffect && 'pseudoElement' in KeyframeEffect.prototype) {
+        // Slide just the selection rail. Text and hit targets stay in place.
+        const offset = (previous.getBoundingClientRect().top - row.top) / scale;
+        if (Math.abs(offset) < list.height / scale) {
+          option.animate?.([{ translate: `0 ${offset}px` }, { translate: '0 0' }], {
+            pseudoElement: '::before', duration: 150, easing: 'cubic-bezier(.22, 1, .36, 1)'
+          });
+        }
+      }
+      const delta = row.top < list.top + 10 ? row.top - list.top - 10 : Math.max(0, row.bottom - list.bottom + 10);
+      if (delta || previous) {
+        results.scrollTo({ top: results.scrollTop + delta / scale, behavior: instant ? 'instant' : 'smooth' });
+      }
     }
   }
 
   function render(refresh = false) {
-    if (composing || !isOpen()) return;
+    if (composing || closing || !isOpen()) return;
     const terms = [...new Set(input.value.toLowerCase().split(/\s+/).filter(Boolean))];
     const previous = entries[active];
     const scrollTop = results.scrollTop;
@@ -339,7 +361,7 @@
 
   function open(initialQuery = '') {
     window.SodIntro?.skip?.();
-    if (isOpen() && composing) return;
+    if (isOpen() && composing && !closing) return;
     if (!isOpen()) {
       composing = false;
       if (document.activeElement?.closest('#audio-deck')) {
@@ -350,8 +372,8 @@
       entries = [];
       active = -1;
       results.scrollTop = 0;
-      show();
     }
+    if (!isOpen() || closing) show();
     document.querySelectorAll('[data-cmd-open]').forEach(button => button.setAttribute('aria-expanded', 'true'));
     input.value = initialQuery;
     input.setAttribute('aria-expanded', 'true');
@@ -360,14 +382,15 @@
     loadData();
   }
 
-  function close() {
-    if (!isOpen() && !returnFocus) return;
-    composing = false;
+  function finishClose() {
+    closing = null;
     const restore = returnFocus;
     returnFocus = null;
-    window.SDMotion?.cancelWithin(dialog);
+    window.SDMotion?.cancelWithin?.(dialog);
     if (isOpen()) dialog.close();
     if (isOpen()) return; // A focus handler reopened the dialog.
+    clearMotion();
+    dialog.classList.remove('is-closing');
     document.querySelectorAll('[data-cmd-open]').forEach(button => button.setAttribute('aria-expanded', 'false'));
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
@@ -376,12 +399,27 @@
     }
   }
 
-  function toggle() { if (isOpen()) close(); else open(); }
+  function close(immediate = false) {
+    if (!isOpen() && !returnFocus) return;
+    composing = false;
+    if (immediate || !isOpen() || reduced() || !window.SDMotion?.animateOut) return finishClose();
+    if (closing) return;
+    const finish = () => { if (closing === finish) finishClose(); };
+    closing = finish;
+    window.SDMotion?.cancelWithin?.(dialog);
+    dialog.classList.add('is-closing');
+    try {
+      const exit = window.SDMotion?.animateOut?.(dialog, { y: -6, scale: .97, duration: 140 });
+      Promise.resolve(exit).then(finish, finish);
+    } catch { finish(); }
+  }
+
+  function toggle() { if (isOpen() && !closing) close(); else open(); }
 
   function execute(index) {
     const entry = entries[index];
-    if (!entry || composing || !isOpen()) return;
-    close();
+    if (!entry || composing || closing || !isOpen()) return;
+    close(true);
     entry.command.run();
   }
 
@@ -390,7 +428,7 @@
   input.addEventListener('compositionend', () => { composing = false; render(); });
   input.addEventListener('input', event => { if (!event.isComposing) render(); });
   input.addEventListener('keydown', event => {
-    if (composing || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (closing || composing || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
     const keys = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: entries.length - 1 };
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -404,10 +442,12 @@
     const option = event.target.closest('[role="option"]');
     if (option) execute(Number(option.dataset.index));
   });
-  document.getElementById('cmd-close')?.addEventListener('click', close);
+  document.getElementById('cmd-close')?.addEventListener('click', () => close());
   // A queued native close event may arrive after the next open().
-  dialog.addEventListener('close', () => { if (!isOpen()) close(); });
+  dialog.addEventListener('close', () => { if (!isOpen()) close(true); });
   dialog.addEventListener('cancel', event => { event.preventDefault(); if (!composing) close(); });
+  window.addEventListener('popstate', () => close(true), true);
+  window.addEventListener('pagehide', () => close(true));
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();

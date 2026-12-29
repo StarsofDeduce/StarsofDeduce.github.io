@@ -30,8 +30,7 @@
   const segments = '.theme-segmented';
   const preset = 'button[data-theme-preset]';
   function alignThumb(group) {
-    if (!window.SDMotion?.glidePill) return;
-    window.SDMotion.glidePill(group, group.querySelector(`${preset}.is-active`));
+    window.SDMotion?.glidePill?.(group, group.querySelector(`${preset}.is-active`));
   }
   const resize = window.ResizeObserver && new ResizeObserver(entries => {
     const groups = new Set(entries.map(({ target }) => target.closest(segments)));
@@ -74,7 +73,9 @@
     syncPresets();
   }
 
+  let revision = 0;
   function apply(theme, variant, notify = true) {
+    revision++;
     const changed = theme !== get() || variant !== getVariant();
     root.dataset.theme = theme;
     root.dataset.darkVariant = variant;
@@ -145,15 +146,45 @@
   watchControls.observe(root, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncButtons, { once: true });
   else syncButtons();
-  document.addEventListener('click', event => {
-    const choice = event.target.closest(preset);
-    if (choice) {
-      const value = choice.dataset.themePreset;
-      return value === 'light' ? set('light') : setVariant(value, true);
+
+  function switchFrom(button, change) {
+    if (!window.SDMotion?.withViewTransition || window.SDMotion?.reduced?.() ||
+        !document.body?.matches('.classic-page:not(.desk-page)') || !matchMedia('(min-width: 901px)').matches) {
+      return change();
     }
-    if (event.target.closest('[data-theme-toggle]')) return toggle();
-    const button = event.target.closest('button[data-dark-variant]');
-    if (button) setVariant(button.dataset.darkVariant, true);
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const token = ++revision;
+    // A delayed snapshot must never overwrite a newer click or synchronous set().
+    const commit = () => { if (revision === token) change(); };
+    try {
+      window.SDMotion?.withViewTransition?.(commit, { x, y, className: 'is-theme-switching' })?.catch?.(commit);
+    } catch { commit(); }
+  }
+
+  // The compact topbar forwards its click to a hidden preset. Use the visible
+  // button as the origin and consume that pair of events as one selection.
+  let cycleOrigin;
+  document.addEventListener('click', event => {
+    const cycle = event.target.closest('[data-theme-cycle]');
+    if (cycle) cycleOrigin = cycle;
+  }, true);
+  document.addEventListener('click', event => {
+    const button = event.target.closest(`${preset}, [data-theme-toggle], [data-theme-cycle], button[data-dark-variant]`);
+    if (!button) return;
+    if (button.hasAttribute('data-theme-toggle')) return switchFrom(button, toggle);
+    const origin = cycleOrigin;
+    cycleOrigin = null;
+    let value = button.dataset.themePreset ?? button.dataset.darkVariant;
+    if (button.hasAttribute('data-theme-cycle')) {
+      if (origin !== button) return;
+      const order = ['light', ...variants];
+      const current = get() === 'dark' ? getVariant() : 'light';
+      value = order[(order.indexOf(current) + 1) % order.length];
+    }
+    if (value !== 'light' && !variants.includes(value)) return;
+    switchFrom(origin || button, () => value === 'light' ? set('light') : setVariant(value, true));
   });
   window.addEventListener('storage', event => {
     if (event.key !== themeKey && event.key !== variantKey && event.key !== null) return;

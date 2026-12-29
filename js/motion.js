@@ -12,16 +12,16 @@
     runs.get(element)?.get(key)?.cancel();
   }
 
-  function play(key, element, start, settle) {
+  function play(key, element, start, settle, onCancel) {
     let done = false;
     let adapter;
-    const run = { cancel: () => finish(true) };
+    const run = { cancel: () => finish(true), complete: () => finish(false, true) };
 
     function stopAdapter() {
       try { adapter?.stop(); } catch { /* A failed adapter must not block cleanup. */ }
     }
 
-    function finish(stop = false) {
+    function finish(cancelled = false, stop = cancelled) {
       if (done) return;
       done = true;
       if (keyed.get(key) === run) {
@@ -30,10 +30,11 @@
       }
       if (stop) stopAdapter();
       adapter = null;
-      try { settle(); } catch { /* Keep unrelated effects and navigation operational. */ }
+      // A replacement must inherit the last painted frame, including during a delay.
+      try { (cancelled ? onCancel : settle)?.(); } catch { /* Isolate caller cleanup. */ }
     }
 
-    // Reserve the slot first. Stopping or settling the previous run can itself
+    // Reserve the slot first. Stopping or cancelling the previous run can itself
     // call play(), and that newer request must win before this one starts.
     let keyed = runs.get(element);
     if (!keyed) runs.set(element, keyed = new Map());
@@ -51,13 +52,14 @@
       const finished = adapter?.finished;
       // Observe rejection even if start() synchronously cancelled this run.
       if (typeof finished?.then === 'function') {
-        Promise.resolve(finished).then(() => finish(), () => finish(true));
+        Promise.resolve(finished).then(() => finish(false), () => finish(true));
       }
       if (done) {
         stopAdapter();
         adapter = null;
       } else if (typeof adapter?.stop !== 'function' || typeof finished?.then !== 'function' ||
-                 !element.isConnected || reduced()) finish(true);
+                 !element.isConnected) finish(true);
+      else if (reduced()) run.complete();
     } catch {
       finish(true);
     }
@@ -83,8 +85,10 @@
   function change(reason) {
     if (reduced()) {
       resetPointers();
+      // A suspended page cannot paint another frame. Complete only the current
+      // requests, just like calls made with reduced motion already enabled.
       for (const keyed of [...runs.values()]) {
-        for (const run of [...keyed.values()]) run.cancel();
+        for (const run of [...keyed.values()]) run.complete();
       }
     }
     document.dispatchEvent(new CustomEvent('sod:motionchange', {
@@ -118,63 +122,349 @@
       width: rect.width, height: rect.height
     };
     const previous = pills.get(pillEl);
-    if (previous && Object.keys(target).every(k => previous.target[k] === target[k]) && !pillEl.hidden) return;
-    // Snapshot the in-flight position before play() settles the old request.
-    const position = { ...previous?.position };
-    const paint = state => {
-      pillEl.style.transform = `translate3d(${state.x}px, ${state.y}px, 0)`;
-      pillEl.style.width = `${state.width}px`;
-      pillEl.style.height = `${state.height}px`;
+    if (previous?.target && !pillEl.hidden && !reduced() &&
+        Object.keys(target).every(k => previous.target[k] === target[k])) return;
+    // The animated object is also the source of truth for the next retarget.
+    const position = previous?.position ?? { ...target };
+    const paint = () => {
+      pillEl.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
+      pillEl.style.width = `${position.width}px`;
+      pillEl.style.height = `${position.height}px`;
     };
     const settle = () => {
       Object.assign(position, target);
       pills.set(pillEl, { position, target });
-      paint(position);
+      paint();
     };
     pillEl.hidden = false;
     if (!previous) return settle();
     return play('glide', pillEl, anime => {
       pills.set(pillEl, { position, target });
-      paint(position);
       return adapter(anime.animate(position, {
-        ...target, duration: 380, ease: anime.spring({ duration: 380, bounce: .18 }).ease, onUpdate: () => paint(position)
+        ...target, duration: 360, ease: anime.spring({ duration: 360, bounce: .14 }).ease, onUpdate: paint
       }));
-    }, settle);
+    }, settle, () => pills.set(pillEl, { position }));
   }
 
-  function revealStagger(elements, { distance = 12, duration = 280, stagger = 36, delay = 0 } = {}) {
-    const list = Array.from(elements).filter(el => el?.style);
-    let spacing;
-    const stops = list.map((el, i) => play('reveal', el, anime => {
-      spacing ??= anime.stagger(stagger);
-      const state = { fraction: 0 };
+  function finishReveal(el, transform = '', opacity = '') {
+    el.style.transform = transform;
+    el.style.opacity = opacity;
+    el.classList.remove('sd-revealing');
+    el.style.removeProperty('--sd-arrival');
+  }
+
+  // Anime interpolates matching numeric components. Keep the browser's whole
+  // matrix on handoff, including any rotation or non-uniform scale.
+  function pose(x, y, scale, source = '') {
+    if (source.startsWith('matrix3d(')) {
+      return `matrix3d(${scale},0,0,0,0,${scale},0,0,0,0,1,0,${x},${y},0,1)`;
+    }
+    if (source.startsWith('matrix(')) return `matrix(${scale},0,0,${scale},${x},${y})`;
+    return `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+  }
+
+  // Entrances, exits and staggered items share a slot. The marker survives a
+  // cancellation so even a separate cancelWithin() followed by a reversal can
+  // start at the rendered pose. Only a fresh entrance needs priming.
+  function fade(el, { x = 0, y = 0, scale = 1, duration, delay = 0, bounce, ease, out = false }) {
+    let stop;
+    const finished = new Promise(resolve => {
+      stop = play('reveal', el, anime => {
+        const live = out || el.classList.contains('sd-revealing');
+        const style = live && getComputedStyle(el);
+        const state = {
+          pose: live ? (style.transform === 'none' ? pose(0, 0, 1) : style.transform) : pose(x, y, scale),
+          alpha: live ? Number(style.opacity) : 0
+        };
+        const paint = () => {
+          el.style.transform = state.pose;
+          el.style.opacity = String(Math.max(0, Math.min(1, state.alpha)));
+        };
+        el.style.setProperty('--sd-arrival', '0px');
+        el.classList.add('sd-revealing');
+        paint();
+        return adapter(anime.animate(state, {
+          pose: out ? pose(x, y, scale, state.pose) : pose(0, 0, 1, state.pose),
+          alpha: out ? 0 : 1, duration, delay,
+          ease: ease ?? anime.spring?.({ duration, bounce }).ease ?? 'outExpo', onUpdate: paint
+        }));
+      }, () => {
+        if (out) finishReveal(el, pose(x, y, scale), '0');
+        else finishReveal(el);
+        resolve(true);
+      }, () => resolve(false));
+    });
+    return { stop, finished };
+  }
+
+  function animateIn(el, { x = 0, y = 14, scale = .985, duration = 280, delay = 0, bounce = .12 } = {}) {
+    if (!el?.style) return Promise.resolve(false);
+    return fade(el, { x, y, scale, duration, delay, bounce }).finished;
+  }
+
+  function animateOut(el, { x = 0, y = -8, scale = .985, duration = 150 } = {}) {
+    if (!el?.style) return Promise.resolve(false);
+    return fade(el, { x, y, scale, duration, ease: 'outCubic', out: true }).finished;
+  }
+
+  function revealStagger(elements, {
+    distance = 12, x = 0, y = distance, duration = 280, stagger = 36, delay = 0, scale = 1
+  } = {}) {
+    const items = Array.from(elements).filter(el => el?.style);
+    const effects = items.map((el, i) => fade(el, {
+      x, y, scale, duration, delay: delay + stagger * i, ease: 'outExpo'
+    }));
+    return () => effects.forEach(effect => effect.stop());
+  }
+
+  function countTo(el, targetValue, { duration = 420, pad = 0 } = {}) {
+    if (!el || !Number.isFinite(Number(targetValue))) return;
+    const target = Math.round(Number(targetValue));
+    const state = { value: parseInt(el.textContent.replace(/,/g, ''), 10) || 0 };
+    const write = value => {
+      const n = Math.round(value);
+      const text = (n < 0 ? '-' : '') + String(Math.abs(n)).padStart(pad, '0');
+      if (el.textContent !== text) el.textContent = text;
+    };
+    if (state.value === target) {
+      cancel('count', el);
+      return write(target);
+    }
+    return play('count', el, anime => {
+      write(state.value);
+      return adapter(anime.animate(state, {
+        value: target, duration, ease: 'outExpo', onUpdate: () => write(state.value)
+      }));
+    }, () => write(target));
+  }
+
+  function sweep(el) {
+    const clear = () => {
+      el.style.transform = '';
+      el.style.opacity = '';
+    };
+    return play('scan', el, anime => {
+      const state = { progress: 0 };
       const paint = () => {
-        el.style.setProperty('--sd-arrival', `${(1 - state.fraction) * distance}px`);
-        el.style.setProperty('--sd-opacity', String(state.fraction));
+        el.style.transform = `scaleX(${state.progress})`;
+        el.style.opacity = String(.65 * Math.sin(Math.PI * state.progress));
       };
       paint();
-      el.classList.add('sd-revealing');
       return adapter(anime.animate(state, {
-        fraction: 1, duration, delay: delay + spacing(el, i, list), ease: 'outCubic', onUpdate: paint
+        progress: 1, duration: 350, ease: 'outQuad', onUpdate: paint
       }));
-    }, () => {
-      el.classList.remove('sd-revealing');
-      el.style.removeProperty('--sd-arrival');
-      el.style.removeProperty('--sd-opacity');
-    }));
-    return () => stops.forEach(stop => stop());
+    }, clear, clear);
+  }
+
+  const panelItems = '[data-spotlight-card], .dossier-band > *, .system-card, .intel-item, .identity-card';
+  let panelToken = 0;
+  let panelRun;
+
+  function clearPanel(panel) {
+    if (!runs.get(panel)?.has('reveal')) finishReveal(panel);
+    // The midpoint may have cancelled a child stagger via cancelWithin().
+    // Discard held frames only once the host has hidden the outgoing panel.
+    if (panel.hidden || panel.getAttribute('aria-hidden') === 'true') {
+      for (const el of panel.querySelectorAll('.sd-revealing')) {
+        if (!runs.get(el)?.has('reveal')) finishReveal(el);
+      }
+    }
+  }
+
+  function releasePanels(job, keep) {
+    job.effect?.stop();
+    job.stopScan?.();
+    for (const panel of [job.from, job.to]) {
+      if (panel !== keep) clearPanel(panel);
+    }
+  }
+
+  async function transitionPanels(fromEl, toEl, {
+    direction = 1, scanEl = null, onMidpoint = null, staggerSelector = panelItems
+  } = {}) {
+    const token = ++panelToken;
+    const instant = reduced() || !window.anime || !fromEl || !toEl || fromEl === toEl;
+    if (panelRun) {
+      // Navigation may already point at the destination while the old panel
+      // is still leaving. Continue from whichever one actually owns the screen.
+      if (fromEl === panelRun.from || fromEl === panelRun.to) fromEl = panelRun.visible;
+      releasePanels(panelRun, instant ? null : fromEl);
+      panelRun = null;
+    }
+    if (instant) {
+      onMidpoint?.();
+      return true;
+    }
+    const job = panelRun = { from: fromEl, to: toEl, visible: fromEl };
+    try {
+      if (scanEl) job.stopScan = sweep(scanEl);
+      if (fromEl !== toEl) {
+        job.effect = fade(fromEl, { out: true, x: -14 * direction, duration: 130, ease: 'outCubic' });
+        if (!await job.effect.finished || token !== panelToken) return false;
+      }
+      job.visible = toEl;
+      onMidpoint?.();
+      if (token !== panelToken) return false;
+      if (fromEl !== toEl) clearPanel(fromEl);
+      if (reduced()) return true;
+
+      const children = [];
+      if (staggerSelector && fromEl !== toEl) {
+        for (const el of toEl.querySelectorAll(staggerSelector)) {
+          if (!el.getClientRects().length || el.closest('[aria-hidden="true"]') ||
+              getComputedStyle(el).visibility !== 'visible') continue;
+          children.push(el);
+          if (children.length === 8) break;
+        }
+      }
+      job.effect = fade(toEl, { x: 16 * direction, duration: 240, ease: 'outQuint' });
+      revealStagger(children, { distance: 10, duration: 260, stagger: 28, delay: 30 });
+      return await job.effect.finished && token === panelToken;
+    } finally {
+      // A later navigation owns its own cleanup, even on a reentrant midpoint.
+      if (token === panelToken) {
+        releasePanels(job);
+        panelRun = null;
+      }
+    }
+  }
+
+  let finishView;
+  function withViewTransition(mutateFn, { x = null, y = null, className = '' } = {}) {
+    finishView?.();
+    if (reduced() || typeof document.startViewTransition !== 'function') return mutateFn();
+    const root = document.documentElement;
+    const previous = new Map();
+    const classes = className.split(/\s+/).filter(name => name && !root.classList.contains(name));
+    const cleanup = () => {
+      if (finishView !== cleanup) return;
+      finishView = null;
+      if (classes.length) root.classList.remove(...classes);
+      for (const [name, value] of previous) root.style.setProperty(name, value);
+    };
+    finishView = cleanup;
+    let applied = false;
+    const mutate = () => {
+      if (applied) return;
+      applied = true;
+      return mutateFn();
+    };
+    try {
+      for (const [name, value] of [['--vt-x', x], ['--vt-y', y]]) {
+        if (value == null) continue;
+        previous.set(name, root.style.getPropertyValue(name));
+        root.style.setProperty(name, `${value}px`);
+      }
+      if (classes.length) root.classList.add(...classes);
+      const transition = document.startViewTransition(mutate);
+      // Skipping a snapshot rejects ready, including when a second click wins.
+      transition.ready?.catch(() => {});
+      transition.updateCallbackDone?.catch(() => {});
+      return transition.finished.finally(cleanup).catch(mutate);
+    } catch {
+      cleanup();
+      return mutate();
+    }
   }
 
   // View changes already cancel the outgoing panel. Limit the entrance to
   // the leading rows and leave restored reader scroll positions untouched.
   document.addEventListener('sod:viewchange', () => {
     const panel = document.querySelector('.view-panel.is-active');
-    if (!panel || panel.closest('.is-returning') || reduced()) return;
+    if (!panel || panel === panelRun?.to || panel.closest('.is-returning') || reduced()) return;
     revealStagger([...panel.querySelectorAll('[data-spotlight-card]')].slice(0, 8));
   });
 
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const canTrack = () => fine.matches && !reduced();
+  const wide = matchMedia('(min-width: 901px)');
+  const parallaxStages = new WeakMap();
+  const displaced = new Set();
+
+  function bindParallax(stageEl, layers = []) {
+    if (!stageEl?.addEventListener) return () => {};
+    parallaxStages.get(stageEl)?.();
+    const items = layers.filter(layer => layer?.el?.style).map(({ el, depthX = 12, depthY = 8 }) => ({
+      el, depthX, depthY, x: 0, y: 0
+    }));
+    if (!items.length) return () => {};
+    let frame = 0, targetX = 0, targetY = 0, pointer;
+    // A stage may be removed while the pointer is resting off-center.
+    const handle = typeof WeakRef === 'function' ? new WeakRef(reset) : { deref: () => reset };
+    const enabled = () => wide.matches && canTrack() && stageEl.isConnected;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+    function reset(root) {
+      if (root && !within(root, stageEl)) return;
+      if (frame) cancelAnimationFrame(frame);
+      frame = targetX = targetY = 0;
+      pointer = null;
+      if (!displaced.delete(handle)) return;
+      for (const item of items) {
+        item.x = item.y = 0;
+        if (item.inline !== undefined) item.el.style.transform = item.inline;
+        item.inline = undefined;
+      }
+    }
+    function draw() {
+      frame = 0;
+      if (!enabled()) return reset();
+      if (pointer) {
+        const rect = stageEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return reset();
+        const axis = fraction => Math.max(-1, Math.min(1, 2 * fraction - 1));
+        targetX = axis((pointer.clientX - rect.left) / rect.width);
+        targetY = axis((pointer.clientY - rect.top) / rect.height);
+        pointer = null;
+        // Preserve stylesheet transforms (e.g. skewed hero art). Batch these
+        // reads before the first write and reuse them until the pointer leaves.
+        for (const item of items) {
+          if (item.inline !== undefined) continue;
+          item.inline = item.el.style.transform;
+          const transform = item.inline || getComputedStyle(item.el).transform;
+          item.base = transform === 'none' ? '' : transform;
+        }
+      }
+      let moving = false;
+      for (const item of items) {
+        const dx = targetX * item.depthX - item.x;
+        const dy = targetY * item.depthY - item.y;
+        const settled = Math.abs(dx) < .05 && Math.abs(dy) < .05;
+        item.x += dx * (settled ? 1 : .11);
+        item.y += dy * (settled ? 1 : .11);
+        moving ||= !settled;
+        item.el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) ${item.base}`;
+      }
+      if (moving) schedule();
+      else if (!targetX && !targetY) reset();
+    }
+    function move(event) {
+      if (!enabled() || event.pointerType === 'touch') return;
+      displaced.add(handle);
+      pointer = event;
+      schedule();
+    }
+    function leave() {
+      if (!displaced.has(handle)) return;
+      pointer = null;
+      targetX = targetY = 0;
+      schedule();
+    }
+    function cleanup() {
+      reset();
+      stageEl.removeEventListener('pointermove', move);
+      stageEl.removeEventListener('pointerleave', leave);
+      stageEl.removeEventListener('pointercancel', leave);
+      if (parallaxStages.get(stageEl) === cleanup) parallaxStages.delete(stageEl);
+    }
+    parallaxStages.set(stageEl, cleanup);
+    stageEl.addEventListener('pointermove', move, { passive: true });
+    stageEl.addEventListener('pointerleave', leave, { passive: true });
+    stageEl.addEventListener('pointercancel', leave, { passive: true });
+    return cleanup;
+  }
+
   const pulls = new WeakMap();
   function pull(el, x, y) {
     pulls.set(el, { x, y });
@@ -193,7 +483,7 @@
     play('magnet', el, anime => adapter(anime.animate(offset, {
       x: 0, y: 0, duration: 420, ease: anime.spring({ duration: 420, bounce: .26 }).ease,
       onUpdate: () => pull(el, offset.x, offset.y)
-    })), clear);
+    })), clear, () => { if (!canTrack() || closing.size) clear(); });
   }
 
   // Delegation covers new cards after swaps and filter changes. Keep at most
@@ -254,12 +544,19 @@
   function resetPointers(root) {
     spots.stop(root);
     magnets.stop(root);
+    for (const handle of displaced) {
+      const reset = handle.deref();
+      if (reset) reset(root);
+      else displaced.delete(handle);
+    }
   }
+  wide.addEventListener('change', () => resetPointers());
   fine.addEventListener('change', () => resetPointers());
   window.addEventListener('blur', () => resetPointers());
 
   window.SDMotion = {
-    reduced, play, cancel, cancelWithin, glidePill, revealStagger,
+    reduced, play, cancel, cancelWithin, glidePill, revealStagger, animateIn, animateOut,
+    transitionPanels, bindParallax, countTo, withViewTransition,
     bindSpotlights: spots.bind, bindMagnet: magnets.bind
   };
 
