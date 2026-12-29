@@ -83,7 +83,8 @@
   }
 
   function renderCard(project) {
-    const card = element('article', null, 'system-card');
+    const card = element('article', null, 'system-card sd-spotlight');
+    card.dataset.spotlightCard = '';
     const meta = element('div', null, 'system-meta');
     meta.append(element('span', `${project.code} / ${project.layerLabel}`), element('span', project.status, 'system-status'));
     const title = element('h3', project.name);
@@ -151,7 +152,7 @@
     } else {
       el.style.transition = 'opacity .22s';
     }
-    el.addEventListener('pointerenter', () => { hovered = id; highlight(id); });
+    el.addEventListener('pointerenter', () => { hovered = id; highlight(id, true); });
     el.addEventListener('pointerleave', () => {
       hovered = null;
       if (!drawer.open) highlight(focused);
@@ -344,11 +345,11 @@
   let traceStart = 0;
   let palette;
   function readPalette() {
-    const styles = getComputedStyle(document.documentElement);
+    const styles = getComputedStyle(panel);
     const token = (name, fallback) => styles.getPropertyValue(name).trim() || styles.getPropertyValue(fallback).trim();
     palette = {
       action: token('--sd-action', '--blue-dark'), edge: token('--sd-edge', '--blue'), pin: token('--sd-pin', '--cyan'),
-      ink: token('--muted'), paper: token('--sd-surface', '--paper-2'), border: token('--line-strong'), text: token('--ink')
+      ink: token('--muted'), paper: token('--paper-2', '--paper'), border: token('--line-strong'), text: token('--ink')
     };
   }
   readPalette();
@@ -358,30 +359,30 @@
     const [u, v] = points.get(edge.to);
     const dx = u - x;
     const dy = v - y;
-    const lane = (y + v) / 2;
-    // The diagonal archive links meet the same hub from opposite sides.
-    // Use 45° bends on wide maps and a direct line on narrow ones.
-    const bend = Math.sign(dx) * Math.abs(dy) / 2;
-    const joints = dy && Math.abs(dx) > Math.abs(dy) ? [[x + bend, lane], [u - bend, lane]] : [];
+    // The cubic drives both the wire and the light travelling along it.
+    const bend = height * .11;
+    const horizontal = dy === 0;
+    const vertical = dx === 0;
+    const biasX = vertical ? (x < width / 2 ? 1 : -1) * Math.min(bend, width * .05) : 0;
+    const biasY = horizontal ? (y < height / 2 ? bend : -bend) : 0;
+    const ax = x + dx * .48 + biasX, ay = y + dy * .12 + biasY;
+    const bx = u - dx * .48 + biasX, by = v - dy * .12 + biasY;
     const path = new Path2D();
     path.moveTo(x, y);
-    const segments = [];
-    let length = 0;
-    let [a, b] = [x, y];
-    for (const [c, d] of [...joints, [u, v]]) {
-      path.lineTo(c, d);
-      const size = Math.hypot(c - a, d - b);
-      if (size) segments.push({ a, b, dx: c - a, dy: d - b, start: length, size });
-      length += size;
-      [a, b] = [c, d];
-    }
+    path.bezierCurveTo(ax, ay, bx, by, u, v);
+    const point = t => {
+      const s = 1 - t;
+      return [s ** 3 * x + 3 * s * t * (s * ax + t * bx) + t ** 3 * u,
+        s ** 3 * y + 3 * s * t * (s * ay + t * by) + t ** 3 * v];
+    };
+    const [midX, midY] = point(.5);
     // Stagger the three vertical labels away from the two diagonal ones on phones.
-    const labelX = Math.round((x + u) / 2);
-    const labelY = Math.round(lane + (!dx && width < 410 ? 26 : 0));
+    const labelX = Math.round(midX);
+    const labelY = Math.round(midY + (vertical && width < 470 ? 28 : 0));
     const halfWidth = Math.ceil(ctx.measureText(edge.label).width / 2) + (width < 360 ? 3 : 7);
     const box = new Path2D();
-    box.roundRect(labelX - halfWidth + .5, labelY - 9.5, halfWidth * 2 - 1, 19, 2);
-    return { ...edge, path, segments, length, labelX, labelY, box };
+    box.roundRect(labelX - halfWidth + .5, labelY - 9.5, halfWidth * 2 - 1, 19, 9);
+    return { ...edge, path, point, labelX, labelY, box };
   }
 
   function resizeTopology() {
@@ -413,8 +414,7 @@
     });
     routes = topology.edges
       .filter(edge => positions.has(edge.from) && positions.has(edge.to))
-      .map(edge => route(edge, positions))
-      .filter(edge => edge.length > 0);
+      .map(edge => route(edge, positions));
     updateRoutes();
   }
 
@@ -450,14 +450,12 @@
     });
     if (pulse) {
       const progress = Math.max(0, (now - traceStart) / 320);
-      const distance = (pulse.to === highlighted ? 1 - progress : progress) * pulse.length;
-      const part = pulse.segments.find(s => distance <= s.start + s.size);
-      const t = (distance - part.start) / part.size;
+      const [x, y] = pulse.point(pulse.to === highlighted ? 1 - progress : progress);
       ctx.globalAlpha = 1;
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = 10;
       ctx.fillStyle = ctx.shadowColor = pin;
       ctx.beginPath();
-      ctx.arc(part.a + t * part.dx, part.b + t * part.dy, 3, 0, Math.PI * 2);
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
     }
@@ -499,19 +497,6 @@
   window.addEventListener('pagehide', () => { cancelAnimationFrame(frame); frame = 0; traceStart = 0; });
 
   // Make the server-rendered archive usable while loading and when offline.
-  function connectGitHubLinks(repository) {
-    const root = new URL('/', repository || location.href);
-    if (!repository) {
-      root.protocol = 'https:';
-      root.hostname = 'github.com';
-      root.port = '';
-    }
-    if (root.protocol !== 'https:' || root.host !== 'github.com') return;
-    document.querySelectorAll('a[data-github]').forEach(anchor => {
-      anchor.href = new URL(anchor.dataset.github, root).href;
-    });
-  }
-  connectGitHubLinks();
   for (const card of grid.querySelectorAll('.system-card[data-system]')) {
     const [code, layerName] = card.querySelector('.system-meta span').textContent.split(' / ');
     const layer = layerName.toLowerCase();
@@ -542,8 +527,6 @@
     const data = await response.json();
     if (!data.projects?.length || !data.topology?.nodes?.length) return;
     const index = new Map(data.projects.map(project => [project.id, project]));
-    const publishing = index.get('publishing-node');
-    if (publishing && repositoryLink(publishing)) connectGitHubLinks(publishing.repository);
     const cards = data.projects.map(renderCard);
     const { nodes, edges } = data.topology;
     const buttons = nodes.map(node => renderNode(node, index.get(node.id)));
@@ -552,6 +535,7 @@
     syncFilters(data.projects);
     grid.replaceChildren(...cards);
     nodeList.replaceChildren(...buttons);
+    window.SDMotion?.bindSpotlights?.(grid);
     if (count) count.textContent = `${pad(nodes.length)} NODES / ${pad(edges.length)} LINKS`;
     topology = data.topology;
     hovered = focused = null;

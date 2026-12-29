@@ -2,7 +2,9 @@
   'use strict';
 
   const devices = new Map([
-    ['iphone', [393, 852]], ['android', [412, 915]], ['se', [375, 667]]
+    ['iphone', [393, 852, 'iPhone 15 Pro']],
+    ['android', [412, 915, 'Android Flagship']],
+    ['se', [375, 667, 'Compact SE']]
   ]);
   // This map is also the complete enum of permitted article origins.
   const routes = new Map([
@@ -18,7 +20,7 @@
   const bay = byId('stage-bay');
   const chassis = stage.querySelector('.stage-chassis');
   const screen = byId('stage-screen');
-  const rotate = byId('stage-rotate');
+  const orientations = stage.querySelectorAll('[data-stage-orientation]');
   const open = byId('stage-open');
   const direct = byId('stage-direct');
   const deviceButtons = stage.querySelectorAll('[data-stage-device]');
@@ -61,21 +63,19 @@
     if (scale === lastScale) return;
     lastScale = scale;
     stage.style.setProperty('--frame-scale', String(scale));
-    byId('stage-scale').textContent = 'SCALE ' + Math.round(scale * 100) + '%';
+    byId('stage-scale').textContent = Math.round(scale * 100) + '%';
   }
   function sizeDevice() {
-    const [w, h] = devices.get(device);
+    const [w, h, name] = devices.get(device);
     const [width, height] = landscape ? [h, w] : [w, h];
     stage.classList.toggle('is-landscape', landscape);
     stage.style.setProperty('--frame-w', width + 'px');
     stage.style.setProperty('--frame-h', height + 'px');
-    byId('stage-viewport').textContent = width + ' × ' + height + ' CSS px';
-    rotate.setAttribute('aria-pressed', String(landscape));
-    rotate.title = landscape ? '切换至竖屏' : '切换至横屏';
-    rotate.setAttribute('aria-label', rotate.title);
+    byId('stage-viewport').textContent = width + ' × ' + height;
+    mark(orientations, 'stageOrientation', landscape ? 'landscape' : 'portrait');
     mark(deviceButtons, 'stageDevice', device);
-    const name = stage.querySelector('[data-stage-device][aria-pressed="true"]').firstChild.textContent.trim();
-    byId('stage-preset').textContent = name + (landscape ? ' / LANDSCAPE' : ' / PORTRAIT');
+    byId('stage-preset').textContent = name;
+    stage.dataset.device = device;
     fitFrame();
   }
   function showRoute(key, path) {
@@ -203,12 +203,14 @@
     rememberSelection();
     registrationCue();
   }));
-  rotate.addEventListener('click', () => {
-    landscape = !landscape;
+  orientations.forEach(button => button.addEventListener('click', () => {
+    const next = button.dataset.stageOrientation === 'landscape';
+    if (next === landscape) return;
+    landscape = next;
     sizeDevice();
     rememberSelection();
     registrationCue();
-  });
+  }));
   routeButtons.forEach(button => button.addEventListener('click', () => navigate(button.dataset.stageRoute)));
   byId('stage-refresh').addEventListener('click', () => {
     // Reload only the last validated route, including the current article and anchor.
@@ -221,11 +223,6 @@
     } catch { /* Reload only a validated, local destination. */ }
     frame.setAttribute('src', currentPath);
   });
-  themeButtons.forEach(button => button.addEventListener('click', () => {
-    const selection = button.dataset.stageTheme;
-    if (selection === 'light') window.SodTheme?.set('light');
-    else if (selection === 'obsidian' || selection === 'titanium') window.SodTheme?.setVariant(selection, true);
-  }));
   window.SodTheme?.subscribe(() => syncTheme(window.SodTheme));
   narrow.addEventListener('change', () => narrow.matches ? unmount() : mount());
   reduced.addEventListener('change', () => {

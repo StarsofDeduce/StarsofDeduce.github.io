@@ -12,7 +12,7 @@
   const counter = document.getElementById('boot-percent');
   const phaseName = document.getElementById('boot-phase');
   const skipButton = document.getElementById('boot-skip');
-  const shutterTime = 160;
+  const revealTime = 160;
   const isRunning = () => !boot.hidden;
   let frame = 0;
   let timer = 0;
@@ -30,29 +30,32 @@
     window.SDMotion?.cancelWithin(boot);
     const restore = document.activeElement === skipButton && returnFocus?.isConnected;
     boot.hidden = true;
-    boot.classList.remove('is-revealing', 'has-motion-stroke');
+    boot.classList.remove('is-revealing');
+    boot.style.removeProperty('--boot-progress');
     if (restore) returnFocus.focus({ preventScroll: true });
     returnFocus = null;
   }
 
-  function stroke(duration) {
-    const path = boot.querySelector('[data-build="1"] path');
+  // Draw the pill and card outlines along with the portrait. Keep dashed guides intact.
+  function stroke(group, duration) {
+    const paths = [...group.querySelectorAll(':is(path, circle, rect):not([stroke-dasharray])')];
     const motion = window.SDMotion;
-    if (!path || !motion || !window.anime?.svg?.createDrawable) return;
+    if (!paths.length || !motion || !window.anime?.svg?.createDrawable) return;
     const attributes = ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset'];
-    const original = attributes.map(name => path.getAttribute(name));
-    motion.play('boot-stroke', path, anime => {
-      boot.classList.add('has-motion-stroke');
-      const drawable = anime.svg.createDrawable(path);
-      const instance = anime.animate(drawable, { draw: ['0 0', '0 1'], duration, ease: 'outQuad' });
+    const original = paths.map(path => attributes.map(name => path.getAttribute(name)));
+    motion.play('boot-stroke', group, anime => {
+      const drawable = anime.svg.createDrawable(paths);
+      const instance = anime.animate(drawable, {
+        draw: ['0 0', '0 1'], ease: 'outQuad', duration: duration - (paths.length - 1) * 12,
+        delay: anime.stagger(12)
+      });
       return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
     }, () => {
-      // createDrawable writes SVG attributes on the source path. Restore them
-      // before replay, including when the stroke was interrupted mid-draw.
-      attributes.forEach((name, i) => {
-        if (original[i] === null) path.removeAttribute(name);
-        else path.setAttribute(name, original[i]);
-      });
+      paths.forEach((path, index) => attributes.forEach((name, i) => {
+        const value = original[index][i];
+        if (value === null) path.removeAttribute(name);
+        else path.setAttribute(name, value);
+      }));
     });
   }
 
@@ -62,12 +65,12 @@
     try { sessionStorage.setItem(key, '1'); } catch { /* The overlay never depends on storage. */ }
     returnFocus = document.activeElement;
     const token = generation;
-    const buildTime = explicit ? 1040 : 820;
-    const scale = buildTime / 820;
-    const boundaries = [0, 160, 340, 560].map(time => time * scale);
+    const buildTime = 820;
+    const boundaries = [0, 160, 340, 560];
     let start;
     boot.hidden = false;
     delete boot.dataset.phase;
+    if (counter) counter.textContent = '000%';
     groups.forEach(part => part.classList.remove('is-built'));
     steps.forEach(step => step.classList.remove('is-active', 'is-done'));
 
@@ -84,7 +87,12 @@
           item.classList.toggle('is-active', i + 1 === phase);
           item.classList.toggle('is-done', i + 1 < phase);
         });
-        groups.forEach(part => part.classList.toggle('is-built', Number(part.dataset.build) <= phase));
+        groups.forEach(part => {
+          const step = Number(part.dataset.build);
+          if (step > phase || part.classList.contains('is-built')) return;
+          part.classList.add('is-built');
+          if (step === phase && progress < 1) stroke(part, (boundaries[step] ?? buildTime) - boundaries[step - 1]);
+        });
       }
       boot.style.setProperty('--boot-progress', String(progress));
       if (counter) counter.textContent = `${String(Math.floor(progress * 100)).padStart(3, '0')}%`;
@@ -93,7 +101,7 @@
         frame = 0;
         steps.forEach(step => step.classList.add('is-done'));
         boot.classList.add('is-revealing');
-        timer = setTimeout(() => { if (token === generation) skip(); }, shutterTime);
+        timer = setTimeout(() => { if (token === generation) skip(); }, revealTime);
       }
     }
     function begin() {
@@ -104,7 +112,6 @@
       if (reduced()) return skip();
       start = performance.now();
       draw(start);
-      stroke(boundaries[1]);
     }
     // A cold compositor can spend several phases on the very first paint.
     // The plate and skip controls are available immediately. Bound the wait

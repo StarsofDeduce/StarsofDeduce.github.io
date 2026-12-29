@@ -10,6 +10,9 @@
   const toc = document.getElementById('toc-list');
   const rail = toc.closest('.article-rail');
   const topbar = document.querySelector('.topbar');
+  const controls = stage.querySelector('.reading-controls');
+  const articleHeader = stage.querySelector('.article-header');
+  const nextArticle = document.getElementById('reader-next');
   const pager = document.getElementById('article-pager');
   const related = document.getElementById('related-posts');
   const tocDrawer = document.getElementById('mobile-toc-drawer');
@@ -26,6 +29,37 @@
     overview: '← 返回总览', intel: '← 返回档案目录', systems: '← 返回解决方案',
     lab: '← 返回实验终端', identity: '← 返回个人档案'
   };
+  // Normalize the shared profile and repository links before the offline
+  // system cards read them. The site link policy handles external navigation.
+  const profileRoot = new URL('/', location.href);
+  profileRoot.protocol = 'https:';
+  profileRoot.hostname = 'github.com';
+  profileRoot.port = '';
+  document.querySelectorAll('a[data-github]').forEach(anchor => {
+    anchor.href = new URL(anchor.dataset.github, profileRoot).href;
+  });
+  nextArticle.addEventListener('click', () => pager.querySelector('[rel="next"]')?.click());
+
+  // Both entry points cycle through the same presets on compact screens.
+  const presets = [...topbar.querySelectorAll('[data-theme-preset]')];
+  const cycle = topbar.querySelector('.theme-toggle');
+  const nextPreset = () => presets[(presets.findIndex(button => button.classList.contains('is-active')) + 1) % presets.length];
+  function labelCycle() {
+    cycle.setAttribute('aria-label', '切换至' + nextPreset().textContent + '主题');
+  }
+  cycle.addEventListener('click', () => nextPreset().click());
+  document.addEventListener('sod:themechange', labelCycle);
+  document.addEventListener('DOMContentLoaded', labelCycle, { once: true });
+
+  const nav = topbar.querySelector('.primary-nav');
+  function alignNav() {
+    window.SDMotion?.glidePill?.(nav, nav.querySelector('.is-active'));
+  }
+  if (window.ResizeObserver) new ResizeObserver(alignNav).observe(nav);
+  else window.addEventListener('resize', alignNav);
+  document.fonts?.ready.then(alignNav);
+  alignNav();
+
   function getOrigin(from) {
     if (views.includes(from)) return from;
     try {
@@ -120,7 +154,7 @@
     preserveAnchor(() => { focused = document.body.classList.toggle('is-focus-mode', Boolean(enabled)); });
     focusButtons.forEach(button => {
       button.setAttribute('aria-pressed', String(focused));
-      if (button.id === 'focus-toggle') button.textContent = focused ? '退出专注' : '专注阅读';
+      if (button.id === 'focus-toggle') button.querySelector('span').textContent = focused ? '退出专注' : '专注';
     });
     savePreference(focusKey, focused);
     scheduleUpdate();
@@ -155,7 +189,10 @@
     button.addEventListener('click', toggleFocus);
   });
   document.addEventListener('keydown', event => {
-    if (!origin || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'f') return;
+    if (!origin || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const exitFocus = event.key === 'Escape' && document.body.classList.contains('is-focus-mode');
+    if (!exitFocus && event.key.toLowerCase() !== 'f') return;
+    if (exitFocus && (document.fullscreenElement || document.querySelector('#audio-deck:not([hidden])'))) return;
     if (document.querySelector('dialog[open]') || event.target.isContentEditable ||
         event.target.closest?.('input, textarea, select, dialog, [role="dialog"], [role="textbox"]')) return;
     event.preventDefault();
@@ -167,7 +204,8 @@
   }
 
   function headerHeight() {
-    return getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0;
+    const layout = getComputedStyle(topbar);
+    return layout.position === 'sticky' ? topbar.offsetHeight + (parseFloat(layout.top) || 0) : 0;
   }
 
   function scrollToSection(heading, smooth) {
@@ -252,6 +290,7 @@
     for (const item of section.items) {
       if (!item.offsetHeight) continue;
       const list = item.parentElement;
+      list.style.setProperty('--toc-center', (item.offsetTop + item.offsetHeight / 2) + 'px');
       list.style.setProperty('--toc-y', `${item.offsetTop}px`);
       list.style.setProperty('--toc-height', `${item.offsetHeight}px`);
     }
@@ -293,6 +332,7 @@
   function updateProgress() {
     frame = 0;
     if (!origin || !document.body.classList.contains('is-content-ready')) return;
+    controls.classList.toggle('is-docked', articleHeader.getBoundingClientRect().bottom < headerHeight());
     const total = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = total > 0 ? Math.max(0, Math.min(1, window.scrollY / total)) : 1;
     const percent = Math.round(ratio * 100);
@@ -450,6 +490,7 @@
     }
     addNeighbor(sorted[position - 1], 'prev', '← 上一篇');
     addNeighbor(sorted[position + 1], 'next', '下一篇 →');
+    nextArticle.hidden = !sorted[position + 1];
 
     const tags = new Set(tagsOf(current).map(tag => tag.trim().toLowerCase()));
     const matches = sorted.filter(post => post.id !== current.id).map(post => ({
@@ -471,8 +512,10 @@
   function renderMetadata(post) {
     document.title = `${post.title || content.querySelector('h1')?.textContent || '文章档案'} · StarsofDeduce`;
     document.querySelector('meta[name="description"]').content = post.description || 'StarsofDeduce 的文章档案';
-    // Count Han characters and English words in rendered text, not markup, URLs or reader controls.
-    const chars = content.textContent.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:['’\-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
+    // Use the same index count as Desk. The cached index uses zero for missing counts.
+    const chars = Number.isSafeInteger(post.chars) && post.chars > 0
+      ? post.chars
+      : content.textContent.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:['’\-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
     readerDate.textContent = post.date || '';
     if (post.date) readerDate.dateTime = post.date;
     const tags = tagsOf(post);
@@ -480,12 +523,9 @@
     tagList.setAttribute('role', 'group');
     tagList.setAttribute('aria-label', '标签');
     for (const tag of tags.length ? tags : ['GENERAL']) tagList.append(element('span', tag, 'meta-tag'));
-    metaBox.replaceChildren(
-      element('span', `FILE / ${post.id.toUpperCase()}`),
-      element('span', `DATE / ${post.date || 'UNFILED'}`),
-      element('span', `SIZE / ${chars} 字`),
-      tagList
-    );
+    const size = element('span', chars + ' 字', 'meta-size');
+    size.title = post.id;
+    metaBox.replaceChildren(size, tagList);
   }
 
   function showError(error) {
@@ -540,6 +580,8 @@
     sectionObserver = null;
     sections = [];
     currentSection = null;
+    controls.classList.remove('is-docked');
+    nextArticle.hidden = true;
     cancelAnimationFrame(frame);
     frame = 0;
     if (tocDrawer.open) tocDrawer.close();
@@ -547,6 +589,7 @@
     document.body.classList.remove('is-content-ready', 'is-focus-mode', 'is-font-sm', 'is-font-md', 'is-font-lg');
     for (const node of [content, toc, mobileToc, related, pager, metaBox]) node.replaceChildren();
     for (const list of [toc, mobileToc]) {
+      list.style.removeProperty('--toc-center');
       list.style.removeProperty('--toc-y');
       list.style.removeProperty('--toc-height');
     }

@@ -27,10 +27,10 @@
     else settle();
   }
   const adapter = instance => ({ stop: () => instance.pause(), finished: instance.then(() => undefined) });
-  const classicElements = [stage, byId('clock'), byId('next-panel').parentElement,
-    byId('mobile-audio-toggle'), systemIndex.parentElement];
+  const classicElements = [stage, byId('clock'), byId('next-panel'), byId('replay-intro'),
+    byId('mobile-audio-toggle')];
   const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
-    byId('reading-progress'), byId('reading-state'), byId('back-top').parentElement, meter.querySelector('.access-state').parentElement];
+    byId('reading-progress'), byId('reading-state'), byId('back-top')];
   let currentView;
   let indexedPosts = [];
   let returnFocus, returnScroll = 0;
@@ -82,7 +82,8 @@
       } else link.removeAttribute('aria-current');
     });
     byId('channel-status').textContent = reading ? 'DOCUMENT CHANNEL' : channels[view];
-    meter.setAttribute('aria-label', reading ? '读取权限' : '系统索引 2410 · 在线');
+    const nav = shell.querySelector('.primary-nav');
+    window.SDMotion?.glidePill?.(nav, nav.querySelector('.is-active'));
     if (reading) return syncMotion();
     description.content = indexDescription;
     document.dispatchEvent(new CustomEvent('sod:viewchange', { bubbles: true, detail: { view } }));
@@ -106,7 +107,7 @@
       }
     }
     if (!returning && same) {
-      if (traversal) window.scrollTo({ top: top || 0, behavior: 'instant' });
+      window.scrollTo({ top: top || 0, behavior: 'instant' });
       return;
     }
     if (returning) window.SodPost.closeArticle();
@@ -114,10 +115,10 @@
     currentView = view;
     stage.classList.toggle('is-returning', returning);
     showPage(view, false);
-    const brief = document.querySelector(`[data-panel="${view}"] .section-brief`);
-    if (brief) play('route-rule', brief, anime => adapter(anime.animate(brief, {
-      '--relay': [0, 1], delay: 120, duration: 90, ease: 'outQuad'
-    })), () => brief.style.setProperty('--relay', '1'));
+    const masthead = byId(view).querySelector('.editorial-head');
+    if (masthead) play('masthead', masthead, anime => adapter(anime.animate(masthead, {
+      opacity: [.6, 1], duration: 200, ease: 'outQuad'
+    })), () => masthead.style.removeProperty('opacity'));
     if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
     if (returning && same) returnFocus?.focus({ preventScroll: true });
     window.scrollTo({ top: top || 0, behavior: 'instant' });
@@ -210,20 +211,27 @@
     syncFullscreen();
   });
 
+  meter.addEventListener('dblclick', event => {
+    if (event.button === 0) shell.querySelector('.desk-portal-btn').click();
+  });
   const mobileAudio = byId('mobile-audio-toggle');
   if (window.SodAudio) {
     const syncPlayback = ({ playing }) => {
       mobileAudio.classList.toggle('is-playing', playing);
       mobileAudio.setAttribute('aria-pressed', String(playing));
+      mobileAudio.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
     };
     mobileAudio.addEventListener('click', () => window.SodAudio.toggle());
     window.SodAudio.subscribe(syncPlayback);
     syncPlayback(window.SodAudio.getEnergy());
   }
 
+  window.SDMotion?.bindSpotlights?.(stage);
+
   // Hero motion: retain the elapsed time on pause, but restart a full cycle on manual selection.
   const overview = document.querySelector('.overview-panel');
-  const sequence = overview.querySelector('.hero-sequence');
+  const hero = overview.querySelector('.hero-slides');
+  const sequence = hero.querySelector('.hero-sequence');
   const slides = overview.querySelectorAll('[data-hero-slide]');
   const dots = sequence.querySelectorAll('[data-hero-to]');
   const playback = byId('hero-playback');
@@ -293,8 +301,8 @@
   function translate(x, y) {
     px = x;
     py = y;
-    overview.style.setProperty('--px', x.toFixed(4));
-    overview.style.setProperty('--py', y.toFixed(4));
+    hero.style.setProperty('--px', x.toFixed(4));
+    hero.style.setProperty('--py', y.toFixed(4));
   }
 
   function easePointer() {
@@ -313,7 +321,7 @@
       if (px || py) translate(0, 0);
     }
     if (!reader.hidden || currentView !== 'overview') controlsHovered = false;
-    heroFocused = overview.querySelector('.hero-slides').contains(document.activeElement);
+    heroFocused = hero.contains(document.activeElement);
     if (document.activeElement !== playback) explicitPlay = false;
     if (explicitPlay) heroFocused = false;
     if (blocked || (controlsHovered && !explicitPlay) || heroFocused || userPaused) {
@@ -325,9 +333,9 @@
     }
   }
 
-  overview.addEventListener('pointermove', event => {
+  hero.addEventListener('pointermove', event => {
     if (motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
-    const rect = overview.getBoundingClientRect();
+    const rect = hero.getBoundingClientRect();
     const clamp = n => Math.max(-1, Math.min(1, n));
     targetX = clamp(2 * (event.clientX - rect.left) / rect.width - 1);
     targetY = clamp(2 * (event.clientY - rect.top) / rect.height - 1);
@@ -345,17 +353,19 @@
       syncMotion();
     });
   });
-  overview.addEventListener('pointerleave', () => {
+  hero.addEventListener('pointerleave', () => {
     targetX = targetY = 0;
     if (!pointerFrame && (px || py)) pointerFrame = requestAnimationFrame(easePointer);
   });
   dots.forEach(dot => dot.addEventListener('click', () => setHero(Number(dot.dataset.heroTo))));
+  sequence.querySelectorAll('[data-hero-step]').forEach(button => {
+    button.addEventListener('click', () => setHero(activeHero + Number(button.dataset.heroStep)));
+  });
   overview.addEventListener('focusin', syncMotion);
   overview.addEventListener('focusout', () => queueMicrotask(syncMotion));
   playback.addEventListener('click', () => {
     userPaused = !userPaused;
     explicitPlay = !userPaused;
-    playback.textContent = userPaused ? '播放' : '暂停';
     playback.setAttribute('aria-pressed', String(userPaused));
     playback.setAttribute('aria-label', userPaused ? '播放自动轮播' : '暂停自动轮播');
     syncMotion();
@@ -536,6 +546,15 @@
     tagGroup.classList.add('is-measured');
     tagRail.classList.toggle('is-overflowing', !expanded && outside > 0);
     tagRail.style.setProperty('--rail-size', `${Math.min(capacity, size).toFixed(2)}px`);
+    // Paint the glider outside the set of measured children. Its dimensions
+    // never contribute to the whole-chip run or the selected pivot index.
+    const active = tagRail.querySelector('.is-active');
+    if (active) {
+      tagRail.style.setProperty('--chip-x', active.offsetLeft + 'px');
+      tagRail.style.setProperty('--chip-y', active.offsetTop + 'px');
+      tagRail.style.setProperty('--chip-w', active.offsetWidth + 'px');
+      tagRail.style.setProperty('--chip-h', active.offsetHeight + 'px');
+    }
     revealRun(expanded ? 0 : starts[start], !expanded && (tagPivot != null || tagScrolling));
     tagStart = start; tagEnd = end; tagPivot = null; tagScrolling = false;
   }
@@ -627,7 +646,7 @@
       const description = post.description || post.excerpt || '';
       const summary = !searchHits(description) && post.excerpt && searchHits(post.excerpt) ? post.excerpt : description;
       const preview = summary && (grid || searchHits(summary)) ? `<span class="forum-description">${mark(summary)}</span>` : '';
-      return `<a class="forum-row" href="./post.html?id=${escapeHTML(post.id)}&amp;from=intel" target="_self">
+      return `<a class="forum-row sd-spotlight" data-spotlight-card href="./post.html?id=${escapeHTML(post.id)}&amp;from=intel" target="_self">
         <span class="forum-index">${pad(i + 1)}</span>
         <div class="forum-title"><strong>${mark(post.title)}</strong>${preview}
           <small>${mark(post.tags.join(' / ') || '未分类')}</small>
@@ -637,6 +656,7 @@
       </a>`;
     }).join('') || '<div class="forum-loading forum-empty"><strong>没有匹配的档案</strong><p>换一个关键词，或清除筛选查看全部文章。</p><button type="button" class="action-button" data-clear-filters>清除筛选</button></div>';
     window.applyLinkPolicy?.(list);
+    window.SDMotion?.bindSpotlights?.(list);
   }
 
   function setLayout(layout) {
@@ -681,19 +701,23 @@
   });
 
   function renderHome() {
-    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
-      <div class="dispatch-head">
-        <span class="dispatch-index">${pad(i + 1)}</span>
-        <span class="dispatch-tag">${escapeHTML(post.tags[0] || 'NOTE')}</span>
+    home.innerHTML = indexedPosts.slice(0, 4).map((post, i) => `<a class="dispatch-card sd-spotlight" data-spotlight-card href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
+      <div class="card-caption"><span class="dispatch-index">${pad(i + 1)} / ${i ? 'DISPATCH' : 'LATEST'}</span>
+        <time>${escapeHTML(post.date || 'UNFILED')}</time>
       </div>
       <strong>${escapeHTML(post.title)}</strong>
       <p class="dispatch-excerpt">${escapeHTML(post.excerpt || post.description)}</p>
       <div class="dispatch-foot">
-        <time>${escapeHTML(post.date || 'UNFILED')}</time>
-        <span class="dispatch-arrow">读取 →</span>
+        ${post.tags.slice(0, 2).map(tag => `<span class="spec-chip">${escapeHTML(tag)}</span>`).join('')}
+        <span class="card-link">阅读全文 →</span>
       </div>
     </a>`).join('');
     window.applyLinkPolicy?.(home);
+    window.SDMotion?.bindSpotlights?.(home);
+  }
+
+  function displayCount(key, count) {
+    for (const prefix of ['id', 'home']) byId(prefix + '-stat-' + key).textContent = pad(count);
   }
 
   const fallbackDomains = [
@@ -723,7 +747,7 @@
 
     const sorted = domains.slice().sort((a, b) => b.count - a.count);
     const total = sorted.reduce((sum, domain) => sum + domain.count, 0);
-    byId('id-stat-skills').textContent = pad(total);
+    displayCount('skills', total);
     byId('matrix-total').textContent = total + ' SKILLS · ' + sorted.length + ' DOMAINS';
     const list = byId('domain-list');
     list.replaceChildren(...sorted.map(({ name, count, summary }) => {
@@ -742,12 +766,12 @@
   async function loadSystemCount() {
     try {
       const { projects } = await (await get('./data/projects.json')).json();
-      if (Array.isArray(projects)) byId('id-stat-systems').textContent = pad(projects.length);
+      if (Array.isArray(projects)) displayCount('systems', projects.length);
     } catch { /* Keep the offline count in the brief. */ }
   }
 
   function renderBuildLog() {
-    byId('id-stat-posts').textContent = pad(indexedPosts.length);
+    displayCount('posts', indexedPosts.length);
     const list = byId('build-list');
     list.replaceChildren(...indexedPosts.map(post => {
       const item = document.createElement('li');

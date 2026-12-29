@@ -62,9 +62,9 @@
   function cacheColors() {
     const style = getComputedStyle(document.documentElement);
     colors = {
-      pin: style.getPropertyValue('--sd-pin').trim() || '#185c9f',
-      action: style.getPropertyValue('--sd-action').trim() || '#1267b5',
-      edge: style.getPropertyValue('--sd-edge').trim() || '#2782d5'
+      pin: style.getPropertyValue('--sd-pin').trim() || '#1E40AF',
+      action: style.getPropertyValue('--sd-action').trim() || '#1D4ED8',
+      edge: style.getPropertyValue('--sd-edge').trim() || '#2563EB'
     };
   }
   cacheColors();
@@ -129,47 +129,61 @@
     return sum > 0;
   }
 
-  // Keep edges on the backing pixel grid. Read only FFT values and cached
-  // colors here, even while Studio is being resized in a separate window.
+  // Cache the vertical reflection at backing resolution. Round caps remain
+  // circular even when a quiet band collapses into a single point.
+  const rest = [.16, .32, .52, .25, .4, .65, .46, .24, .5, .32, .18, .27];
+  let reflection, reflectionHeight;
   function drawSpectrum(live, elapsed) {
     if (!ctx) return;
     const { width, height } = spectrum;
     const step = width / peaks.length;
-    const bar = Math.max(1, Math.round(step * .6));
-    const base = Math.max(2, Math.round(height * .1));
-    const cap = Math.max(1, Math.round(height * .055));
-    const range = height - base - 2 * cap;
+    const bar = Math.max(1, Math.min(step * .56, height * .15));
+    const range = Math.max(0, height * .9 - bar);
+    if (!reflection || reflectionHeight !== height) {
+      reflection = ctx.createLinearGradient(0, height, 0, 0);
+      reflection.addColorStop(0, colors.edge);
+      reflection.addColorStop(.65, colors.action);
+      reflection.addColorStop(1, colors.pin);
+      reflectionHeight = height;
+    }
     ctx.clearRect(0, 0, width, height);
-
+    ctx.strokeStyle = reflection;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = bar;
     for (let i = 0; i < peaks.length; i++) {
-      const x = Math.round((i + .5) * step - bar / 2);
-      const major = i % 3 === 0;
-      if (!live) {
-        peaks[i] = 0;
-        const h = base + (major ? cap * 2 : 0);
-        ctx.fillStyle = major ? colors.pin : colors.edge;
-        ctx.globalAlpha = major ? .95 : .65;
-        ctx.fillRect(x, height - h - cap, bar, h);
-        continue;
-      }
-      // A fast attack catches transients. Release is independent of refresh rate.
-      let peak = 0;
-      for (let bin = bandEdges[i]; bin < bandEdges[i + 1]; bin++) peak = Math.max(peak, bins[bin]);
-      const target = Math.min(1, peak / 255 * 1.08 + energy.overall * .18);
-      const ease = 1 - Math.exp(-elapsed / (target > peaks[i] ? 32 : 155));
-      peaks[i] += (target - peaks[i]) * ease;
-      const h = base + Math.round(peaks[i] * range);
-      ctx.fillStyle = colors.edge;
-      ctx.globalAlpha = .64 + .32 * peaks[i];
-      ctx.fillRect(x, height - h - cap, bar, h);
-      ctx.fillStyle = colors.action;
-      ctx.globalAlpha = 1;
-      ctx.fillRect(x, height - h - cap, bar, cap);
+      if (live) {
+        let peak = 0;
+        for (let bin = bandEdges[i]; bin < bandEdges[i + 1]; bin++) peak = Math.max(peak, bins[bin]);
+        const target = Math.min(1, peak / 255 * 1.08 + energy.overall * .18);
+        const ease = 1 - Math.exp(-elapsed / (target > peaks[i] ? 32 : 155));
+        peaks[i] += (target - peaks[i]) * ease;
+      } else peaks[i] = 0;
+      const x = (i + .5) * step;
+      const half = Math.max(.1, (live ? peaks[i] : rest[i]) * range / 2);
+      ctx.globalAlpha = live ? .58 + peaks[i] * .42 : .74;
+      ctx.beginPath();
+      ctx.moveTo(x, height / 2 - half);
+      ctx.lineTo(x, height / 2 + half);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
 
+  const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  const timeline = deck.querySelector('.deck-header') && document.createElement('div');
+  if (timeline) {
+    timeline.className = 'deck-timeline';
+    timeline.setAttribute('aria-hidden', 'true');
+    timeline.append(document.createElement('span'), document.createElement('span'));
+    progress.after(timeline);
+  }
   function updateProgress() {
+    if (timeline && !deck.hidden) {
+      const elapsed = formatTime(audio.currentTime);
+      const total = Number.isFinite(audio.duration) ? formatTime(audio.duration) : '–:––';
+      if (timeline.firstChild.textContent !== elapsed) timeline.firstChild.textContent = elapsed;
+      if (timeline.lastChild.textContent !== total) timeline.lastChild.textContent = total;
+    }
     progress.value = Number.isFinite(audio.duration) && audio.duration > 0
       ? Math.min(1, audio.currentTime / audio.duration) : 0;
   }
@@ -208,7 +222,7 @@
   if (ctx && 'ResizeObserver' in window) {
     new ResizeObserver(([{ contentRect }]) => {
       if (!contentRect.width || !contentRect.height) return;
-      const ratio = Math.max(1, Math.min(3, window.devicePixelRatio));
+      const ratio = Math.max(2, Math.min(3, window.devicePixelRatio));
       spectrum.width = Math.round(contentRect.width * ratio);
       spectrum.height = Math.round(contentRect.height * ratio);
       redraw();
@@ -389,6 +403,8 @@
     resetLevel();
     const percent = Math.round(preferredVolume * 100);
     volume.value = String(percent);
+    volume.style.setProperty('--sd-volume', percent + '%');
+    volume.setAttribute('aria-valuetext', percent + '%');
     level.value = String(percent).padStart(2, '0');
     write(keys.volume, preferredVolume);
   }
@@ -446,7 +462,7 @@
     deckToggle.focus({ preventScroll: true });
   });
 
-  audio.addEventListener('loadedmetadata', restorePosition);
+  audio.addEventListener('loadedmetadata', () => { restorePosition(); updateProgress(); });
   audio.addEventListener('volumechange', redraw);
   audio.addEventListener('playing', () => {
     if (audio.paused) return;
@@ -482,7 +498,7 @@
     if (event.persisted) restore();
     else redraw();
   });
-  document.addEventListener('sod:themechange', () => { cacheColors(); redraw(); });
+  document.addEventListener('sod:themechange', () => { cacheColors(); reflection = null; redraw(); });
   motion.addEventListener('change', redraw);
 
   window.SodAudio = {

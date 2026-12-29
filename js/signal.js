@@ -49,12 +49,17 @@
   let colors;
 
   function cacheColors() {
-    const style = getComputedStyle(document.documentElement);
+    const root = document.documentElement;
+    const style = getComputedStyle(root);
+    const dark = root.dataset.theme === 'dark';
+    const titanium = dark && root.dataset.darkVariant === 'titanium';
     colors = {
-      pin: style.getPropertyValue('--sd-pin').trim() || '#185c9f',
-      surface: style.getPropertyValue('--sd-surface').trim() || '#f7fbff',
-      ink: style.getPropertyValue('--sd-action').trim() || '#1267b5',
-      accent: style.getPropertyValue('--sd-edge').trim() || '#2782d5'
+      pin: style.getPropertyValue('--sd-pin').trim() || '#1E40AF',
+      ink: style.getPropertyValue('--sd-ink').trim() || '#0B0F19',
+      accent: style.getPropertyValue('--sd-edge').trim() || '#2563EB',
+      glass: titanium ? '#DCE4EF' : dark ? '#79BDFF' : '#2147D9',
+      highlight: titanium ? '#FFFFFF' : dark ? '#E2F2FF' : '#1D4ED8',
+      dark
     };
   }
   cacheColors();
@@ -122,7 +127,7 @@
       const point = rotate([x * sx, y * sy, z * sz], ax, ay, t * .24);
       [x, y, z] = rotate(point, pitch, yaw, 0);
       const perspective = 1.9 / (2.7 - z);
-      return [x * scale * perspective, y * scale * perspective, z];
+      return [x * scale * perspective, y * scale * perspective, z, x, y];
     });
   }
 
@@ -177,7 +182,7 @@
     const config = isLab ? labConfig : headerConfig;
     const points = project(config, isLab ? labTime : headerTime, energy?.bass || 0, canvas === rotor);
     const light = (energy?.mid || 0) * config.audioGain;
-    const { ink, accent, pin, surface } = colors;
+    const { ink, accent, pin, glass, highlight, dark } = colors;
     const extent = Math.max(...points.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
     const scale = size * Math.min(1, (isLab ? .4 : .455) / extent);
     const projected = points.map(([x, y, z]) => [size / 2 + x * scale, size / 2 + y * scale, z]);
@@ -192,26 +197,49 @@
 
     const count = config.density * edges.length;
     const edgeCount = Math.ceil(count);
-    // Projected winding separates the near and far faces. Fade the facets as
-    // density drops, so the sparse wire mode never grows phantom diagonals.
+
+    // Use camera-space normals before perspective division. A broad softbox
+    // and a narrow reflection give neighboring planes distinct moving tones.
     const fill = clamp((config.density - .55) / .45, 0, 1);
     if (fill) {
       const faces = facets.map(([a, b, c]) => {
-        const [x, y, z] = projected[a], [u, v, w] = projected[b], [p, q, r] = projected[c];
-        const front = (u - x) * (q - y) > (p - x) * (v - y);
-        const facing = ((v - y) * (r - z) - (q - y) * (w - z)) / size;
-        return { x, y, u, v, p, q, front, facing, depth: z + w + r };
+        const [, , z, x, y] = points[a];
+        const [, , w, u, v] = points[b];
+        const [, , r, p, q] = points[c];
+        const nx = (v - y) * (r - z) - (w - z) * (q - y);
+        const ny = (w - z) * (p - x) - (u - x) * (r - z);
+        const nz = (u - x) * (q - y) - (v - y) * (p - x);
+        const length = Math.hypot(nx, ny, nz);
+        const front = nz * (2.7 - z) > nx * x + ny * y;
+        const diffuse = clamp((-.54 * nx - .72 * ny + .43 * nz) / length, 0, 1);
+        const specular = Math.pow(clamp((-.31 * nx - .42 * ny + .85 * nz) / length, 0, 1), 16);
+        return { a, b, c, front, diffuse, specular, depth: (z + w + r) / 3 };
       });
       faces.sort((a, b) => a.depth - b.depth);
-      for (const { x, y, u, v, p, q, front, facing } of faces) {
+      for (const { a, b, c, front, diffuse, specular, depth } of faces) {
+        const [x, y] = projected[a], [u, v] = projected[b], [p, q] = projected[c];
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(u, v);
         ctx.lineTo(p, q);
         ctx.closePath();
-        ctx.fillStyle = front && facing < 0 ? ink : accent;
-        ctx.globalAlpha = fill * (front ? clamp(.095 - facing * .24 + light * .06, .025, .24) : .025);
+        if (front) {
+          const tone = ctx.createLinearGradient(x, y, (u + p) / 2, (v + q) / 2);
+          tone.addColorStop(0, highlight);
+          tone.addColorStop(.36, glass);
+          tone.addColorStop(1, dark ? accent : ink);
+          ctx.fillStyle = tone;
+          ctx.globalAlpha = fill * (.085 + diffuse * .26 + depth * .06 + light * .05);
+        } else {
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = fill * .04;
+        }
         ctx.fill();
+        if (front && specular > .01) {
+          ctx.globalAlpha = fill * specular * .46;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+        }
       }
     }
 
@@ -222,9 +250,9 @@
     lines.sort((a, b) => a.depth - b.depth);
     for (const { a, b, rank, depth } of lines) {
       const near = clamp(.5 + depth * .7, 0, 1);
-      ctx.strokeStyle = depth < 0 ? accent : ink;
-      ctx.globalAlpha = Math.min(1, count - rank) * Math.min(1, .22 + near * .78 + light * .16);
-      ctx.lineWidth = (isLab ? .78 : .65) + near * .85 + light * .24;
+      ctx.strokeStyle = depth < -.2 ? accent : depth < .15 ? glass : dark ? highlight : ink;
+      ctx.globalAlpha = Math.min(1, count - rank) * Math.min(1, .15 + near * .85 + light * .12);
+      ctx.lineWidth = (isLab ? .72 : .55) + near * .75 + light * .16;
       ctx.beginPath();
       ctx.moveTo(projected[a][0], projected[a][1]);
       ctx.lineTo(projected[b][0], projected[b][1]);
@@ -233,19 +261,24 @@
     projected.sort((a, b) => a[2] - b[2]);
     for (const [x, y, z] of projected) {
       const near = clamp(.5 + z * .65, 0, 1);
-      const radius = (isLab ? 1.9 : 1.05) + near * (isLab ? 1.75 : 1.05);
+
+      const radius = (isLab ? 1.45 : .78) + near * (isLab ? 1.65 : .95);
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, radius * 4.5);
+      halo.addColorStop(0, glass);
+      halo.addColorStop(1, 'transparent');
+      ctx.fillStyle = halo;
+      ctx.globalAlpha = (.09 + near * .32 + light * .12) * (dark ? 1 : .58);
+      ctx.fillRect(x - radius * 5, y - radius * 5, radius * 10, radius * 10);
       ctx.globalAlpha = .5 + .5 * near;
-      ctx.fillStyle = pin;
+      ctx.fillStyle = dark ? highlight : pin;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fill();
-      if (near > .5) {
-        ctx.globalAlpha = clamp((near - .5) * 4, 0, 1);
-        ctx.fillStyle = surface;
-        ctx.beginPath();
-        ctx.arc(x, y, radius * .45, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.globalAlpha = .44 + near * .56;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(x, y, radius * .52, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (isLab) {
       ctx.save();

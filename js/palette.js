@@ -50,6 +50,45 @@
   let returnFocus;
   let composing = false;
 
+  // Geometry is local and fixed. Search results only supply escaped text.
+  const glyphs = {
+    'DESK OS': 'M3 4h18v13H3zM8 21h8m-4-4v4M3 8h18M9 8v9',
+    OVERVIEW: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+    INTEL: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',
+    SYSTEMS: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+    LAB: 'M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
+    IDENTITY: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+    MOBILE: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
+    MUSIC: 'M9 17V6l11-3v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    THEME: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 3v18M15 5v14M18 7v10',
+    COMMANDS: 'M5 6l6 6-6 6M13 18h7'
+  };
+  const aliases = { LIGHT: 'THEME', DARK: 'THEME', '切换音轨': 'MUSIC', CLASSIC: 'OVERVIEW' };
+  function glyph(hint, section) {
+    const name = aliases[hint] || hint;
+    const fallback = section.endsWith('ARCHIVES') ? glyphs.INTEL : section.endsWith('SYSTEMS') ? glyphs.SYSTEMS : glyphs.COMMANDS;
+    const path = Object.hasOwn(glyphs, name) ? glyphs[name] : fallback;
+    return `<svg class="cmd-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  }
+  const enter = hints?.querySelector('span:nth-child(2) kbd');
+  if (enter) {
+    enter.textContent = '↵';
+    enter.setAttribute('aria-label', 'Enter');
+  }
+
+  function show() {
+    dialog.showModal();
+    window.SDMotion?.play('palette', dialog, anime => {
+      const instance = anime.animate(dialog, {
+        scale: [.97, 1], opacity: [0, 1], duration: 180, ease: anime.spring({ duration: 180, bounce: .16 }).ease
+      });
+      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
+    }, () => {
+      dialog.style.removeProperty('transform');
+      dialog.style.removeProperty('opacity');
+    });
+  }
+
   function escapeHTML(value) {
     return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
   }
@@ -106,12 +145,12 @@
   ].map(([label, id, keywords]) => ({ label, hint: 'DESK APP', keywords, run: () => window.SodDesk.openApp(id) }));
 
   const controls = [
-    { label: '切换蓝图浅色 / 战术深色主题', hint: 'THEME', keywords: 'light dark blueprint tactical 明暗', run: () => window.SodTheme?.toggle() },
-    { label: '切换蓝图浅色 · Blueprint Light', hint: 'LIGHT', keywords: 'theme 主题 明亮', run: () => window.SodTheme?.set('light') },
+    { label: '切换浅色 / 深色主题', hint: 'THEME', keywords: 'light dark blueprint tactical 明暗', run: () => window.SodTheme?.toggle() },
+    { label: '陶瓷浅色 · Ceramic Light', hint: 'LIGHT', keywords: 'theme 主题 明亮 蓝图 blueprint', run: () => window.SodTheme?.set('light') },
     ...[
-      ['暗色样例 A · 黑曜石墨 (Obsidian)', 'obsidian'],
-      ['暗色样例 B · 钛金暖炭 (Titanium)', 'titanium']
-    ].map(([label, variant]) => ({ label, hint: 'DARK', keywords: 'theme 主题 深色', run: () => window.SodTheme?.setVariant(variant, true) })),
+      ['黑曜深色 · Obsidian', 'obsidian'],
+      ['钛金深色 · Titanium', 'titanium']
+    ].map(([label, variant]) => ({ label, hint: 'DARK', keywords: 'theme 主题 深色 暗色样例', run: () => window.SodTheme?.setVariant(variant, true) })),
     { label: '播放 / 暂停背景音乐', hint: 'MUSIC', keywords: 'audio play pause BGM 音频', run: () => window.SodAudio?.toggle() },
     ...['01 Original', '02 Restrained', '03 Tactical Groove'].map((label, i) => ({
       label, hint: '切换音轨', keywords: 'track music audio 音乐', run: () => window.SodAudio?.setTrack(i, true)
@@ -251,8 +290,9 @@
     if (scroll) {
       const list = results.getBoundingClientRect();
       const row = option.getBoundingClientRect();
-      if (row.top < list.top + 10) results.scrollTop -= list.top + 10 - row.top;
-      else if (row.bottom > list.bottom - 10) results.scrollTop += row.bottom - list.bottom + 10;
+      const scale = list.height / results.offsetHeight || 1;
+      if (row.top < list.top + 10) results.scrollTop -= (list.top + 10 - row.top) / scale;
+      else if (row.bottom > list.bottom - 10) results.scrollTop += (row.bottom - list.bottom + 10) / scale;
     }
   }
 
@@ -263,7 +303,8 @@
     const scrollTop = results.scrollTop;
     // Anchor the first visible row on a late network response, even if the
     // user scrolled the keyboard selection completely out of the viewport.
-    const top = results.getBoundingClientRect().top;
+    const { top, height } = results.getBoundingClientRect();
+    const scale = height / results.offsetHeight || 1;
     const anchor = refresh && scrollTop > 0
       ? entries.find(item => item.option.getBoundingClientRect().bottom > top)
       : previous;
@@ -283,7 +324,7 @@
       const options = items.map(item => {
         const index = entries.push(item) - 1;
         const detail = item.details ? `<br><small>${item.details}</small>` : '';
-        return `<div class="cmd-item" role="option" id="cmd-option-${index}" data-index="${index}" aria-selected="false"><span>${item.label}${detail}</span><small>${item.hint}</small></div>`;
+        return `<div class="cmd-item" role="option" id="cmd-option-${index}" data-index="${index}" aria-selected="false">${glyph(item.command.hint, title)}<span>${item.label}${detail}</span><small>${item.hint}</small></div>`;
       }).join('');
       return `<div role="group" aria-labelledby="cmd-group-${group}"><div class="cmd-group-title" id="cmd-group-${group}">${escapeHTML(title)}</div>${options}</div>`;
     }).join('') || '<div class="cmd-empty" role="status">没有匹配的命令</div>';
@@ -291,7 +332,7 @@
     const restored = previous ? entries.findIndex(item => item.key === previous.key) : -1;
     const target = anchor && entries.find(item => item.key === anchor.key);
     if (target && scrollTop > 0) {
-      results.scrollTop += target.option.getBoundingClientRect().top - results.getBoundingClientRect().top - offset;
+      results.scrollTop += (target.option.getBoundingClientRect().top - results.getBoundingClientRect().top - offset) / scale;
     } else results.scrollTop = 0;
     select(Math.max(0, restored), !refresh || !target);
   }
@@ -309,7 +350,7 @@
       entries = [];
       active = -1;
       results.scrollTop = 0;
-      dialog.showModal();
+      show();
     }
     document.querySelectorAll('[data-cmd-open]').forEach(button => button.setAttribute('aria-expanded', 'true'));
     input.value = initialQuery;

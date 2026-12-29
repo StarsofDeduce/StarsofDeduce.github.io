@@ -7,7 +7,6 @@
   const tabs = [...lab.querySelectorAll('[data-lab-tab]')];
   const panels = [...lab.querySelectorAll('[data-lab-panel]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const compact = matchMedia('(max-width: 920px)');
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
   let suspendAplomb = () => {}, flattenGlass = () => {};
 
@@ -25,20 +24,13 @@
       panel.hidden = panel.dataset.labPanel !== name;
       panel.classList.toggle('is-active', !panel.hidden);
     }
+    window.SDMotion?.glidePill?.(selected.parentElement, selected);
     if (name !== 'aplomb') suspendAplomb();
     if (name !== 'glass') flattenGlass();
     if (name === 'aplomb') layoutMonitor();
     if (name === 'signal') readSignal();
   }
 
-  const landscape = matchMedia('(min-width: 769px) and (max-height: 540px)');
-  function orientTabs() {
-    const horizontal = compact.matches && !landscape.matches;
-    lab.querySelector('[role="tablist"]').setAttribute('aria-orientation', horizontal ? 'horizontal' : 'vertical');
-  }
-  orientTabs();
-  compact.addEventListener('change', orientTabs);
-  landscape.addEventListener('change', orientTabs);
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.labTab));
     tab.addEventListener('keydown', event => {
@@ -300,6 +292,8 @@
     const output = lab.querySelector(`output[for="${id}"]`);
     input.addEventListener('input', update);
     function update() {
+      const ratio = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+      input.style.setProperty('--fill', (100 * ratio) + '%');
       output.value = format(input.valueAsNumber);
       input.setAttribute('aria-valuetext', output.value);
     }
@@ -339,8 +333,8 @@
       preview.style.color = ink;
       preview.style.borderRadius = values.radius;
       code.textContent = [
-        `backdrop-filter:\n  ${filters.join('\n  ')};`,
-        `background: rgb(\n  ${channels});`,
+        `backdrop-filter:\n  ${filter};`,
+        `background: rgb(${channels});`,
         `border-radius: ${values.radius};`,
         `color: ${ink};`
       ].join('\n');
@@ -350,6 +344,7 @@
     render();
     backgrounds.forEach(button => button.addEventListener('click', () => {
       scene.dataset.backdrop = button.dataset.glassBg;
+      render();
       setPressed(backgrounds, button);
     }));
 
@@ -418,7 +413,7 @@
       if (!telemetry) return;
       const header = window.SodSignal?.getHeaderConfig();
       const synced = header && Object.entries(values()).every(([key, value]) => header[key] === value);
-      telemetry.value = `ROT ${speed.output.value}  STRETCH ${stretch.output.value}  DENSITY ${density.output.value}  ·  ${synced ? 'HEADER SYNC' : 'LAB ONLY'}`;
+      telemetry.value = `ROT ${speed.output.value}  STRETCH ${stretch.output.value}  DENSITY ${density.output.value}  ·  ${synced ? 'HERO SYNC' : 'LAB ONLY'}`;
     }
     function read(config = window.SodSignal?.getLabConfig()) {
       if (config) {
@@ -442,7 +437,7 @@
       if (!window.SodSignal) return notify('信号引擎不可用');
       window.SodSignal.syncLabToHeader();
       report();
-      notify('已同步至顶部索引 ✓');
+      notify('已同步至总览索引 ✓');
     });
     byId('signal-reset')?.addEventListener('click', () => {
       const config = window.SodSignal?.reset();
@@ -454,6 +449,10 @@
     return read;
   }
 
+  const switcher = lab.querySelector('[role="tablist"]');
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    window.SDMotion?.glidePill?.(switcher, switcher.querySelector('.is-active'));
+  }).observe(switcher);
   const layoutMonitor = initAplomb();
   initGlass();
   const readSignal = initSignal();

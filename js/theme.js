@@ -3,7 +3,7 @@
 
   const themeKey = 'sod-theme-v1';
   const variantKey = 'sod-dark-variant-v1';
-  const darkColors = { obsidian: '#090a0d', titanium: '#0c0c0e' };
+  const darkColors = { obsidian: '#05070C', titanium: '#0A0B0E' };
   const variants = Object.keys(darkColors);
   const root = document.documentElement;
   const color = document.querySelector('meta[name="theme-color"]');
@@ -27,15 +27,37 @@
     }
   }
 
+  const segments = '.theme-segmented';
+  const preset = 'button[data-theme-preset]';
+  function alignThumb(group) {
+    if (!window.SDMotion?.glidePill) return;
+    window.SDMotion.glidePill(group, group.querySelector(`${preset}.is-active`));
+  }
+  const resize = window.ResizeObserver && new ResizeObserver(entries => {
+    const groups = new Set(entries.map(({ target }) => target.closest(segments)));
+    for (const group of groups) if (group?.isConnected) alignThumb(group);
+  });
+
+  function syncPresets() {
+    const selected = get() === 'dark' ? getVariant() : 'light';
+    document.querySelectorAll(preset).forEach(button => {
+      const active = button.dataset.themePreset === selected;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+      if (button.closest(segments)) resize?.observe(button);
+    });
+    document.querySelectorAll(segments).forEach(alignThumb);
+  }
+
   function syncButtons() {
     const dark = get() === 'dark';
-    const action = dark ? '切换到蓝图浅色 · Blueprint Light' : '切换到战术深色 · Tactical Dark';
+    const action = dark ? '切换到浅色 · Ceramic Light' : '切换到深色 · Dark';
     document.querySelectorAll('[data-theme-toggle]').forEach(button => {
       button.setAttribute('aria-pressed', String(dark));
       button.setAttribute('aria-label', action);
       button.title = action;
       const name = button.querySelector('[data-theme-label]');
-      if (name) name.textContent = dark ? 'Tactical Dark' : 'Blueprint Light';
+      if (name) name.textContent = dark ? (getVariant() === 'titanium' ? 'Titanium' : 'Obsidian') : 'Ceramic Light';
     });
     document.querySelectorAll('.dark-sampler').forEach(group => {
       group.classList.toggle('is-dark-active', dark);
@@ -49,13 +71,14 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+    syncPresets();
   }
 
   function apply(theme, variant, notify = true) {
     const changed = theme !== get() || variant !== getVariant();
     root.dataset.theme = theme;
     root.dataset.darkVariant = variant;
-    if (color) color.content = theme === 'dark' ? darkColors[variant] : '#eaf1f7';
+    if (color) color.content = theme === 'dark' ? darkColors[variant] : '#F6F7FA';
     if (notify) syncButtons();
     if (changed && notify) {
       document.dispatchEvent(new CustomEvent('sod:themechange', { bubbles: true, detail: { theme, variant } }));
@@ -108,21 +131,26 @@
   restore(false);
   const toggle = () => set(get() === 'dark' ? 'light' : 'dark');
   window.SodTheme = { get, set, toggle, getVariant, setVariant, cycleVariant, subscribe };
-  // The static markup contains a pressed placeholder. Sync as soon as the
-  // sampler is parsed, even if a subsequent blocking script is slow to load.
-  if (document.readyState === 'loading') {
-    const parser = new MutationObserver(() => {
-      if (document.querySelector('.dark-sampler button[data-dark-variant="titanium"]')) ready();
-    });
-    function ready() {
-      parser.disconnect();
-      document.removeEventListener('DOMContentLoaded', ready);
-      syncButtons();
+
+  // Keep initial markup and later-mounted controls in sync, even on pages
+  // where the motion bundle loads at the end of the body.
+  const controls = `${preset}, [data-theme-toggle], .dark-sampler button[data-dark-variant]`;
+  const watchControls = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls))) return syncButtons();
+      }
     }
-    parser.observe(root, { childList: true, subtree: true });
-    document.addEventListener('DOMContentLoaded', ready, { once: true });
-  } else syncButtons();
+  });
+  watchControls.observe(root, { childList: true, subtree: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncButtons, { once: true });
+  else syncButtons();
   document.addEventListener('click', event => {
+    const choice = event.target.closest(preset);
+    if (choice) {
+      const value = choice.dataset.themePreset;
+      return value === 'light' ? set('light') : setVariant(value, true);
+    }
     if (event.target.closest('[data-theme-toggle]')) return toggle();
     const button = event.target.closest('button[data-dark-variant]');
     if (button) setVariant(button.dataset.darkVariant, true);
