@@ -8,7 +8,7 @@
 
 **StarsofDeduce 個人システムアーカイブ＆デュアルモード仮想ワークステーション — 厳格 CSP・SHA-256 固定依存・Sveltia CMS 駆動の静的サイト**
 
-<sub>ビルド不要デュアルモード構成 · 5 パネル Classic（0ms PJAX 途切れない音声） · Desk OS 仮想デスクトップ · 3 テーマ＆オリジナル 3 曲 · 厳格 CSP＆SHA-256 ローカル固定資産</sub>
+<sub>ビルド不要デュアルモード構成 · デスクトップ戦術コンソール Classic＆独立モバイル · 空間ガラス Desk OS · 3 テーマ・3 曲・3 再生モード · 厳格 CSP 対応 Anime.js 4.5.0</sub>
 
 <p>
   <a href="./README.md">简体中文</a>
@@ -52,7 +52,7 @@
 
 ## 概要
 
-[starsofdeduce.github.io](https://starsofdeduce.github.io/)（**S/DEDUCE · Personal Operations Directory**）のソースリポジトリです。「コード・システム・UI の交点に秩序を築く」を軸に、バンドラ不要の純粋な HTML5 / CSS3 / Vanilla JS で **Classic アーカイブサイト**・**Desk OS 仮想ワークステーション**・**同一オリジン モバイル検証台** の 3 入口を提供し、3 テーマ（ブループリントライト / オブシディアン / チタニウム）・オリジナル 3 曲 BGM・Sveltia CMS＋Cloudflare Worker によるサーバーレス執筆フローを組み込んでいます。
+[starsofdeduce.github.io](https://starsofdeduce.github.io/)（**S/DEDUCE · Personal Operations Directory**）のソースリポジトリです。「コード・システム・UI の交点に秩序を築く」を軸に、バンドラ不要の純粋な HTML5 / CSS3 / Vanilla JS で **デスクトップ戦術 Classic＆独立モバイル**・**空間ガラス Desk OS 仮想ワークステーション**・**同一オリジン モバイル検証台** の 3 入口を提供し、3 テーマ（セラミックライト / OLED オブシディアン / チタニウム）・中断可能な物理モーション（ローカル固定 `Anime.js v4.5.0`）・3 曲＆3 再生モード BGM・Sveltia CMS＋Cloudflare Worker によるサーバーレス執筆フローを組み込んでいます。
 
 ---
 
@@ -60,10 +60,10 @@
 
 ```mermaid
 flowchart LR
-    A["GitHub Pages<br/>静的サイト (.nojekyll)"] --> B["セキュリティ＆フォント層<br/>厳格 CSP · DOMPurify · LinkPolicy · ローカルフォント"]
-    B --> C1["Classic サイト (index.html)<br/>5 パネル · 0ms PJAX 音声継続 · コマンドパレット"]
-    B --> C2["Desk OS (desk.html)<br/>永続マルチウィンドウ · Tar V · Aplomb · Studio"]
-    B --> C3["モバイル＆直リンク閲覧<br/>下部タブ · mobile.html · post.html"]
+    A["GitHub Pages<br/>静的サイト (.nojekyll)"] --> B["セキュリティ・フォント・モーション層<br/>厳格 CSP · DOMPurify · LinkPolicy · Anime.js 4.5.0"]
+    B --> C1["戦術 Classic (index.html)<br/>デスクトップ戦術 5 パネル · 独立スキン · 0ms PJAX"]
+    B --> C2["Desk OS (desk.html)<br/>全面展開ウィンドウ · フローティング Dock · Tar V"]
+    B --> C3["モバイル＆直リンク閲覧<br/>900px 隔離下部タブ · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>ローカル固定資産"] --> E["CF Worker OAuth<br/>public_repo · CSRF 検証"]
     E --> F["posts/*.md &amp; data/*.json<br/>YAML Frontmatter 更新"]
 ```
@@ -74,9 +74,9 @@ flowchart LR
 
 | 入口 | 役割・主なインタラクション |
 | :--- | :--- |
-| **Classic アーカイブサイト**（[index.html](https://starsofdeduce.github.io/)） | 5 つの主要ビュー（概要・記事・ソリューション・実験端末・プロフィール）。アーカイブは「新しい順 / 古い順」と文字数表示に対応（読了目安時間は廃止）。同一オリジン PJAX により画面フラッシュなし・上部ナビ 1 クリック直遷移＆音声継続を実現し、`CAPABILITY MATRIX`（7 領域 / 25 スキル）と `BUILD LOG` を備えます。 |
-| **Desk OS 仮想デスクトップ**（[desk.html](https://starsofdeduce.github.io/desk.html)） | **Aplomb ウィンドウ中央配置**・**ターミナル**（Criterion / SKILL 対話）・**3 ペイン記事リーダー**・**システムマトリクス**・3 室構成の **音響＆外観スタジオ** を搭載。ボーダーレスな多層シャドウ、真の全画面最大化（角丸フローティング Dock 最前面固定・中央揃えインジケータ・下部スクロール余白）、自由配置グリッド吸着アイコン、二層レイアウト永続化に対応します。 |
-| **モバイル＆直リンク閲覧**（[mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`） | モバイル向け 5 タブ下部ナビ・目次ドロワー・文字サイズ＆集中モードに対応。`mobile.html` は同一オリジン実機プレビュー台、`post.html` は記事単位の直リンク閲覧を維持します。 |
+| **Classic アーカイブサイト**（[index.html](https://starsofdeduce.github.io/)） | デスクトップ（`> 900px`）はゲーム戦術コンソール骨格と 5 ビュー（概要・記事・ソリューション：全幅トポロジ＋左固定 `SYSTEMS LAYER` フィルタ欄＆右 2 列カード・実験端末・プロフィール）を備え、`styles/classic-tactical-*.css` で Desk OS やモバイルから完全分離。同一オリジン PJAX による途切れない音声遷移、`CAPABILITY MATRIX`（7 領域 / 25 スキル）と `BUILD LOG` を搭載。 |
+| **Desk OS 仮想デスクトップ**（[desk.html](https://starsofdeduce.github.io/desk.html)） | 空間ガラス調のマルチウィンドウ環境：**Aplomb ウィンドウ中央配置**（右揃え `<kbd>` バッジ）・**ターミナル**（Criterion / SKILL 対話）・**3 ペイン記事リーダー**・**システムマトリクス**・3 室構成の **音響＆外観スタジオ** を搭載。最大化・`Alt+G` グリッド整列・`Alt+D` 左右分割は角丸フローティング Dock の背面まで全面展開し、内部余白を自動確保。下部ショートカットガイド（Dock プレビュー時自動非表示）と自由配置アイコン永続化に対応します。 |
+| **モバイル＆直リンク閲覧**（[mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`） | `<= 900px` モバイルはデスクトップ戦術スタイルの影響を受けず独立動作（5 タブ下部ナビ・目次ドロワー・文字サイズ＆集中モード）。`mobile.html` は同一オリジン実機検証台、`post.html` は記事直リンク閲覧と `Esc` 集中モード終了に対応します。 |
 
 | ショートカット | 対象 | 機能 |
 | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ flowchart LR
 | `Alt + D` | Desk OS | 2 ペイン左右分割レイアウト |
 | `Alt + G` | Desk OS | 開いているウィンドウをグリッド整列 |
 | `Alt + 矢印キー` | Desk OS | 選択中のデスクトップアイコンをグリッド移動 |
-| `Esc` | 全ページ | イントロスキップ／現在のオーバーレイ・ドロワーを閉じる |
+| `Esc` | 全ページ | イントロスキップ／現在のオーバーレイ・ドロワーを閉じる／集中モード終了 |
 
 ---
 
@@ -95,11 +95,11 @@ flowchart LR
 | 領域 | 実装内容 |
 | :--- | :--- |
 | **ビルド不要デュアルモード構成** | `.nojekyll` 付きで GitHub Pages へそのまま配信。`data/{posts-index,projects,skills}.json` を両モード共通データソースとして利用。 |
-| **0ms PJAX＆途切れない音声** | `js/site.js` + `js/post.js` で同一オリジン PJAX 遷移を処理（上部ナビ・ブランドロゴは 1 クリックで直遷移しつつ `<audio>` を維持、戻るリンクは遷移元へ復帰）。`js/theme.js` が `<head>` 内で同期初期化してフラッシュを防止。`Interface Drift` オリジナル 3 曲（`tools/generate_original_bgm.py`）、12 バンドリアルタイム EQ、ページ間フェードを実装。 |
-| **3 テーマ＆専用ビジュアル資産** | **ブループリントライト**・**オブシディアン**・**チタニウム** の 3 テーマに対応（擬似 3D 多面体シグナル `js/signal.js`・EQ・音響パネルも連動）。Desk OS 用に 4 種のボーダーレス幾何ポリゴン SVG アプリアイコン（`assets/visuals/icons/`）を用意し、ライト／オブシディアンは **コバルト**、チタニウムは **スチールスレート** へ 6 箇所同時に動的切替。純 CSS 座標グリッド・明暗 2 版のオーロラ＆ヴォイド・立ち絵（すべてメタデータ除去済 WebP）と連動サムネイルを搭載。 |
+| **0ms PJAX・物理モーション・3 モード音響** | `js/site.js` + `js/post.js` で同一オリジン PJAX 遷移を処理（`<audio>` を維持したまま 1 クリック遷移）。`js/motion.js` がローカル固定の `Anime.js v4.5.0` を統合し、中断可能なスプリング物理・双方向ビュー/モーダル遷移・View Transitions テーマ切替を実現。`js/audio.js` は `Interface Drift` オリジナル 3 曲、12 バンド EQ に加え、永続化対応の **1 曲リピート / リスト循環 / シャッフル** を MIT ライセンスの Lucide インライン SVG（Classic 戦術バー / Desk OS ガラスピル別スキン）で提供。 |
+| **3 テーマ＆デュアルスキン完全分離** | **セラミックライト**・**OLED オブシディアン**・**チタニウム** の 3 テーマに対応（擬似 3D 多面体シグナル `js/signal.js`・EQ 連動）。デスクトップ Classic（`> 900px`）と Desk OS で `Ctrl+K` パレットや音響ドロワーのスキンを完全分離。Desk OS は 4 種の幾何ポリゴン SVG アプリアイコン（コバルト / スチールスレート動的切替）とメタデータ除去済 WebP 壁紙 4 種を搭載。 |
 | **厳格 CSP（インライン全面禁止）** | `default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'` を全ページで強制。 |
-| **HTML 無害化＆ゼロ `innerHTML`** | Markdown 描画はローカル固定の `DOMPurify 3.4.17`（`ALLOW_DATA_ATTR: false`・`SANITIZE_NAMED_PROPS: true`）を経由。`js/desk.js` と `js/mobile-stage.js` は `innerHTML` ゼロで DOM 構築し、`localStorage` 読み書きは厳密なスキーマ検証（プロトタイプ汚染・配列混入対策）を実施。`js/link-policy.js`（`MutationObserver`）が外部リンクへ `noopener noreferrer` を付与し非 HTTP(S) スキームを無効化。 |
-| **ローカルフォント＆SHA-256 固定** | `DOMPurify`・`Marked`・`Sveltia CMS` および 3 書体（`IBM Plex Sans`・`JetBrains Mono`・224 分割 `MiSans`）をすべてリポジトリ内に格納し、[VENDORING.md](./VENDORING.md) で SHA-256 ハッシュを管理。 |
+| **HTML 無害化＆安全な DOM 構築** | Markdown 描画はローカル固定の `DOMPurify 3.4.17`（`ALLOW_DATA_ATTR: false`・`SANITIZE_NAMED_PROPS: true`）を経由。`js/desk.js` は `innerHTML` ゼロで DOM 構築し、他モジュールも厳格エスケープと同一オリジン検証、および `localStorage` スキーマ検証を実施。`js/link-policy.js`（`MutationObserver`）が外部リンクへ `noopener noreferrer` を付与し非 HTTP(S) スキームを無効化。 |
+| **ローカルフォント＆SHA-256 固定** | `Anime.js 4.5.0`・`DOMPurify 3.4.17`・`Marked 15.0.12`・`Sveltia CMS` および 3 書体（`IBM Plex Sans`・`JetBrains Mono`・224 分割 `MiSans`）をすべてリポジトリ内に格納し、[VENDORING.md](./VENDORING.md) で SHA-256 ハッシュを管理。 |
 | **最小権限 OAuth ゲートウェイ** | `cms-oauth-worker/` が単一 Cloudflare Worker 上で `ORIGINS` 厳密照合・`public_repo` 固定・CSRF `state` Cookie・`Cache-Control: no-store` を実施。 |
 
 ---
@@ -154,25 +154,31 @@ StarsofDeduce.github.io/
 ├── post.html                   # 記事単体直リンクリーダー
 ├── 404.html                    # カスタム 404 ページ
 ├── styles/
-│   ├── site.css                # 基本レイアウト・3 テーマ変数・プロフィール領域
-│   ├── modules.css             # システムマトリクス・端末・パレット・音響 UI
-│   ├── desk.css                # Desk OS 多層シャドウ・全画面 Dock・Tar V・Studio
-│   └── mobile-stage.css        # モバイル検証台シェル
+│   ├── site.css                      # 基本レイアウト・3 テーマ変数・モバイル表示
+│   ├── modules.css                   # システムマトリクス・端末・パレット・基本音響 UI
+│   ├── motion.css                    # モーション基底・スクロール出現・インタラクション
+│   ├── classic-tactical-shell.css    # デスクトップ Classic (>900px) 戦術コンソール骨格
+│   ├── classic-tactical-views.css    # 4 サブビュー＆Systems 左固定フィルタ欄
+│   ├── classic-tactical-overlays.css # Classic 専用スキン（戦術 Ctrl+K・Audio Deck・ドロワー）
+│   ├── classic-tactical-reader.css   # デスクトップ記事リーダー戦術フレーム
+│   ├── desk.css                      # 空間ガラス Desk OS・全面展開 Dock・Tar V・Studio
+│   └── mobile-stage.css              # モバイル検証台シェル
 ├── js/
-│   ├── theme.js                # <head> 同期テーマ／初期ビュー初期化
-│   ├── intro.js                # ワイヤーフレーム組立イントロ制御
-│   ├── site.js                 # 5 パネル遷移・PJAX・スキル領域・構築ログ
-│   ├── post.js                 # Frontmatter 解析・DOMPurify・目次・読了進捗
-│   ├── desk.js                 # ゼロ innerHTML Desk OS ウィンドウ管理・永続化
-│   ├── systems.js              # システム構成トポロジ＆詳細ドロワー
-│   ├── lab.js                  # 対話型実験端末（Criterion / SKILL）
-│   ├── palette.js              # グローバル Ctrl+K コマンドパレット
-│   ├── audio.js                # オリジナル 3 曲再生・12 バンド EQ・フェード
-│   ├── signal.js               # 擬似 3D 多面体シグナル Canvas
-│   ├── link-policy.js          # MutationObserver リンク境界・プロトコル保護
-│   ├── mobile-stage.js         # モバイル検証台スクリプト
-│   ├── marked.min.js           # ローカル固定 Markdown パーサー（v15.0.12）
-│   └── vendor/                 # SHA-256 固定 DOMPurify 3.4.17
+│   ├── theme.js                      # <head> 同期テーマ初期化＆View Transitions 切替
+│   ├── intro.js                      # ワイヤーフレーム組立イントロ（svg.createDrawable）
+│   ├── motion.js                     # Anime.js 4.5.0 中断可能スプリング＆双方向遷移エンジン
+│   ├── site.js                       # 5 パネル双方向遷移・PJAX・スキル領域・構築ログ
+│   ├── post.js                       # Frontmatter・DOMPurify・目次・集中モード・進捗
+│   ├── desk.js                       # ゼロ innerHTML Desk OS 全面ウィンドウ管理＆永続化
+│   ├── systems.js                    # トポロジ図・層別件数バッジ＆双方向詳細ドロワー
+│   ├── lab.js                        # 対話型実験端末（Criterion / SKILL）
+│   ├── palette.js                    # グローバル Ctrl+K コマンドパレット（双方向開閉）
+│   ├── audio.js                      # オリジナル 3 曲・3 再生モード（単曲/リスト/シャッフル）・12 バンド EQ
+│   ├── signal.js                     # 擬似 3D 多面体シグナル Canvas
+│   ├── link-policy.js                # MutationObserver リンク境界・プロトコル保護
+│   ├── mobile-stage.js               # モバイル検証台スクリプト
+│   ├── marked.min.js                 # ローカル固定 Markdown パーサー（v15.0.12）
+│   └── vendor/                       # SHA-256 固定 Anime.js 4.5.0（MIT）＆ DOMPurify 3.4.17
 ├── data/
 │   ├── posts-index.json        # 記事インデックス（構築ログ連動）
 │   ├── projects.json           # 06 システムマトリクス定義
