@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="StarsofDeduce 的个人系统档案：Windows、交互设计与独立开发。">
   <meta name="author" content="StarsofDeduce">
-  <meta name="theme-color" content="#eaf1f7">
+  <meta name="theme-color" content="#F6F7FA">
   <meta property="og:title" content="StarsofDeduce · Personal Operations Directory">
   <meta property="og:description" content="在代码、系统与界面之间，建立自己的秩序。">
   <meta property="og:image" content="./avatar-cutout.png">
@@ -20,8 +20,15 @@
   <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
+  <link rel="stylesheet" href="./styles/motion.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-shell.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-views.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-overlays.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-reader.css">
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
 </head>
-<body>
+<body class="classic-page">
   <section id="boot-sequence" aria-label="档案界面装配" hidden>
     <div class="boot-frame">
       <div class="boot-heading">
@@ -32,24 +39,42 @@
         <i class="reticle"></i><i class="reticle"></i><i class="reticle"></i><i class="reticle"></i>
         <svg class="boot-wire" viewBox="0 0 640 300" fill="none" stroke="currentColor" stroke-width="1.5">
           <g data-build="1">
-            <path d="M24 20H616V280H24Z M24 59H616M24 205H616M24 260H616"/>
-            <path stroke-dasharray="4 6" d="M0 150H640M320 0V300M48 0V300M592 0V300"/>
-            <path d="M16 20H32M24 12V28M608 280H624M616 272V288M312 150H328M320 142V158"/>
+            <rect x="24" y="10" width="592" height="34" rx="17"/>
+            <path stroke-dasharray="3 6" d="M36 54V292M604 54V292M418 50V210M16 130H624M16 214H624"/>
+            <path d="M30 62H42M36 56V68M598 62H610M604 56V68M30 202H42M36 196V208M598 202H610M604 196V208"/>
           </g>
           <g data-build="2">
-            <path stroke-width="6" d="M49 48V34M59 46V28M69 44V32M206 40H244M260 40H298M314 40H352M368 40H406M422 40H460M536 40H590"/>
-            <path d="M48 270H110M263 270H378M548 270H592"/>
+            <path stroke-width="3" d="M40 33V27M45 31V21M50 29V24M59 27H105"/>
+            <rect x="207" y="16" width="220" height="22" rx="11"/>
+            <rect class="wire-fill" x="210" y="19" width="42" height="16" rx="8"/>
+            <path stroke-width="2.5" d="M220 27H242M264 27H286M307 27H329M350 27H372M393 27H415"/>
+            <rect x="466" y="18" width="78" height="18" rx="9"/>
+            <rect x="551" y="18" width="55" height="18" rx="9"/>
+            <path d="M476 27H490M498 27H512M520 27H534M563 27H594"/>
           </g>
           <g data-build="3">
-            <path class="wire-fill" d="M370 59H541L452 205H281Z"/>
-            <path stroke-width="16" d="M48 105H176M48 129H176"/>
-            <path d="M48 82H135M48 150H232M48 166H116V185H48ZM124 166H192V185H124Z"/>
-            <circle cx="430" cy="130" r="54"/><circle cx="430" cy="130" r="46" stroke-dasharray="2 4"/>
-            <path d="M430 67V193M365 130H495M404 111L436 95L458 123L443 161L410 153L404 111L443 161L436 95L410 153L458 123L404 111"/>
+            <circle cx="418" cy="130" r="73" stroke-dasharray="1 5"/>
+            <circle cx="418" cy="130" r="67"/>
+            <circle cx="418" cy="130" r="58" stroke-dasharray="3 4"/>
+            <circle cx="365" cy="89" r="3" fill="currentColor"/>
+            <circle cx="479" cy="102" r="2.5" fill="currentColor"/>
+            <path d="M62 77H77M84 77H176M62 151H258"/>
+            <path stroke-width="10" d="M67 101H199M67 124H172"/>
+            <rect class="wire-fill" x="62" y="168" width="80" height="20" rx="6"/>
+            <rect x="151" y="168" width="80" height="20" rx="6"/>
+            <rect x="487" y="153" width="103" height="39" rx="10"/>
+            <path d="M499 165H527M561 165H578M499 180H518M531 180H548M565 177L562 180L565 183M575 177L578 180L575 183"/>
+            <path d="M374 168Q378 153 397 147L405 141V134Q395 125 395 106C395 76 441 76 441 106Q441 125 431 134V141L439 147Q458 153 462 168M397 147L418 167L439 147"/>
           </g>
           <g data-build="4">
-            <path class="wire-fill" d="M48 196H176V247H48ZM186 196H314V247H186Z"/>
-            <path d="M334 218H414V247H334ZM423 218H503V247H423ZM512 218H592V247H512ZM62 211H113M200 211H251"/>
+            <rect class="wire-fill" x="36" y="225" width="224" height="63" rx="11"/>
+            <rect x="270" y="225" width="155" height="27" rx="8"/>
+            <rect x="270" y="261" width="155" height="27" rx="8"/>
+            <rect x="435" y="225" width="169" height="63" rx="11"/>
+            <path stroke-width="3" d="M51 239H112M51 254H90M282 238H364M282 274H341M491 246H557"/>
+            <path d="M51 273H153M394 238H413M394 274H413M491 256H584M450 275H482M499 275H531M548 275H580"/>
+            <circle cx="464" cy="251" r="14"/>
+            <path d="M193 246L213 237L233 246V266L213 277L193 266Z M193 246L213 257L233 246M213 257V277"/>
           </g>
         </svg>
         <div class="boot-scan"></div>
@@ -69,162 +94,163 @@
   </section>
   <script src="./js/intro.js"></script>
 
-  <div class="reading-progress" id="reading-progress" aria-hidden="true" hidden></div>
+  <div class="reading-progress" id="reading-progress" role="progressbar" aria-label="阅读进度" hidden></div>
   <div class="page-shell">
     <header class="topbar">
+      <div class="tactical-scanline" id="tactical-scanline" aria-hidden="true"></div>
       <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-word">S/DEDUCE</span>
       </a>
       <a class="mobile-back-link back-link" hidden href="./#intel">← 返回档案目录</a>
       <nav class="primary-nav" aria-label="主要导航">
+        <span class="sd-glide-pill" aria-hidden="true" hidden></span>
         <a class="nav-link is-active" href="./#overview" data-view="overview">关于本站</a>
         <a class="nav-link" href="./#intel" data-view="intel">文章档案</a>
         <a class="nav-link" href="./#systems" data-view="systems">解决方案</a>
         <a class="nav-link" href="./#lab" data-view="lab">实验终端</a>
         <a class="nav-link" href="./#identity" data-view="identity">个人档案</a>
       </nav>
+      <button class="reader-menu-toggle" type="button" data-reader-menu-open aria-haspopup="dialog" aria-controls="reader-site-menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3H14M2 8H14M2 13H10"/></svg>导航</button>
       <div class="topbar-tools">
         <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
-          <i aria-hidden="true"></i><kbd>CTRL K</kbd>
+          <i aria-hidden="true"></i><svg class="cmd-terminal-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg><kbd>⌘ K</kbd>
         </button>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
-          <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
-        </button>
-        <div class="dark-sampler" role="group" aria-label="暗色样例切换">
-          <button type="button" class="sampler-pill is-active" data-dark-variant="obsidian" aria-pressed="true" title="暗色样例 A：黑曜石墨">黑曜</button>
-          <button type="button" class="sampler-pill" data-dark-variant="titanium" aria-pressed="false" title="暗色样例 B：钛金暖炭">钛金</button>
+        <div class="theme-segmented" role="group" aria-label="界面主题">
+          <button type="button" data-theme-preset="light" aria-pressed="true">浅色</button>
+          <button type="button" data-theme-preset="obsidian" aria-pressed="false">黑曜</button>
+          <button type="button" data-theme-preset="titanium" aria-pressed="false">钛金</button>
         </div>
-        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
+        <button class="theme-toggle" type="button" data-theme-cycle aria-label="切换主题"><i class="theme-icon" aria-hidden="true"></i></button>
+        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示" hidden>
           <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
         </button>
-        <button class="audio-toggle mobile-audio-toggle" id="mobile-audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i></button>
-        <a class="desk-portal-btn" href="./desk.html" title="进入虚拟极客桌面工作站 (Desk OS)" aria-label="进入虚拟极客桌面工作站">
-          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK</span>
+        <a class="desk-portal-btn sd-beam-pill" href="./desk.html" aria-label="进入 Desk OS 桌面">
+          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK<span class="os-label"> OS</span></span>
         </a>
-        <div class="signal-meter" title="双击跃迁至虚拟桌面工作站 (Desk OS)" aria-label="系统索引">
-          <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
-          <div><span>系统索引</span><strong id="system-index">2585</strong></div>
-          <div hidden><span>读取权限</span><strong class="access-state">OPEN</strong></div>
-        </div>
       </div>
     </header>
 
     <main class="stage">
-      <section class="view-panel overview-panel is-active" id="overview" data-panel="overview" aria-labelledby="overview-title">
-        <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-slides">
+      <section class="view-panel overview-panel is-active" id="overview" data-panel="overview" aria-label="关于本站">
+        <div class="hero-slides" role="region" aria-roledescription="轮播" aria-label="角色介绍">
+          <div class="hero-grid" aria-hidden="true"></div>
+          <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i><span>+ &nbsp; 24.10°</span></div>
           <article class="hero-slide is-active" data-hero-slide="0" aria-hidden="false">
-            <div class="hero-angle" aria-hidden="true"></div>
+            <div class="hero-angle" aria-hidden="true"><i></i></div>
+            <div class="hero-identity" aria-hidden="true"><span>OPERATOR</span><strong>StarsofDeduce</strong><small>INTERFACE / SYSTEM / WINDOWS</small></div>
             <div class="hero-copy">
               <p class="micro-label">PERSONAL OPERATIONS DIRECTORY / 01</p>
               <h1 id="overview-title">界面属于<br><span>思考的人</span></h1>
               <p class="hero-lead">在代码、系统与界面之间，建立自己的秩序。</p>
               <div class="hero-actions">
-                <button class="action-button action-primary" data-jump="intel">读取文章档案</button>
-                <a class="action-button" data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">GitHub 档案 ↗</a>
+                <button class="action-button action-primary" data-magnetic data-jump="intel">读取文章档案 <span aria-hidden="true">→</span></button>
+                <a class="action-button" data-magnetic data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">GitHub 档案 ↗</a>
               </div>
             </div>
-            <div class="hero-identity" aria-hidden="true"><span>OPERATOR</span><strong>StarsofDeduce</strong><small>INTERFACE / SYSTEM / WINDOWS</small></div>
-            <img class="hero-character hero-analyst" src="./assets/visuals/hero-analyst.webp" alt="原创未来系统分析师角色主视觉" fetchpriority="high" decoding="async">
+            <div class="hero-portrait hero-analyst"><img class="hero-character" src="./assets/visuals/hero-analyst.webp" alt="原创未来系统分析师角色主视觉" fetchpriority="high" decoding="async"></div>
           </article>
           <article class="hero-slide" data-hero-slide="1" aria-hidden="true">
-            <div class="hero-angle hero-angle-shift" aria-hidden="true"></div>
+            <div class="hero-angle hero-angle-shift" aria-hidden="true"><i></i></div>
+            <div class="hero-identity" aria-hidden="true"><span>SYSTEMS ENGINEER</span><strong>ORION / NODE 02</strong><small>NATIVE / AUTOMATION / CONTROL</small></div>
             <div class="hero-copy">
               <p class="micro-label">SYSTEMS ENGINEERING PROFILE / 02</p>
               <h1>系统应当<br><span>服从直觉</span></h1>
               <p class="hero-lead">工具应该缩短意图与结果之间的距离。</p>
               <div class="hero-actions">
-                <button class="action-button action-primary" data-jump="systems">检查解决方案</button>
-                <button class="action-button" data-jump="identity">读取个人档案</button>
+                <button class="action-button action-primary" data-magnetic data-jump="systems">检查解决方案</button>
+                <button class="action-button" data-magnetic data-jump="identity">读取个人档案</button>
               </div>
             </div>
-            <div class="hero-identity" aria-hidden="true"><span>SYSTEMS ENGINEER</span><strong>ORION / NODE 02</strong><small>NATIVE / AUTOMATION / CONTROL</small></div>
-            <img class="hero-character hero-engineer" src="./assets/visuals/hero-engineer.webp" alt="原创系统工程师角色主视觉" loading="lazy" decoding="async">
+            <div class="hero-portrait hero-engineer"><img class="hero-character" src="./assets/visuals/hero-engineer.webp" alt="原创系统工程师角色主视觉" loading="lazy" decoding="async"></div>
           </article>
           <article class="hero-slide" data-hero-slide="2" aria-hidden="true">
-            <div class="hero-angle hero-angle-deep" aria-hidden="true"></div>
+            <div class="hero-angle hero-angle-deep" aria-hidden="true"><i></i></div>
+            <div class="hero-identity" aria-hidden="true"><span>INTERACTION ARCHITECT</span><strong>LYRA / NODE 03</strong><small>STRUCTURE / MOTION / CLARITY</small></div>
             <div class="hero-copy">
               <p class="micro-label">INTERACTION ARCHITECTURE / 03</p>
               <h1>把复杂<br><span>留给底层</span></h1>
               <p class="hero-lead">好的界面不解释复杂，而是让复杂退场。</p>
               <div class="hero-actions">
-                <button class="action-button action-primary" data-jump="intel">浏览工作札记</button>
-                <button class="action-button" data-jump="systems">查看构建节点</button>
+                <button class="action-button action-primary" data-magnetic data-jump="intel">浏览工作札记</button>
+                <button class="action-button" data-magnetic data-jump="systems">查看构建节点</button>
               </div>
             </div>
-            <div class="hero-identity" aria-hidden="true"><span>INTERACTION ARCHITECT</span><strong>LYRA / NODE 03</strong><small>STRUCTURE / MOTION / CLARITY</small></div>
-            <img class="hero-character hero-architect" src="./assets/visuals/hero-architect.webp" alt="原创交互架构师角色主视觉" loading="lazy" decoding="async">
+            <div class="hero-portrait hero-architect"><img class="hero-character" src="./assets/visuals/hero-architect.webp" alt="原创交互架构师角色主视觉" loading="lazy" decoding="async"></div>
           </article>
-          <div class="hero-sequence" role="group" aria-label="角色介绍，共三页">
-            <span class="hero-counter"><b id="hero-current">01</b> / 03</span>
-            <button class="is-active" type="button" data-hero-to="0" aria-label="系统分析师" aria-current="true"></button>
-            <button type="button" data-hero-to="1" aria-label="系统工程师" aria-current="false"></button>
-            <button type="button" data-hero-to="2" aria-label="交互架构师" aria-current="false"></button>
+          <div class="operator-plaque">
+            <canvas class="signal-polyhedron operator-signal" width="144" height="144" aria-hidden="true" data-desktop-only hidden></canvas>
+            <div class="signal-meter" title="双击进入 Desk OS" aria-label="系统索引">
+              <canvas class="signal-polyhedron" width="112" height="112" aria-hidden="true"></canvas>
+              <div class="operator-name"><span>OPERATOR //</span><b>StarsofDeduce</b></div>
+              <div class="operator-index"><span>INDEX</span><strong id="system-index" aria-hidden="true">2410</strong></div>
+            </div>
+            <div class="hero-sequence" role="group" aria-label="角色介绍，共三页">
+              <span class="hero-counter"><b id="hero-current">01</b> / 03</span>
+              <button class="is-active" type="button" data-hero-to="0" aria-label="系统分析师" aria-current="true"></button>
+              <button type="button" data-hero-to="1" aria-label="系统工程师" aria-current="false"></button>
+              <button type="button" data-hero-to="2" aria-label="交互架构师" aria-current="false"></button>
+              <button type="button" data-hero-step="-1" aria-label="上一张">
+                <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9.25 2.5 4.75 7l4.5 4.5"/></svg>
+              </button>
+              <button id="hero-playback" class="hero-playback" type="button" aria-pressed="false" aria-label="暂停自动轮播">
+                <svg viewBox="0 0 14 14" aria-hidden="true">
+                  <path class="when-unpressed" d="M4 2.5v9M10 2.5v9"/>
+                  <path class="when-pressed" d="M4 2.5 11.5 7 4 11.5Z"/>
+                </svg>
+              </button>
+              <button type="button" data-hero-step="1" aria-label="下一张">
+                <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4.75 2.5 9.25 7l-4.5 4.5"/></svg>
+              </button>
+              <button class="audio-toggle mobile-audio-toggle" id="mobile-audio-toggle" type="button" aria-label="播放背景音乐" aria-pressed="false">
+                <svg viewBox="0 0 18 18" aria-hidden="true">
+                  <path d="M2 6.5H5L9 3v12l-4-3.5H2Z"/>
+                  <path class="when-unpressed" d="m12 7 4 4m0-4-4 4"/>
+                  <path class="when-pressed" d="M12 6.5a4 4 0 0 1 0 5M14.5 4a7.5 7.5 0 0 1 0 10"/>
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="dossier-band">
-          <article class="feature-card feature-blue" data-jump="systems" data-feature="tar-v" role="link" tabindex="0">
-            <div><p>PRIMARY SYSTEM</p><h2>Tar V</h2><span>WINDOWS INTERACTION LAYER</span></div>
-            <img src="./tar-v-logo.png" alt="Tar V 图标">
-            <strong>把常用入口重新组织</strong>
+        <div class="dossier-band" aria-label="精选系统与近期文章">
+          <article class="feature-card flagship sd-spotlight" data-spotlight-card data-jump="systems" data-feature="tar-v" role="button" aria-haspopup="dialog" aria-controls="system-drawer" tabindex="0">
+            <div class="card-caption"><span>FLAGSHIP SYSTEM</span><span class="spec-chip">WIN32 · UI</span></div>
+            <h2>Tar V</h2>
+            <img src="./tar-v-logo.png" alt="Tar V 晶体">
+            <p>Windows 快捷启动面板</p>
+            <strong class="card-link">检视系统架构 →</strong>
           </article>
-          <article class="feature-card feature-image" data-jump="intel" role="link" tabindex="0">
-            <div><p>KNOWLEDGE ARCHIVE</p><h2>工作札记</h2><span>ENGINEERING / DESIGN / NOTES</span></div>
-            <img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
-            <strong>记录方案，而非制造噪音</strong>
-          </article>
-          <div class="dispatch-column">
-            <div class="band-heading"><span></span>近期传输<small>RECENT TRANSMISSIONS</small></div>
-            <div class="dispatch-grid" id="home-dispatches" aria-live="polite">
-              <span class="sr-only">正在读取近期传输……</span>
-              <div class="dispatch-card skeleton" aria-hidden="true">
-                <div class="dispatch-head"><span class="dispatch-index">01</span><span class="dispatch-tag"></span></div>
-                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
-              </div>
-              <div class="dispatch-card skeleton" aria-hidden="true">
-                <div class="dispatch-head"><span class="dispatch-index">02</span><span class="dispatch-tag"></span></div>
-                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
-              </div>
-              <div class="dispatch-card skeleton" aria-hidden="true">
-                <div class="dispatch-head"><span class="dispatch-index">03</span><span class="dispatch-tag"></span></div>
-                <strong></strong><p class="dispatch-excerpt"></p><div class="dispatch-foot"></div>
-              </div>
-            </div>
-          </div>
+          <a class="feature-card knowledge-archive sd-spotlight" data-spotlight-card href="./#intel" data-jump="intel" data-desktop-only hidden>
+            <div class="card-caption">KNOWLEDGE ARCHIVE</div>
+            <h2>工作札记</h2>
+            <img src="./avatar-cutout.png" alt="" decoding="async">
+            <p>工程与交互设计</p>
+            <strong class="card-link">浏览文章档案 →</strong>
+          </a>
+          <h2 class="band-heading" data-desktop-only hidden>近期传输 <small>RECENT TRANSMISSIONS</small></h2>
+          <div id="home-dispatches" aria-live="polite"><span class="sr-only">正在读取近期传输……</span></div>
+          <a class="feature-card archive-feature sd-spotlight" data-spotlight-card href="./desk.html">
+            <div class="card-caption">OPERATOR ARCHIVE <span aria-hidden="true">↗</span></div>
+            <div class="operator-badge"><span class="avatar-frame"><img src="./avatar-cutout.png" alt="" decoding="async"></span><div><h2>StarsofDeduce</h2><p>Windows · UI · AI Agent</p></div></div>
+            <div class="archive-stats"><span><b id="home-stat-systems">06</b> Systems</span><span><b id="home-stat-skills">25</b> Skills</span><span><b id="home-stat-posts">06</b> Dispatches</span></div>
+            <strong class="card-link">进入 Desk OS →</strong>
+          </a>
         </div>
       </section>
 
-      <section class="view-panel split-panel" id="intel" data-panel="intel" aria-labelledby="intel-title">
-        <aside class="section-brief">
+      <section class="view-panel editorial-panel" id="intel" data-panel="intel" aria-labelledby="intel-title">
+        <header class="editorial-head">
           <p class="micro-label">KNOWLEDGE ARCHIVE / 02</p>
-          <h2 id="intel-title">文章档案</h2>
-          <p>这里保存我对 Windows、交互系统与独立开发的长期观察。每篇文章解决一个具体问题，也保留方案演变的过程。</p>
-          <div class="brief-rule"></div>
-          <ul class="brief-principles">
-            <li><span>01</span><div><strong>问题优先</strong><small>从真实使用场景出发</small></div></li>
-            <li><span>02</span><div><strong>结构清楚</strong><small>把复杂实现讲明白</small></div></li>
-            <li><span>03</span><div><strong>持续修订</strong><small>让结论跟上实践</small></div></li>
-          </ul>
-          <a class="side-cta" href="./admin/" target="_self">进入内容管理 ↗</a>
-        </aside>
+          <div class="headline"><h2 id="intel-title">文章档案</h2><span class="head-stat" id="archive-count" aria-live="polite">-- 份记录</span></div>
+          <p>关于 Windows、交互系统与独立开发的工程笔记。</p>
+        </header>
         <div class="forum-shell">
-          <div class="section-heading-row">
-            <div><p class="micro-label">INDEXED TRANSMISSIONS</p><h3>档案目录</h3></div>
+          <div class="archive-toolbar">
             <label class="archive-search" for="archive-search">
-              <span aria-hidden="true">QUERY /</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 3H14L19 8V14L14 19H8L3 14V8Z M16.5 16.5L22 22 M8 11H14"/></svg>
               <input id="archive-search" type="search" aria-label="搜索档案" placeholder="搜索标题、标签或技术栈" autocomplete="off" aria-controls="forum-list">
             </label>
-            <span id="archive-count" aria-live="polite">-- 份记录</span>
-          </div>
-          <div class="archive-tools">
-            <div class="archive-tags-group">
-              <div id="archive-tags" class="filter-rail" role="group" aria-label="筛选标签">
-                <button class="filter-pill is-active" data-tag="" aria-pressed="true">全部</button>
-              </div>
-              <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false" hidden>展开全部</button>
-            </div>
             <select id="archive-sort" aria-label="档案排序">
               <option value="date">最新优先</option><option value="oldest">最早优先</option>
             </select>
@@ -233,26 +259,28 @@
               <button class="grid-icon" data-layout="grid" aria-label="网格" aria-pressed="false"></button>
             </div>
           </div>
-          <div class="forum-header" aria-hidden="true"><span>标题 / 标签</span><span>发布日期</span><span>状态</span></div>
-          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading">正在读取档案……</div></div>
-          <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><span class="forum-sync">LOCAL INDEX</span></div>
+          <div class="archive-tools">
+            <div class="archive-tags-group">
+              <div id="archive-tags" class="filter-rail" role="group" aria-label="筛选标签">
+                <button class="filter-pill is-active" data-tag="" aria-pressed="true">全部</button>
+              </div>
+              <button class="tag-expand-toggle" id="archive-tags-toggle" type="button" aria-controls="archive-tags" aria-expanded="false">展开全部</button>
+            </div>
+          </div>
+          <div class="forum-list" id="forum-list" aria-live="polite"><div class="forum-loading is-waiting">正在读取档案……</div></div>
+          <div class="forum-legend"><span><i class="legend-solid"></i> 最新记录</span><span><i></i> 已归档</span><a class="forum-sync" href="./admin/">内容管理 ↗</a></div>
         </div>
       </section>
 
-      <section class="view-panel split-panel" id="systems" data-panel="systems" aria-labelledby="systems-title">
-        <aside class="section-brief">
+      <section class="view-panel editorial-panel" id="systems" data-panel="systems" aria-labelledby="systems-title">
+        <header class="editorial-head">
           <p class="micro-label">DEPLOYED SYSTEMS / 03</p>
-          <h2 id="systems-title">解决方案</h2>
-          <p>这些项目不是技术陈列，而是我对真实使用摩擦的回应：发现阻力、重组流程，再把工具交还给使用者。</p>
-          <div class="brief-rule"></div>
-          <ul class="brief-principles compact">
-            <li><span>↗</span><div><strong>本机优先</strong><small>工具应贴近操作系统</small></div></li>
-            <li><span>◇</span><div><strong>低干扰</strong><small>用完即走，不争夺注意力</small></div></li>
-          </ul>
-        </aside>
+          <div class="headline"><h2 id="systems-title">解决方案</h2><span class="head-stat" id="topology-count">06 NODES / 08 LINKS</span></div>
+          <p>从窗口边界到自动化工作流，拆解每个工具解决的问题。</p>
+        </header>
         <div class="solutions-shell">
           <section class="topology-stage" aria-labelledby="topology-title">
-            <div class="instrument-label"><h3 id="topology-title">系统拓扑</h3><span id="topology-count">06 NODES &nbsp; / &nbsp; 08 LINKS</span></div>
+            <div class="instrument-label"><h3 id="topology-title">系统拓扑</h3><span>CONSTELLATION / 03</span></div>
             <div class="topology-map">
               <canvas id="systems-topology" width="1280" height="320" aria-hidden="true"></canvas>
               <svg class="topology-fallback" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -275,22 +303,22 @@
             <button class="filter-pill" data-layer="cloud" aria-pressed="false">云端发布</button>
           </div>
           <div class="systems-grid" id="systems-grid" aria-live="polite">
-            <article class="system-card" data-system="aplomb">
+            <article class="system-card sd-spotlight" data-spotlight-card data-system="aplomb">
               <div class="system-meta"><span>SYS-01 / DESKTOP</span><span class="system-status">ACTIVE</span></div>
               <h3><img src="./aplomb-logo.png" alt="">Aplomb</h3><p>按可见边框精确对齐的 Windows 窗口居中工具。</p>
               <a data-github="StarsOfDeduce/Aplomb">查看仓库 ↗</a>
             </article>
-            <article class="system-card" data-system="tar-v">
+            <article class="system-card sd-spotlight" data-spotlight-card data-system="tar-v">
               <div class="system-meta"><span>SYS-02 / INTERFACE</span><span class="system-status">DEPLOYED</span></div>
               <h3><img src="./tar-v-logo.png" alt="">Tar V</h3><p>Electron 与 Windows API 驱动的轻量快捷启动面板。</p>
               <a data-github="StarsofDeduce/Tar-V">查看仓库 ↗</a>
             </article>
-            <article class="system-card" data-system="windhawk">
+            <article class="system-card sd-spotlight" data-spotlight-card data-system="windhawk">
               <div class="system-meta"><span>SYS-03 / KERNEL</span><span class="system-status">ITERATING</span></div>
               <h3>WindHawk Modules</h3><p>用 C++ 对 Windows 交互细节进行针对性修正。</p>
               <a data-github="StarsofDeduce/WindHawk">查看仓库 ↗</a>
             </article>
-            <article class="system-card" data-system="publishing-node">
+            <article class="system-card sd-spotlight" data-spotlight-card data-system="publishing-node">
               <div class="system-meta"><span>SYS-04 / CLOUD</span><span class="system-status">ONLINE</span></div>
               <h3>Publishing Node</h3><p>从 Markdown 原稿到 GitHub Pages 的静态发布链路。</p>
               <button data-jump="intel">读取档案 →</button>
@@ -299,18 +327,17 @@
         </div>
       </section>
 
-      <section class="view-panel split-panel" id="lab" data-panel="lab" aria-labelledby="lab-title">
-        <aside class="section-brief">
+      <section class="view-panel editorial-panel" id="lab" data-panel="lab" aria-labelledby="lab-title">
+        <header class="editorial-head">
           <p class="micro-label">INTERACTION LAB / 04</p>
-          <h2 id="lab-title">实验终端</h2>
-          <p>拖动一个窗口，改变一层玻璃的透光度，或让一组线条旋转起来。这里可以直接比较参数对界面的影响。</p>
-          <div class="brief-rule"></div>
-          <div class="lab-tabs" role="tablist" aria-label="实验项目" aria-orientation="vertical">
-            <button class="lab-tab is-active" id="tab-aplomb" role="tab" data-lab-tab="aplomb" aria-selected="true" aria-controls="lab-aplomb"><span>01 · APLOMB</span>DWM 居中模拟器</button>
-            <button class="lab-tab" id="tab-glass" role="tab" data-lab-tab="glass" aria-selected="false" aria-controls="lab-glass" tabindex="-1"><span>02 · TAR V</span>光学毛玻璃调谐台</button>
-            <button class="lab-tab" id="tab-signal" role="tab" data-lab-tab="signal" aria-selected="false" aria-controls="lab-signal" tabindex="-1"><span>03 · SIGNAL</span>3D 遥测控制台</button>
-          </div>
-        </aside>
+          <div class="headline"><h2 id="lab-title">实验终端</h2><span class="head-stat">03 INSTRUMENTS</span></div>
+          <p>拖动窗口、调节玻璃材质，或改变空间信号的运动轨迹。</p>
+        </header>
+        <div class="lab-tabs" role="tablist" aria-label="实验项目" aria-orientation="horizontal">
+          <button class="lab-tab is-active" id="tab-aplomb" role="tab" data-lab-tab="aplomb" aria-selected="true" aria-controls="lab-aplomb"><span>01</span> APLOMB <small>· DWM</small></button>
+          <button class="lab-tab" id="tab-glass" role="tab" data-lab-tab="glass" aria-selected="false" aria-controls="lab-glass" tabindex="-1"><span>02</span> TAR V <small>· GLASS</small></button>
+          <button class="lab-tab" id="tab-signal" role="tab" data-lab-tab="signal" aria-selected="false" aria-controls="lab-signal" tabindex="-1"><span>03</span> SIGNAL <small>· 3D</small></button>
+        </div>
         <div class="lab-console">
           <section class="lab-panel is-active" id="lab-aplomb" data-lab-panel="aplomb" role="tabpanel" aria-labelledby="tab-aplomb">
             <div class="instrument-label"><h3>DWM 居中模拟器</h3><span>01 / WINDOW GEOMETRY</span></div>
@@ -384,7 +411,7 @@ border-radius: 18px;</code></pre>
                 <label class="slider-row" for="signal-density">连线密度 <output for="signal-density">100%</output><input id="signal-density" type="range" min="20" max="100" value="100"></label>
                 <output class="telemetry signal-telemetry" id="signal-telemetry" aria-live="polite">ROT 1.00× &nbsp; STRETCH 18% &nbsp; DENSITY 100%</output>
                 <div class="lab-actions">
-                  <button class="action-button action-primary" id="signal-sync" type="button">同步至顶部索引</button>
+                  <button class="action-button action-primary" id="signal-sync" type="button">同步至总览索引</button>
                   <button class="text-button" id="signal-reset" type="button">重置参数</button>
                 </div>
               </div>
@@ -393,47 +420,49 @@ border-radius: 18px;</code></pre>
         </div>
       </section>
 
-      <section class="view-panel split-panel" id="identity" data-panel="identity" aria-labelledby="identity-title">
-        <aside class="section-brief">
+      <section class="view-panel editorial-panel" id="identity" data-panel="identity" aria-labelledby="identity-title">
+        <header class="editorial-head">
           <p class="micro-label">IDENTITY FILE / 05</p>
-          <h2 id="identity-title">个人档案</h2>
-          <p>独立开发者，长期关注 Windows 工具、系统交互与界面结构。我偏爱清晰的层级、克制的反馈，以及真正减少操作成本的软件。</p>
-          <div class="identity-quote">“先把问题看清楚，再决定界面应该长什么样。”</div>
-          <div class="identity-focus">
-            <span>Windows 底层工具</span><span>AI Agent 治理</span><span>系统交互界面</span>
-          </div>
-          <dl class="identity-telemetry">
+          <div class="headline"><h2 id="identity-title">个人档案</h2><dl class="identity-telemetry">
             <div><dt>SYSTEMS</dt><dd id="id-stat-systems">06</dd></div>
             <div><dt>SKILLS</dt><dd id="id-stat-skills">25</dd></div>
             <div><dt>DISPATCHES</dt><dd id="id-stat-posts">06</dd></div>
-          </dl>
-          <a class="identity-desk-cta" href="./desk.html">启动 Desk OS 桌面 →</a>
-        </aside>
+          </dl></div>
+          <p>先把问题看清楚，再决定界面应该长什么样。</p>
+        </header>
         <div class="identity-shell">
-          <article class="personnel-card primary-personnel">
-            <div class="personnel-top"><span>AUTHORIZED PERSONNEL</span><span>ID / 175666831</span></div>
-            <div class="personnel-header-row">
-              <img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async">
-              <div class="personnel-dossier-meta" lang="en">
-                <span>CLEARANCE / <b>L4</b></span>
-                <span>TIMEZONE / <b>UTC+8</b></span>
-                <span>STATUS / <b>ONLINE</b></span>
-              </div>
-            </div>
+          <article data-spotlight-card class="sd-spotlight personnel-card primary-personnel">
+            <span class="avatar-frame"><img src="./avatar-cutout.png" alt="StarsofDeduce 头像" loading="lazy" decoding="async"></span>
             <div class="personnel-copy">
-              <p>OWNER / DEVELOPER</p><h3>StarsofDeduce</h3>
-              <strong>Windows tools · interaction systems · independent software</strong>
-              <dl>
-                <div><dt>基地</dt><dd>GitHub</dd></div>
-                <div><dt>关注</dt><dd>效率与体验</dd></div>
-                <div><dt>状态</dt><dd>持续构建</dd></div>
-              </dl>
+              <div class="personnel-top">OPERATOR &nbsp; / &nbsp; ID 175666831</div>
+              <h3>StarsofDeduce</h3>
+              <p>独立开发者，专注 Windows 工具、系统交互与 AI Agent 治理。我偏爱清晰的层级、克制的反馈，以及真正减少操作成本的软件。</p>
+              <div class="personnel-dossier-meta" lang="en"><span>CLEARANCE / L4</span><span>UTC+8</span><span class="personnel-status"><span class="status-pulse"></span>ONLINE</span></div>
             </div>
-            <a data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">访问公开档案 ↗</a>
+            <div class="operator-actions"><a class="action-button action-primary" href="./desk.html" data-magnetic>启动 Desk OS →</a><a data-github="StarsofDeduce" target="_blank" rel="noopener noreferrer">访问 GitHub ↗</a></div>
           </article>
-          <article class="personnel-card system-personnel">
+          <article data-spotlight-card class="sd-spotlight personnel-card capability-matrix">
+            <h3 class="personnel-top"><span>CAPABILITY MATRIX</span><span id="matrix-total"></span></h3>
+            <ul id="domain-list"></ul>
+            <a class="capability-note-link" href="./post.html?id=ai-agent-skills-library&amp;from=identity" target="_self">阅读 SKILL 技能库实践 →</a>
+          </article>
+          <article data-spotlight-card class="sd-spotlight personnel-card system-personnel">
             <div class="personnel-top"><span>PUBLISHING CHAIN</span><span class="personnel-status"><span class="status-pulse"></span>ONLINE</span></div>
-            <div class="chain-diagram" aria-label="发布链路"><span>CMS</span><i></i><span>GITHUB</span><i></i><span>PAGES</span></div>
+            <div class="chain-diagram" aria-label="发布链路：CMS 到 GitHub 到 Pages">
+              <svg class="chain-route" width="300" height="24" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path d="M52 12H86L94 4H132M168 4H206L214 12H248" fill="none"/></svg>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M5 8L22 2L33 8V31L16 38L5 32Z"/><path d="M5 8L16 14V38L5 32Z"/>
+                <path d="M5 8L22 2L33 8L16 14Z"/><path d="M20 19L29 15M20 24L29 20M20 29L25 27"/>
+              </svg>CMS</span>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M3 11L20 2L37 11V29L20 38L3 29Z"/><path d="M3 11L20 20V38L3 29Z"/>
+                <path d="M3 11L20 2L37 11L20 20Z"/><path d="M11 7L28 16V24L24 26M28 19L33 16"/>
+              </svg>REPO</span>
+              <span><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+                <path d="M3 12L29 4L37 9V28L11 36L3 31Z"/><path d="M3 12L11 17V36L3 31Z"/>
+                <path d="M3 12L29 4L37 9L11 17Z"/><path d="M11 23L37 15M16 26L23 24V28L16 30ZM27 23L33 21M27 27L33 25"/>
+              </svg>PAGES</span>
+            </div>
             <div class="personnel-copy">
               <p>CONTENT INFRASTRUCTURE</p><h3>静态发布节点</h3>
               <strong>无需数据库，也能通过网页后台完成写作与发布。</strong>
@@ -445,12 +474,7 @@ border-radius: 18px;</code></pre>
             </div>
             <button data-jump="intel">检查内容档案</button>
           </article>
-          <article class="personnel-card capability-matrix">
-            <h3 class="personnel-top"><span>CAPABILITY MATRIX</span><span id="matrix-total"></span></h3>
-            <ul id="domain-list"></ul>
-            <a class="capability-note-link" href="./post.html?id=ai-agent-skills-library&amp;from=identity" target="_self">阅读 SKILL 技能库实践 →</a>
-          </article>
-          <article class="personnel-card build-log">
+          <article data-spotlight-card class="sd-spotlight personnel-card build-log">
             <h3 class="personnel-top"><span>BUILD LOG</span><span>CHRONOLOGICAL</span></h3>
             <ol id="build-list"></ol>
           </article>
@@ -461,10 +485,7 @@ border-radius: 18px;</code></pre>
     <main class="article-stage" id="article-reader" hidden tabindex="-1">
       <aside class="article-rail">
         <a class="back-link" href="./#intel">← 返回档案目录</a>
-        <p class="micro-label">TRANSMISSION RECORD</p>
-        <h2>文章档案</h2>
-        <div class="article-meta-box" id="article-meta-box"><span>正在读取元数据</span></div>
-        <nav class="toc-box" aria-label="文章目录"><strong>SECTION INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
+        <nav class="toc-box" aria-label="文章目录"><strong>文章目录 · INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
       </aside>
       <article class="article-document">
         <header class="article-header">
@@ -472,16 +493,18 @@ border-radius: 18px;</code></pre>
             <img src="./avatar-cutout.png" alt="" decoding="async">
             <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
           </div>
+          <time class="reader-date"></time>
           <div class="reading-controls" role="group" aria-label="阅读设置">
             <div class="segmented" role="group" aria-label="正文字号">
               <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
               <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
               <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
             </div>
-            <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
+            <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5H12.5V5M12.5 9V12.5H9M5 12.5H1.5V9"/><circle cx="7" cy="7" r="1.5"/></svg><span>专注</span></button>
           </div>
         </header>
-        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <div class="article-meta-box" id="article-meta-box"></div>
+        <div class="markdown-body" id="article-content"><p class="article-loading is-waiting">正在读取档案内容……</p></div>
         <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
         <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
       </article>
@@ -492,66 +515,90 @@ border-radius: 18px;</code></pre>
     </main>
     <div class="mobile-reader-bar" hidden role="group" aria-label="阅读工具">
       <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H16L20 8V20H4Z M15 4V9H20 M8 12H16 M8 16H14"/></svg>目录
       </button>
       <div class="segmented" role="group" aria-label="正文字号">
         <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
         <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
         <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
       </div>
-      <button type="button" data-focus-toggle aria-pressed="false">专注</button>
-      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+      <button type="button" data-focus-toggle aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5H12.5V5M12.5 9V12.5H9M5 12.5H1.5V9"/><circle cx="7" cy="7" r="1.5"/></svg><span>专注</span></button>
+      <button type="button" data-back-top aria-label="回到顶部"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20 M5 14L12 7L19 14 M12 7V21"/></svg></button>
     </div>
 
     <nav class="mobile-tabbar" aria-label="移动端导航">
       <a href="./#overview" data-view="overview">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>总览
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6L6 3H10V12H3Z M14 3H21V8H14Z M3 16H10V21H3Z M14 12H21V18L18 21H14Z"/></svg>总览
       </a>
       <a href="./#intel" data-view="intel">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3zM3 11h18M7 15h6"/></svg>档案
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H10L13 8H21V17L18 20H3Z M3 11H21 M7 15H14"/></svg>档案
       </a>
       <a href="./#systems" data-view="systems">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3M6 15v-3h12v3"/></svg>方案
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L16 6L12 10L8 6Z M6 14L10 18L6 22L2 18Z M18 14L22 18L18 22L14 18Z M12 10V12M6 14V12H18V14"/></svg>方案
       </a>
       <a href="./#lab" data-view="lab">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 9l3 3-3 3M12 15h6"/></svg>实验
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7L6 4H21V17L18 20H3Z M7 9L10 12L7 15 M12 15H17"/></svg>实验
       </a>
       <a href="./#identity" data-view="identity">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-3 3-4 8-4s8 1 8 4v2"/></svg>个人
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L17 5V10L12 13L7 10V5Z M4 21V18L9 15L12 17L15 15L20 18V21"/></svg>个人
       </a>
     </nav>
     <footer class="command-bar">
-      <div class="command-left"><span class="status-pulse"></span><span id="channel-status">ARCHIVE ONLINE</span></div>
-      <div class="command-center">
-        <span id="reading-state" hidden>SCROLL / 000%</span>
-        <span id="clock">--:--:--</span>
-        <div class="audio-module">
-          <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
-          <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
-            <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
-          </button>
-          <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
-          <output id="audio-level" for="audio-volume">24</output>
-          <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
-            <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
-            <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
-            <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
-            <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
-            <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
-          </section>
+      <div class="hud-player">
+        <div class="command-left"><span class="status-pulse"></span><span id="channel-status">ARCHIVE ONLINE</span></div>
+        <div class="command-center">
+          <span id="reading-state" hidden>SCROLL / 000%</span>
+          <span id="clock">--:--:--</span>
+          <div class="audio-module">
+            <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
+            <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
+              <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
+            </button>
+            <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
+            <output id="audio-level" for="audio-volume">24</output>
+            <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
+              <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
+              <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
+              <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
+              <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
+              <div class="audio-modes" role="group" aria-label="播放模式">
+                <button type="button" class="audio-mode-btn" data-audio-mode="single" aria-pressed="false" title="单曲循环">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg><span>单曲</span>
+                </button>
+                <button type="button" class="audio-mode-btn is-active" data-audio-mode="list" aria-pressed="true" title="列表循环">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span>列表</span>
+                </button>
+                <button type="button" class="audio-mode-btn" data-audio-mode="shuffle" aria-pressed="false" title="随机播放">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg><span>随机</span>
+                </button>
+              </div>
+              <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
+            </section>
+          </div>
         </div>
       </div>
-      <div class="command-actions" hidden><button id="back-top" data-back-top aria-label="回到顶部">TOP ↑</button></div>
-      <div class="command-actions">
-        <button id="replay-intro" aria-label="重播开场动画" title="重播开场动画"><i aria-hidden="true"></i></button>
-        <a href="./admin/" aria-label="内容管理">CMS</a>
-        <a data-github="StarsofDeduce" aria-label="GitHub">GITHUB</a>
-        <button id="next-panel" aria-label="切换到下一页">NEXT →</button>
+      <div class="hud-tools">
+        <div class="command-actions">
+          <button id="replay-intro" aria-label="重播开场动画" title="重播开场动画"><i aria-hidden="true"></i></button>
+          <button id="back-top" hidden data-back-top aria-label="回到顶部">TOP ↑</button>
+          <a href="./admin/" aria-label="内容管理">CMS</a>
+          <a data-github="StarsofDeduce" aria-label="GitHub">GITHUB</a>
+          <button id="next-panel" aria-label="切换到下一页">NEXT →</button>
+          <button id="reader-next" hidden aria-label="阅读下一篇文章">NEXT →</button>
+        </div>
       </div>
     </footer>
   </div>
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none"></audio>
 
+  <dialog id="reader-site-menu" class="reader-site-menu" aria-labelledby="reader-menu-title">
+    <header><h2 id="reader-menu-title">站点导航</h2><button type="button" data-reader-menu-close autofocus>关闭</button></header>
+    <nav aria-label="站点目的地">
+      <a href="./#overview" data-view="overview">关于本站</a><a href="./#intel" data-view="intel">文章档案</a>
+      <a href="./#systems" data-view="systems">解决方案</a><a href="./#lab" data-view="lab">实验终端</a>
+      <a href="./#identity" data-view="identity">个人档案</a><a href="./desk.html">Desk OS 桌面</a>
+    </nav>
+  </dialog>
   <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
     <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
     <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>
@@ -583,13 +630,15 @@ border-radius: 18px;</code></pre>
       <div class="drawer-actions" id="drawer-actions"></div>
     </div>
   </dialog>
+  <script src="./js/vendor/purify-3.4.17.min.js"></script>
+  <script src="./js/marked.min.js"></script>
   <script src="./js/link-policy.js"></script>
   <script src="./js/signal.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/palette.js"></script>
+  <script src="./js/post.js"></script>
   <script src="./js/systems.js"></script>
   <script src="./js/lab.js"></script>
-  <script src="./js/post.js"></script>
   <script src="./js/site.js"></script>
 </body>
 </html>

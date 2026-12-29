@@ -4,6 +4,8 @@ The website keeps security-sensitive browser dependencies in this repository ins
 
 | File | Upstream source | SHA-256 |
 |---|---|---|
+| `js/vendor/anime-4.5.0.umd.min.js` | `https://unpkg.com/animejs@4.5.0/dist/bundles/anime.umd.min.js` (Anime.js v4.5.0, MIT, 118,043 bytes) | `8d5b3a58a1f64023a04a4cedeef135a2263b18da04b35177ac13438a0bad033b` |
+| `js/vendor/anime-4.5.0.LICENSE.txt` | Anime.js v4.5.0 MIT license, copyright Julian Garnier | `3f3e835a9952cfc2a6ca836fb95b3257c981f24fa3ef51249055acb09931897b` |
 | `js/marked.min.js` | `https://github.com/markedjs/marked` (v15.0.12) | `3e7e7d7feb3e5d58cb6c804f68ab5c24cc7e5eb6270fd6e5cbb9124739217d0c` |
 | `js/vendor/purify-3.4.17.min.js` | `https://unpkg.com/dompurify@3.4.17/dist/purify.min.js` | `cd37898f9782adf54820c413191b5691803f0f137c799d6edcfd38523b4c2c31` |
 | `admin/vendor/sveltia-cms-0.248.0.js` | `https://unpkg.com/@sveltia/cms@0.248.0/dist/sveltia-cms.js` (font URLs rewritten to the local files below) | `206e748406fa73bdb5a5b8968e07c37d1fc53d42338c2c43c53d5c26c073f8cd` |
@@ -30,8 +32,18 @@ The website keeps security-sensitive browser dependencies in this repository ins
 | `assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2` | npm `misans@5.0.0` weight 700 first-paint slice `.0` (Xiaomi MiSans License) | `1e0c5833949db9561bbff02720643eece8ddafffde3dfdcfa98fa2a892b98779` |
 | `assets/fonts/MiSans-{Regular,Medium,Semibold,Bold}.*.woff2` (224 slices) | npm `misans@5.0.0` progressive unicode-range slices `0..55` × 4 weights (Xiaomi MiSans License) | manifest SHA-256 `24f2c0312c92f11488a8dfc36c57039936f9c72824456cf0487963a1bf087ef7` |
 
-The Marked checksum above is for the Git blob (LF). With CRLF checkout conversion, `js/marked.min.js` has SHA-256 `742ee84b0d5a1f6376aeda1bb495c3bf35ddfc7e332f20d3698e9e676b99f714`.
+The checksums for Marked, the two OFL notices, the MiSans stylesheet and the MiSans license describe the Git blobs (LF). Normalize CRLF to LF for those five text files when verifying a Windows checkout. With CRLF checkout conversion, `js/marked.min.js` has SHA-256 `742ee84b0d5a1f6376aeda1bb495c3bf35ddfc7e332f20d3698e9e676b99f714`.
 
 The 224-slice MiSans manifest SHA-256 above is computed by sorting the 224 slice basenames lexically (`MiSans-{Regular,Medium,Semibold,Bold}.*.woff2`), formatting each row as `<basename> <lowercase-sha256>\n` (UTF-8, LF including trailing LF), and hashing the resulting manifest.
+
+## Anime.js 4.5.0
+
+The bundle matches `dist/bundles/anime.umd.min.js` from the approved npm archive and the pinned distribution URL above. The accompanying MIT notice is 1,075 bytes and names Julian Garnier (2025). Retain the notice on redistribution. Compare both files as raw bytes, without newline conversion or formatting.
+
+Classic, the standalone reader and Desk load the local UMD before `js/motion.js` and their consuming controllers. Mobile Stage uses only the shared stylesheet in its parent document. The helper settles effects synchronously when Anime is absent, motion is reduced or the page is hidden.
+
+The Chromium CSP probe covered animation, spring, timeline, stagger and SVG drawing under same-origin script and style policies. The intro also exercises `svg.createDrawable`, cancellation and attribute restoration under the page policy. Eight upstream style serialization references belong to optional debug and text helpers outside these tested calls. Keep the exact bundle intact and rerun the CSP checks when changing the APIs in use.
+
+## Updates
 
 When updating a dependency, review the upstream release, replace the pinned file, preserve the local font URL rewrites where applicable, update the HTML cache-busting reference, and record the new hash here.

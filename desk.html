@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="在 StarsofDeduce 的虚拟桌面体验 Criterion 与 SKILL 终端、Aplomb 窗口管理和 Tar V 启动器，并排阅读开发档案。">
-  <meta name="theme-color" content="#e7eff7">
+  <meta name="theme-color" content="#f6f7fa">
   <title>Desk OS · StarsofDeduce 虚拟桌面工作站</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
@@ -14,11 +14,12 @@
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
   <link rel="stylesheet" href="./styles/desk.css">
+  <link rel="stylesheet" href="./styles/motion.css">
 </head>
 <body class="desk-page" data-wallpaper="grid" data-layout-mode="desktop">
   <div class="desk-shell" id="desk-shell">
     <div class="desk-wallpaper" id="desk-wallpaper" aria-hidden="true">
-      <div class="desk-wallpaper-grid"></div>
+      <div class="desk-wallpaper-grid"><div class="desk-horizon"></div></div>
       <div class="desk-wallpaper-aurora"></div>
       <div class="desk-wallpaper-void"></div>
       <div class="desk-wallpaper-character"><img id="desk-character-art" src="./assets/visuals/hero-architect.webp" alt=""></div>
@@ -26,29 +27,29 @@
 
     <header class="desk-capsule">
       <div class="capsule-left">
-        <a class="desk-brand" href="./#overview" aria-label="返回 S/DEDUCE 经典主页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>S/DEDUCE</strong><span class="desk-badge">DESK OS</span></a>
-        <span class="capsule-telemetry" id="desk-active-app" role="status">TERMINAL · READY</span>
+        <a class="desk-brand" href="./#overview" aria-label="返回 S/DEDUCE 经典主页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>S/DEDUCE</strong><span class="desk-badge">· DESK OS</span></a>
+        <span class="capsule-telemetry" id="desk-active-app" role="status">TERMINAL</span>
       </div>
       <div class="capsule-center">
-        <button class="capsule-cmd" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette"><i aria-hidden="true"></i><span>命令终端</span><kbd>CTRL K</kbd></button>
-        <div class="dark-sampler" role="group" aria-label="暗色模式样例切换">
-          <button type="button" class="sampler-pill is-active" data-dark-variant="obsidian" aria-pressed="true" title="黑曜石墨微晶">黑曜</button>
-          <button type="button" class="sampler-pill" data-dark-variant="titanium" aria-pressed="false" title="钛金暖炭暗房">钛金</button>
+        <button class="capsule-cmd" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette"><i aria-hidden="true"></i><span>全局命令</span><kbd>⌘K</kbd></button>
+        <div class="theme-segmented" role="group" aria-label="界面配色">
+          <button type="button" data-theme-preset="light" aria-pressed="true">浅色</button>
+          <button type="button" data-theme-preset="obsidian" aria-pressed="false">黑曜</button>
+          <button type="button" data-theme-preset="titanium" aria-pressed="false">钛金</button>
         </div>
       </div>
       <div class="capsule-right">
-        <button class="capsule-icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换明暗主题" aria-pressed="false"><i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span></button>
         <button class="capsule-icon-btn fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示"><i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span></button>
         <time class="capsule-clock" id="desk-clock">--:--:--</time>
-        <a class="capsule-portal" href="./#overview" aria-label="返回经典档案主站">← 经典<span>视图</span></a>
+        <a class="capsule-portal" href="./#overview" aria-label="返回经典档案主站">经典<span>视图</span></a>
       </div>
     </header>
 
     <main class="desk-stage" id="desk-stage" aria-label="虚拟桌面工作区">
       <aside class="desk-icons" id="desk-icons" aria-label="桌面快捷图标"></aside>
       <aside class="desk-widgets" aria-label="桌面状态">
-        <section class="desk-widget widget-identity">
-          <div class="widget-head"><span>OPERATOR // ONLINE</span><i class="status-pulse" aria-hidden="true"></i></div>
+        <section data-spotlight-card class="desk-widget sd-spotlight widget-identity">
+          <div class="widget-head"><span>OPERATOR</span><span class="widget-online"><i aria-hidden="true"></i>ONLINE</span></div>
           <div class="widget-profile widget-operator">
             <img class="widget-avatar" src="./avatar-cutout.png" alt="" width="48" height="48">
             <div><strong>StarsofDeduce</strong><p>Windows · AI Agent · System UI</p></div>
@@ -60,17 +61,18 @@
           </div>
           <div class="widget-win-bar"><span>ACTIVE FRAME</span><output id="widget-win-telemetry">TERMINAL · READY</output></div>
         </section>
-        <section class="desk-widget widget-signal">
-          <div class="widget-head"><span>SIGNAL TELEMETRY</span><span id="desk-signal-state">STANDBY</span></div>
+        <section data-spotlight-card class="desk-widget sd-spotlight widget-signal">
+          <div class="widget-head"><span>SIGNAL TELEMETRY</span><span id="desk-signal-state" role="status">STANDBY</span></div>
           <div class="widget-signal-body">
             <canvas class="signal-polyhedron desk-polyhedron" id="desk-polyhedron" width="140" height="140" title="拖动旋转 3D 多面体" aria-label="可拖拽 3D 信号多面体"></canvas>
             <div class="widget-audio-deck">
               <div class="widget-audio-head"><span id="widget-audio-track">01 Original</span><canvas id="widget-audio-canvas" class="widget-audio-canvas" width="96" height="24" aria-hidden="true"></canvas></div>
               <div class="widget-audio-controls">
-                <button type="button" class="widget-mini-btn" id="widget-audio-prev" aria-label="上一首">|◀</button>
-                <button type="button" class="widget-mini-btn widget-mini-primary" id="widget-audio-play" aria-label="播放或暂停">▶ 播放</button>
-                <button type="button" class="widget-mini-btn" id="widget-audio-next" aria-label="下一首">▶|</button>
-                <button type="button" class="widget-mini-btn" data-open-app="studio">外观 →</button>
+                <button type="button" class="widget-mini-btn" id="widget-audio-mode" data-audio-mode-cycle aria-label="播放模式：列表循环（点击切换）" title="播放模式：列表循环"></button>
+                <button type="button" class="widget-mini-btn" id="widget-audio-prev" aria-label="上一首"></button>
+                <button type="button" class="widget-mini-btn widget-mini-primary" id="widget-audio-play" aria-label="播放或暂停" aria-pressed="false"></button>
+                <button type="button" class="widget-mini-btn" id="widget-audio-next" aria-label="下一首"></button>
+                <button type="button" class="widget-mini-btn" data-open-app="studio" aria-label="打开声学与外观" title="声学与外观"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 5h3m3 0h8M1 11h8m3 0h3M5 3v4m6 2v4"/></svg></button>
               </div>
             </div>
           </div>
@@ -82,17 +84,19 @@
       <div class="snap-preview" id="snap-preview" aria-hidden="true"><span id="snap-preview-label">SNAP</span></div>
       <div class="desk-windows" id="desk-windows"></div>
     </main>
-    <div class="desk-hotkey-hint" id="desk-hotkey-hint">
+    <div class="desk-hotkey-hint" id="desk-hotkey-hint" aria-label="桌面快捷键提示">
       <span><kbd>Alt+V</kbd> 唤出 Tar V</span>
       <span aria-hidden="true">·</span>
-      <span><kbd>Alt+C</kbd> Aplomb 0px 居中</span>
+      <span><kbd>Alt+C</kbd> 0px 居中</span>
       <span aria-hidden="true">·</span>
       <span><kbd>Alt+D</kbd> 双栏并排</span>
+      <span aria-hidden="true">·</span>
+      <span><kbd>Alt+G</kbd> 网格整理</span>
       <span aria-hidden="true">·</span>
       <span><kbd>Ctrl+K</kbd> 全局命令</span>
     </div>
     <nav class="tarv-dock" id="tarv-dock" aria-label="桌面程序坞">
-      <button type="button" class="dock-launcher-btn" id="tarv-launcher-toggle" aria-label="Tar V 启动器" aria-haspopup="dialog" aria-controls="tarv-panel" aria-expanded="false" aria-keyshortcuts="Alt+v"><img src="./tar-v-logo.png" alt="" width="30" height="30"><span>Tar V</span></button>
+      <button type="button" class="dock-launcher-btn" title="Tar V · Alt+V" id="tarv-launcher-toggle" aria-label="Tar V 启动器" aria-haspopup="dialog" aria-controls="tarv-panel" aria-expanded="false" aria-keyshortcuts="Alt+v"><img src="./tar-v-logo.png" alt="" width="30" height="30"><span>Tar V</span></button>
       <span class="dock-divider" aria-hidden="true"></span>
       <div class="dock-apps" id="dock-apps"></div>
     </nav>
@@ -100,19 +104,22 @@
       <div class="tarv-panel-card">
         <header class="tarv-header">
           <img src="./tar-v-logo.png" alt="" width="42" height="42">
-          <div><h2 id="tarv-title">Tar V Launcher</h2><p>拖动卡片调整顺序 · 点击即启 · 失焦自动收起</p></div>
+          <div><h2 id="tarv-title">Tar V Launcher</h2><p id="tarv-hint">拖动或按 <kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> 调整顺序</p></div>
           <kbd>ALT + V</kbd>
         </header>
-        <div class="tarv-grid" id="tarv-grid"></div>
+        <div class="tarv-grid" id="tarv-grid" aria-describedby="tarv-hint"></div>
+        <span class="sr-only" id="tarv-order-status" role="status"></span>
       </div>
     </section>
     <div class="desk-context-menu" id="desk-context-menu" role="menu" aria-label="桌面快捷菜单" hidden>
+      <button type="button" class="ctx-item" role="menuitem" data-ctx-action="open-launcher"><span>Tar V 启动器</span><kbd>Alt+V</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="open-terminal"><span>打开极客终端</span><kbd>TERM</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="open-reader"><span>新建文章阅读窗</span><kbd>DOC</kbd></button>
       <div class="ctx-sep" role="separator"></div>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="center-active"><span>Aplomb 0px 居中当前</span><kbd>Alt+C</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="split-dual"><span>双栏对照分屏</span><kbd>Alt+D</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="tile-grid"><span>智能网格整理</span><kbd>Alt+G</kbd></button>
+      <button type="button" class="ctx-item" role="menuitem" data-ctx-action="switch-window"><span>切换窗口</span><kbd>Alt+Tab</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="toggle-desktop"><span>显示 / 还原桌面</span><kbd>DESK</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="reset-layout"><span>重置窗口布局</span><kbd>RESET</kbd></button>
       <button type="button" class="ctx-item" role="menuitem" data-ctx-action="reset-icons"><span>整理桌面图标</span><kbd>GRID</kbd></button>
@@ -129,20 +136,18 @@
     </div>
   </div>
 
+  <template id="control-template">
+    <svg class="win-control-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path/></svg>
+  </template>
   <template id="window-template">
     <section class="os-window" tabindex="-1">
       <header class="win-titlebar" data-win-drag>
         <div class="win-title-group"><span class="win-code"></span><strong class="win-title"></strong></div>
-        <div class="win-controls">
-          <button type="button" class="win-btn win-center" data-win-action="center" title="0px 居中 (Alt+C)" aria-label="居中">
-            <svg class="icon-center" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/>
-              <rect x="4.5" y="5.5" width="7" height="5" rx=".75"/>
-            </svg>
-          </button>
-          <button type="button" class="win-btn win-min" data-win-action="minimize" title="最小化" aria-label="最小化">−</button>
-          <button type="button" class="win-btn win-max" data-win-action="maximize" title="最大化" aria-label="最大化" aria-pressed="false">□</button>
-          <button type="button" class="win-btn win-close" data-win-action="close" title="关闭" aria-label="关闭">×</button>
+        <div class="win-controls" role="group" aria-label="窗口控制">
+          <button type="button" class="win-btn win-center" data-win-action="center" title="0px 居中 (Alt+C)" aria-label="居中"></button>
+          <button type="button" class="win-btn win-min" data-win-action="minimize" title="最小化" aria-label="最小化" aria-pressed="false"></button>
+          <button type="button" class="win-btn win-max" data-win-action="maximize" title="最大化" aria-label="最大化" aria-pressed="false"></button>
+          <button type="button" class="win-btn win-close" data-win-action="close" title="关闭" aria-label="关闭"></button>
         </div>
       </header>
       <div class="win-body"></div>
@@ -158,13 +163,16 @@
   </template>
   <template id="terminal-template">
     <div class="term-app term-shell">
-      <div class="term-banner"><strong>S/DEDUCE DESK OS v3.0</strong> · <span class="term-ok">0&#8209;Token Local Engine Ready</span></div>
+      <div class="term-banner">
+        <div class="term-session"><span class="term-ok">LOCAL SESSION</span><strong>S/DEDUCE <span>Desk OS</span></strong><span>v3.0 &nbsp; / &nbsp; 0-Token Engine</span></div>
+        <svg class="term-wave" viewBox="0 0 360 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
       <div class="term-chips" role="group" aria-label="快捷命令"></div>
       <div class="term-output" role="log" aria-label="终端输出" tabindex="0"></div>
       <form class="term-input-row">
-        <span class="term-prompt" aria-hidden="true">sod@desk:~$</span>
+        <span class="term-prompt" aria-hidden="true">sod@desk<span>:~</span>$</span>
         <input class="term-input" type="text" enterkeyhint="go" aria-label="终端命令" placeholder="输入 help 查看命令…" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="term-hint">TAB ↹</span>
+        <span class="term-hint">Tab ↹</span>
       </form>
     </div>
   </template>
@@ -176,16 +184,16 @@
         <div class="aplomb-stat"><span>ΔX / ΔY</span><strong data-metric="offset"></strong></div>
       </div>
       <div class="aplomb-actions">
-        <button type="button" class="aplomb-action-btn" data-arrange="center" aria-keyshortcuts="Alt+c">
-          <svg class="icon-center" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="aplomb-action-btn is-primary" data-arrange="center" aria-keyshortcuts="Alt+c">
+          <span class="aplomb-action-label"><svg class="icon-center" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/>
             <rect x="4.5" y="5.5" width="7" height="5" rx=".75"/>
-          </svg>
-          0px 居中当前窗口 <kbd>Alt+C</kbd>
+          </svg>0px 居中当前窗口</span>
+          <kbd>Alt+C</kbd>
         </button>
-        <button type="button" class="aplomb-action-btn" data-arrange="split" aria-keyshortcuts="Alt+d">◫ 双栏对照并排 <kbd>Alt+D</kbd></button>
-        <button type="button" class="aplomb-action-btn" data-arrange="grid" aria-keyshortcuts="Alt+g">⊞ 智能网格整理 <kbd>Alt+G</kbd></button>
-        <button type="button" class="aplomb-action-btn" data-arrange="reset">↺ 重置默认布局</button>
+        <button type="button" class="aplomb-action-btn" data-arrange="split" aria-keyshortcuts="Alt+d"><span class="aplomb-action-label">◫ 双栏对照并排</span><kbd>Alt+D</kbd></button>
+        <button type="button" class="aplomb-action-btn" data-arrange="grid" aria-keyshortcuts="Alt+g"><span class="aplomb-action-label">⊞ 智能网格整理</span><kbd>Alt+G</kbd></button>
+        <button type="button" class="aplomb-action-btn" data-arrange="reset"><span class="aplomb-action-label">↺ 重置默认布局</span></button>
       </div>
       <div class="aplomb-minimap-wrap">
         <div class="aplomb-section-title"><span>WORKSPACE MINIMAP</span><small>点击置顶 · 拖动实时移窗</small></div>
@@ -228,7 +236,7 @@
     </div>
   </template>
 
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none"></audio>
   <!-- Bind audio.js once, then move the same Studio controls between the host and its window. -->
   <div id="studio-host" hidden>
     <button type="button" id="audio-deck-toggle" aria-controls="audio-deck" aria-expanded="false">音轨选择</button>
@@ -243,52 +251,66 @@
       <section class="studio-section studio-chamber-audio studio-audio">
         <h3>Interface Drift <span class="micro-label">/ AUDIO</span></h3>
         <div class="studio-audio-bar audio-module">
-          <button type="button" class="studio-play-btn" id="audio-toggle" aria-label="播放或暂停背景音乐" aria-pressed="false"><span id="studio-play-label">▶ 播放</span><span class="sr-only" id="audio-label">MUSIC</span></button>
+          <button type="button" class="studio-play-btn" id="audio-toggle" aria-label="播放或暂停背景音乐" aria-pressed="false"><span id="studio-play-label">播放</span><span class="sr-only" id="audio-label">MUSIC</span></button>
           <canvas class="studio-spectrum" id="audio-spectrum" width="240" height="58" aria-hidden="true"></canvas>
           <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
           <output id="audio-level" for="audio-volume">24</output>
         </div>
         <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
+        <div class="studio-mode-row" role="group" aria-label="播放模式">
+          <span class="studio-mode-caption">PLAYBACK MODE</span>
+          <div class="studio-mode-pills">
+            <button type="button" class="studio-mode-btn" data-audio-mode="single" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg><span>单曲循环</span>
+            </button>
+            <button type="button" class="studio-mode-btn is-active" data-audio-mode="list" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span>列表循环</span>
+            </button>
+            <button type="button" class="studio-mode-btn" data-audio-mode="shuffle" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg><span>随机播放</span>
+            </button>
+          </div>
+        </div>
       </section>
       <section class="studio-section studio-chamber-theme">
         <h3>界面配色 <span class="micro-label">/ THEME</span></h3>
         <div class="studio-theme-grid studio-grid" role="group" aria-label="界面配色">
-          <button type="button" class="theme-sample-card studio-card" data-set-theme="light">
+          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-set-theme="light">
             <span class="sample-swatch swatch-light" aria-hidden="true">
               <span class="sample-bar"></span><span class="sample-window"></span><span class="sample-dock"></span>
             </span>
-            <strong>蓝图亮色</strong><small>Blueprint Light</small>
+            <strong>陶瓷浅色</strong><small>Ceramic</small>
           </button>
-          <button type="button" class="theme-sample-card studio-card" data-dark-variant="obsidian">
+          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="obsidian">
             <span class="sample-swatch swatch-obsidian" aria-hidden="true">
               <span class="sample-bar"></span><span class="sample-window"></span><span class="sample-dock"></span>
             </span>
             <strong>黑曜石墨</strong><small>Obsidian</small>
           </button>
-          <button type="button" class="theme-sample-card studio-card" data-dark-variant="titanium">
+          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="titanium">
             <span class="sample-swatch swatch-titanium" aria-hidden="true">
               <span class="sample-bar"></span><span class="sample-window"></span><span class="sample-dock"></span>
             </span>
-            <strong>钛金暖炭</strong><small>Titanium</small>
+            <strong>钛金铂光</strong><small>Titanium</small>
           </button>
         </div>
       </section>
       <section class="studio-section studio-chamber-wallpaper">
         <h3>桌面壁纸 <span class="micro-label">/ WALLPAPER</span></h3>
         <div class="studio-wallpaper-grid studio-grid" role="group" aria-label="桌面壁纸">
-          <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="grid">
+          <button type="button" class="wallpaper-card studio-card sd-spotlight" data-spotlight-card data-set-wallpaper="grid">
             <span class="wp-preview wp-grid"></span>
             <strong>精密坐标光桌</strong>
           </button>
-          <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="aurora">
+          <button type="button" class="wallpaper-card studio-card sd-spotlight" data-spotlight-card data-set-wallpaper="aurora">
             <span class="wp-preview wp-aurora"><img class="wp-thumb" id="studio-aurora-thumb" src="./assets/visuals/wallpapers/wp-aurora-light-thumb.webp" alt="" loading="lazy"></span>
             <strong id="studio-aurora-label">晴空弥散流光</strong>
           </button>
-          <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="void">
+          <button type="button" class="wallpaper-card studio-card sd-spotlight" data-spotlight-card data-set-wallpaper="void">
             <span class="wp-preview wp-void"><img class="wp-thumb" id="studio-void-thumb" src="./assets/visuals/wallpapers/wp-void-light-thumb.webp" alt="" loading="lazy"></span>
             <strong id="studio-void-label">纯净零纹光室</strong>
           </button>
-          <button type="button" class="wallpaper-card studio-card" data-set-wallpaper="character">
+          <button type="button" class="wallpaper-card studio-card sd-spotlight" data-spotlight-card data-set-wallpaper="character">
             <span class="wp-preview wp-character"><img class="wp-thumb" id="studio-char-thumb" src="./assets/visuals/wallpapers/wp-char-architect-light-thumb.webp" alt="" loading="lazy"></span>
             <strong>角色立绘主题</strong>
           </button>
@@ -314,6 +336,8 @@
   <script src="./js/vendor/purify-3.4.17.min.js"></script>
   <script src="./js/marked.min.js"></script>
   <script src="./js/link-policy.js"></script>
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
   <script src="./js/signal.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/palette.js"></script>

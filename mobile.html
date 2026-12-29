@@ -2,95 +2,113 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#eaf1f7">
+  <meta name="theme-color" content="#f6f7fa">
   <title>Mobile Stage · S/DEDUCE 移动端预览</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/mobile-stage.css">
+  <link rel="stylesheet" href="./styles/motion.css">
+  <script defer src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script defer src="./js/motion.js"></script>
   <script defer src="./js/mobile-stage.js"></script>
 </head>
 <body class="stage-page">
   <main class="mobile-stage">
     <aside class="stage-console" aria-label="移动端预览控制台">
       <header class="stage-header">
-        <h1><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE <span>· MOBILE STAGE</span></h1>
+        <div class="stage-brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE</div>
+        <h1>Mobile Stage</h1>
         <p class="stage-notice">当前屏幕适合直接浏览。请在桌面宽屏上打开此页，预览不同机型的布局。</p>
         <nav aria-label="直接访问">
-          <a href="./#overview">← 经典桌面主站</a>
-          <a href="./desk.html">打开 Desk OS</a>
+          <a id="stage-direct" href="./#overview" aria-label="打开当前页面" title="打开当前页面">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M10 5H5v14h14v-5"/></svg><span>打开当前页面</span>
+          </a>
+          <a href="./desk.html" aria-label="打开 Desk OS" title="打开 Desk OS">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></svg><span>打开 Desk OS</span>
+          </a>
         </nav>
       </header>
 
       <section class="stage-group" aria-labelledby="device-title">
         <h2 id="device-title">机型画幅 <span>DEVICE</span></h2>
-        <div class="stage-devices">
-          <button type="button" data-stage-device="iphone" aria-pressed="true">iPhone 15 Pro <span>393 × 852</span></button>
-          <button type="button" data-stage-device="android" aria-pressed="false">Android Flagship <span>412 × 915</span></button>
-          <button type="button" data-stage-device="se" aria-pressed="false">Compact SE <span>375 × 667</span></button>
-          <button type="button" id="stage-rotate" aria-pressed="false" aria-label="横屏预览" title="切换至横屏">
-            <span>竖屏</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></svg>
-            <span>横屏</span>
+        <div class="stage-segments stage-devices" role="group" aria-labelledby="device-title">
+          <button type="button" data-stage-device="iphone" aria-pressed="true" aria-label="iPhone 15 Pro · 393 × 852">15 Pro</button>
+          <button type="button" data-stage-device="android" aria-pressed="false" aria-label="Android Flagship · 412 × 915">Android</button>
+          <button type="button" data-stage-device="se" aria-pressed="false" aria-label="Compact SE · 375 × 667">SE</button>
+        </div>
+      </section>
+      <section class="stage-group" aria-labelledby="orientation-title">
+        <h2 id="orientation-title">屏幕方向 <span>ORIENTATION</span></h2>
+        <div class="stage-segments" role="group" aria-labelledby="orientation-title">
+          <button type="button" data-stage-orientation="portrait" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg>竖屏
           </button>
+          <button type="button" data-stage-orientation="landscape" id="stage-rotate" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M18 10v4"/></svg>横屏
+          </button>
+        </div>
+      </section>
+      <section class="stage-group" aria-labelledby="theme-title">
+        <h2 id="theme-title">主题同步 <span>THEME</span></h2>
+        <div class="stage-segments stage-themes theme-segmented" role="group" aria-labelledby="theme-title">
+          <button type="button" data-stage-theme="light" data-theme-preset="light" aria-pressed="true">浅色</button>
+          <button type="button" data-stage-theme="obsidian" data-theme-preset="obsidian" aria-pressed="false">黑曜</button>
+          <button type="button" data-stage-theme="titanium" data-theme-preset="titanium" aria-pressed="false">钛金</button>
         </div>
       </section>
 
       <section class="stage-group" aria-labelledby="route-title">
-        <h2 id="route-title">预览页面 <span>TARGET ROUTE</span></h2>
-        <div class="stage-routes">
+        <h2 id="route-title">预览页面 <span>ROUTES</span></h2>
+        <div class="stage-routes" role="group" aria-labelledby="route-title">
           <button type="button" data-stage-route="overview" aria-pressed="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>经典首页
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>经典首页<span>Overview</span>
           </button>
           <button type="button" data-stage-route="intel" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v5H2zM4 9v11h16V9m-11 4h6"/></svg>文章档案
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v5H2zM4 9v11h16V9m-11 4h6"/></svg>文章档案<span>Intel</span>
           </button>
           <button type="button" data-stage-route="post" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 9h3m-3 4h6m-6 4h6"/></svg>文章沉浸阅读
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 9h3m-3 4h6m-6 4h6"/></svg>文章沉浸阅读<span>Reader</span>
           </button>
           <button type="button" data-stage-route="systems" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6H9zM2 16h6v5H2zM16 16h6v5h-6zM12 9v4m-7 3v-3h14v3"/></svg>系统拓扑
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6H9zM2 16h6v5H2zM16 16h6v5h-6zM12 9v4m-7 3v-3h14v3"/></svg>系统拓扑<span>Systems</span>
           </button>
           <button type="button" data-stage-route="lab" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 8l4 4-4 4m6 0h6"/></svg>实验终端
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 8l4 4-4 4m6 0h6"/></svg>实验终端<span>Lab</span>
+          </button>
+          <button type="button" data-stage-route="identity" aria-label="个人档案 / Identity" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l4 4v14H4V7zM9 9a3 3 0 1 0 6 0 3 3 0 0 0-6 0m-2 9v-2l3-2h4l3 2v2"/></svg>个人档案<span>Identity</span>
           </button>
           <button type="button" data-stage-route="desk" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg>Desk 移动工作台
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM12 17v4m-5 0h10"/></svg>移动工作台<span>Desk OS</span>
           </button>
         </div>
       </section>
 
-      <section class="stage-group" aria-labelledby="theme-title">
-        <h2 id="theme-title">主题同步 <span>THEME</span></h2>
-        <div class="stage-themes">
-          <button type="button" data-stage-theme="light" aria-pressed="true">Blueprint <span>Light</span></button>
-          <button type="button" data-stage-theme="obsidian" aria-pressed="false">黑曜 <span>Obsidian</span></button>
-          <button type="button" data-stage-theme="titanium" aria-pressed="false">钛金 <span>Titanium</span></button>
-        </div>
-      </section>
-
-      <section class="stage-group stage-monitor" aria-labelledby="monitor-title">
-        <h2 id="monitor-title">实时遥测 <span>TELEMETRY</span></h2>
-        <div class="stage-readout" role="status">
-          <span id="stage-viewport">393 × 852 CSS px</span>
-          <span id="stage-scale">SCALE —</span>
-          <span id="stage-route">./#overview</span>
-        </div>
+      <section class="stage-group stage-monitor" aria-label="预览操作">
+        <span id="stage-route" role="status">./#overview</span>
         <div class="stage-actions">
           <button type="button" id="stage-refresh">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg>刷新真机画面
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg>刷新预览
           </button>
-          <a id="stage-open" href="./#overview" target="_blank" rel="noopener noreferrer">新标签裸开当前页 ↗</a>
+          <a id="stage-open" href="./#overview" target="_blank" rel="noopener noreferrer">新标签页打开 ↗</a>
         </div>
       </section>
     </aside>
 
     <section class="stage-board" aria-label="设备预览">
+      <div class="stage-registration" role="status" aria-label="实时遥测">
+        <span class="stage-live" aria-label="实时预览"></span>
+        <strong id="stage-preset"></strong>
+        <span id="stage-viewport">393 × 852</span>
+        <span id="stage-scale">—</span>
+      </div>
       <div id="stage-bay">
         <div class="stage-chassis">
+          <span class="stage-keys" aria-hidden="true"></span>
           <span class="stage-speaker" aria-hidden="true"></span>
           <template id="stage-screen">
             <iframe id="mobile-frame" src="./#overview" title="移动端实时预览窗口"></iframe>

@@ -7,12 +7,34 @@
   const tabs = [...lab.querySelectorAll('[data-lab-tab]')];
   const panels = [...lab.querySelectorAll('[data-lab-panel]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const compact = matchMedia('(max-width: 920px)');
+  const desktop = matchMedia('(min-width: 901px)');
+  const classicDesktop = () => desktop.matches && document.body.classList.contains('classic-page');
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+  let suspendAplomb = () => {}, flattenGlass = () => {};
+
+  function reveal(target, direction = 0) {
+    if (!classicDesktop() || motion.matches || !lab.classList.contains('is-active')) return;
+    const clear = () => {
+      target.style.removeProperty('opacity');
+      if (direction) target.style.removeProperty('transform');
+    };
+    window.SDMotion?.play?.('lab-reveal', target, anime => {
+      const run = anime.animate(target, {
+        ...(direction ? { translateX: [direction * 8, 0] } : {}),
+        opacity: [direction ? 0 : .72, 1], duration: direction ? 220 : 180, ease: 'outCubic'
+      });
+      return { stop: () => run.cancel(), finished: run.then(() => undefined) };
+    }, clear, clear);
+  }
+
+  function alignPreset(group) {
+    if (classicDesktop()) window.SDMotion?.glidePill?.(group, group.querySelector('button.is-active'));
+  }
 
   function selectTab(name) {
     const selected = tabs.find(tab => tab.dataset.labTab === name);
     if (!selected) return;
+    const previous = tabs.findIndex(tab => tab.classList.contains('is-active'));
     for (const tab of tabs) {
       const active = tab === selected;
       tab.classList.toggle('is-active', active);
@@ -20,18 +42,22 @@
       tab.tabIndex = active ? 0 : -1;
     }
     for (const panel of panels) {
+      if (panel.dataset.labPanel !== name) window.SDMotion?.cancelWithin(panel);
       panel.hidden = panel.dataset.labPanel !== name;
       panel.classList.toggle('is-active', !panel.hidden);
     }
+    window.SDMotion?.glidePill?.(selected.parentElement, selected);
+    if (name !== 'aplomb') suspendAplomb();
+    if (name !== 'glass') flattenGlass();
     if (name === 'aplomb') layoutMonitor();
     if (name === 'signal') readSignal();
+    if (!classicDesktop()) return;
+    const pane = byId(selected.getAttribute('aria-controls'));
+    pane.querySelectorAll('.segmented').forEach(alignPreset);
+    const direction = Math.sign(tabs.indexOf(selected) - previous);
+    if (direction) reveal(pane, direction);
   }
 
-  function orientTabs() {
-    lab.querySelector('[role="tablist"]').setAttribute('aria-orientation', compact.matches ? 'horizontal' : 'vertical');
-  }
-  orientTabs();
-  compact.addEventListener('change', orientTabs);
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab.dataset.labTab));
     tab.addEventListener('keydown', event => {
@@ -55,6 +81,8 @@
       button.classList.toggle('is-active', button === selected);
       button.setAttribute('aria-pressed', String(button === selected));
     }
+    const group = buttons[0]?.parentElement;
+    if (group?.matches('.segmented')) alignPreset(group);
   }
 
   function feedback(button) {
@@ -64,7 +92,8 @@
     return message => {
       clearTimeout(timer);
       button.textContent = message;
-      timer = setTimeout(() => { button.textContent = original; }, 1600);
+      button.classList.toggle('is-confirmed', message.includes('✓'));
+      timer = setTimeout(() => { button.textContent = original; button.classList.remove('is-confirmed'); }, 1600);
     };
   }
 
@@ -91,11 +120,7 @@
     // The small ring tracks the visible center against the fixed laser axes.
     const reticle = document.createElement('b');
     reticle.setAttribute('aria-hidden', 'true');
-    Object.assign(reticle.style, {
-      position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)',
-      width: '10px', height: '10px', borderRadius: '50%', border: '2px solid var(--blue-dark)',
-      background: 'var(--raised)', pointerEvents: 'none'
-    });
+    reticle.className = 'alignment-reticle';
     const outline = getComputedStyle(buttons[0], '::after');
     const shadow = { left: 10, right: 18, top: 4, bottom: 22 };
     for (const side of Object.keys(shadow)) {
@@ -107,7 +132,7 @@
     let mode = 'dwm';
     let active = windows[0];
     let width = 0, height = 0;
-    let drag, animation, flashTimer;
+    let drag, animation, flashTimer, settleCenter;
 
     function place(win, left, top) {
       win.x = clamp(left, shadow.left, width - win.w - shadow.right);
@@ -124,12 +149,15 @@
     function report() {
       if (!width) return;
       const [cx, cy] = target(active, 'dwm');
-      const delta = value => Math.round(value * 2) / 2;
+      const delta = value => (Math.round(value * 2) / 2).toFixed(1);
       const dx = delta(active.x - cx);
       const dy = delta(active.y - cy);
       const algorithm = mode === 'dwm' ? 'DWM' : 'GetWindowRect';
       const status = mode === 'dwm' ? '启用' : '关闭';
-      telemetry.value = `${active.name} · ${algorithm}\nΔX ${dx} px  ΔY ${dy} px\n阴影补偿：${status}`;
+      const aligned = Number(dx) === 0 && Number(dy) === 0;
+      monitor.classList.toggle('is-centered', aligned);
+      const text = `${active.name} · ${algorithm}\nΔX ${dx} px  ΔY ${dy} px\n阴影补偿：${status}`;
+      if (telemetry.value !== text) telemetry.value = text;
     }
 
     function activate(win) {
@@ -142,12 +170,12 @@
     function aligned(on) {
       clearTimeout(flashTimer);
       monitor.classList.toggle('is-aligned', on);
-      crosshair.style.filter = on ? 'brightness(1.3) drop-shadow(0 0 4px #ff5544)' : '';
       if (on) flashTimer = setTimeout(() => aligned(false), 850);
     }
 
     function stop() {
       cancelAnimationFrame(animation);
+      settleCenter = null;
       aligned(false);
       if (drag && drag.win.el.hasPointerCapture(drag.id)) drag.win.el.releasePointerCapture(drag.id);
       drag = null;
@@ -194,10 +222,16 @@
       });
       const start = performance.now();
       telemetry.setAttribute('aria-busy', 'true');
+      settleCenter = () => {
+        cancelAnimationFrame(animation);
+        moves.forEach(({ win, x, y }) => { place(win, x, y); win.centered = mode; });
+        telemetry.removeAttribute('aria-busy');
+        aligned(mode === 'dwm'); report(); settleCenter = null;
+      };
       function step(now) {
         let done = true;
         moves.forEach(({ win, x, y, fromX, fromY }, i) => {
-          const t = motion.matches ? 1 : clamp((now - start - i * 55) / 360, 0, 1);
+          const t = motion.matches ? 1 : clamp((now - start - i * 24) / 248, 0, 1);
           if (t < 1) done = false;
           const remaining = (1 - t) ** 3;
           place(win, x + (fromX - x) * remaining, y + (fromY - y) * remaining);
@@ -205,9 +239,7 @@
         report();
         if (!done) animation = requestAnimationFrame(step);
         else {
-          moves.forEach(({ win }) => { win.centered = mode; });
-          telemetry.removeAttribute('aria-busy');
-          aligned(mode === 'dwm');
+          settleCenter();
         }
       }
       step(start);
@@ -215,6 +247,7 @@
 
     for (const win of windows) {
       const el = win.el;
+      el.addEventListener('focus', () => activate(win));
       el.addEventListener('click', () => activate(win));
       el.addEventListener('pointerdown', event => {
         if (event.button !== 0 || drag) return;
@@ -274,6 +307,11 @@
     if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(monitor);
     window.addEventListener('resize', () => layout());
     document.addEventListener('sod:viewchange', () => layout());
+    motion.addEventListener('change', () => { if (motion.matches) settleCenter?.(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { settleCenter?.(); stop(); } });
+    document.addEventListener('sod:viewchange', event => { if (event.detail.view !== 'lab') { settleCenter?.(); stop(); } });
+    window.addEventListener('pagehide', stop);
+    suspendAplomb = () => { settleCenter?.(); stop(); };
     return layout;
   }
 
@@ -283,6 +321,8 @@
     const output = lab.querySelector(`output[for="${id}"]`);
     input.addEventListener('input', update);
     function update() {
+      const ratio = (input.valueAsNumber - Number(input.min)) / (Number(input.max) - Number(input.min));
+      input.style.setProperty('--fill', (100 * ratio) + '%');
       output.value = format(input.valueAsNumber);
       input.setAttribute('aria-valuetext', output.value);
     }
@@ -305,49 +345,65 @@
       saturation: slider('glass-saturation', percent), radius: slider('glass-radius', pixels)
     };
     function render() {
-      const dark = window.SodTheme?.get() === 'dark';
+      const material = getComputedStyle(scene);
       const { blur, opacity, saturation, radius } = sliders;
       const values = {
         blur: `${blur.input.value}px`, opacity: `${opacity.input.value}%`,
         saturation: `${saturation.input.value}%`, radius: `${radius.input.value}px`
       };
-      for (const [name, value] of Object.entries(values)) {
-        preview.style.setProperty(`--glass-${name}`, value);
-        preview.style.setProperty(`--${name}`, value);
-      }
       const filters = [`blur(${values.blur})`, `saturate(${values.saturation})`];
       const filter = filters.join(' ');
-      const channels = `${dark ? '15 26 37' : '255 255 255'} / ${values.opacity}`;
+      const fill = material.getPropertyValue('--glass-rgb').trim();
+      const channels = `${fill} / ${values.opacity}`;
       preview.style.backdropFilter = filter;
       preview.style.webkitBackdropFilter = filter;
       preview.style.backgroundColor = `rgb(${channels})`;
-      preview.style.color = dark ? 'var(--white)' : '';
+      const ink = material.getPropertyValue('--glass-ink').trim();
+      preview.style.color = ink;
       preview.style.borderRadius = values.radius;
       code.textContent = [
-        `backdrop-filter:\n  ${filters.join('\n  ')};`,
-        `background: rgb(\n  ${channels});`,
-        `border-radius: ${values.radius};`
+        `backdrop-filter:\n  ${filter};`,
+        `background: rgb(${channels});`,
+        `border-radius: ${values.radius};`,
+        `color: ${ink};`
       ].join('\n');
     }
     Object.values(sliders).forEach(({ input }) => input.addEventListener('input', render));
     document.addEventListener('sod:themechange', render);
     render();
     backgrounds.forEach(button => button.addEventListener('click', () => {
+      const changed = scene.dataset.backdrop !== button.dataset.glassBg;
       scene.dataset.backdrop = button.dataset.glassBg;
+      render();
       setPressed(backgrounds, button);
+      if (changed) reveal(scene);
     }));
 
-    preview.style.transition = 'transform .18s var(--ease)';
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    let tiltFrame = 0, pointerX = 0, pointerY = 0;
     scene.addEventListener('pointermove', event => {
-      if (motion.matches || event.pointerType === 'touch') return;
-      const rect = scene.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - .5;
-      const y = (event.clientY - rect.top) / rect.height - .5;
-      preview.style.transform = `perspective(760px) rotateX(${-y * 12}deg) rotateY(${x * 14}deg)`;
+      if (motion.matches || !fine.matches || event.pointerType === 'touch') return flatten();
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!tiltFrame) tiltFrame = requestAnimationFrame(() => {
+        tiltFrame = 0;
+        const rect = scene.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const tiltX = clamp(2 - 4 * (pointerY - rect.top) / rect.height, -2, 2);
+        const tiltY = clamp(4 * (pointerX - rect.left) / rect.width - 2, -2, 2);
+        preview.style.transform = `perspective(760px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+      });
     });
-    const flatten = () => { preview.style.transform = ''; };
+    const flatten = () => { cancelAnimationFrame(tiltFrame); tiltFrame = 0; preview.style.transform = ''; };
+    flattenGlass = flatten;
     scene.addEventListener('pointerleave', flatten);
+    scene.addEventListener('pointercancel', flatten);
+    window.addEventListener('blur', flatten);
     motion.addEventListener('change', flatten);
+    fine.addEventListener('change', flatten);
+    document.addEventListener('sod:viewchange', flatten);
+    document.addEventListener('sod:readerchange', flatten);
+    document.addEventListener('visibilitychange', flatten);
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(code.textContent);
@@ -388,7 +444,7 @@
       if (!telemetry) return;
       const header = window.SodSignal?.getHeaderConfig();
       const synced = header && Object.entries(values()).every(([key, value]) => header[key] === value);
-      telemetry.value = `ROT ${speed.output.value}  STRETCH ${stretch.output.value}  DENSITY ${density.output.value}  ·  ${synced ? 'HEADER SYNC' : 'LAB ONLY'}`;
+      telemetry.value = `ROT ${speed.output.value}  STRETCH ${stretch.output.value}  DENSITY ${density.output.value}  ·  ${synced ? 'HERO SYNC' : 'LAB ONLY'}`;
     }
     function read(config = window.SodSignal?.getLabConfig()) {
       if (config) {
@@ -412,7 +468,7 @@
       if (!window.SodSignal) return notify('信号引擎不可用');
       window.SodSignal.syncLabToHeader();
       report();
-      notify('已同步至顶部索引 ✓');
+      notify('已同步至总览索引 ✓');
     });
     byId('signal-reset')?.addEventListener('click', () => {
       const config = window.SodSignal?.reset();
@@ -424,6 +480,34 @@
     return read;
   }
 
+  const switcher = lab.querySelector('[role="tablist"]');
+  const groups = lab.querySelectorAll('.segmented');
+  const resizePresets = window.ResizeObserver && new ResizeObserver(entries => {
+    for (const { target } of entries) alignPreset(target);
+  });
+  function syncBench() {
+    resizePresets?.disconnect();
+    for (const group of groups) {
+      if (classicDesktop()) {
+        resizePresets?.observe(group);
+        alignPreset(group);
+      } else {
+        const pill = group.querySelector(':scope > .sd-glide-pill');
+        if (pill) {
+          window.SDMotion?.cancelWithin(pill);
+          pill.remove();
+        }
+      }
+    }
+    if (!desktop.matches) {
+      for (const target of [...panels, byId('glass-scene')]) window.SDMotion?.cancel?.('lab-reveal', target);
+    }
+  }
+  desktop.addEventListener('change', syncBench);
+  if (classicDesktop()) syncBench();
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    window.SDMotion?.glidePill?.(switcher, switcher.querySelector('.is-active'));
+  }).observe(switcher);
   const layoutMonitor = initAplomb();
   initGlass();
   const readSignal = initSignal();

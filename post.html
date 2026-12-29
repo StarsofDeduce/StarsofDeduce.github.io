@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="StarsofDeduce 的文章档案">
   <meta name="author" content="StarsofDeduce">
-  <meta name="theme-color" content="#eaf1f7">
+  <meta name="theme-color" content="#F6F7FA">
   <title>读取档案 · StarsofDeduce</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
@@ -16,54 +16,53 @@
   <link rel="preload" href="./assets/fonts/MiSans-Bold.1e0c5833949db956.0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/site.css">
   <link rel="stylesheet" href="./styles/modules.css">
+  <link rel="stylesheet" href="./styles/motion.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-shell.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-views.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-overlays.css">
+  <link rel="stylesheet" href="./styles/classic-tactical-reader.css">
+  <script src="./js/vendor/anime-4.5.0.umd.min.js"></script>
+  <script src="./js/motion.js"></script>
 </head>
-<body class="article-page is-font-md">
-  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+<body class="classic-page article-page is-font-md">
+  <div class="reading-progress" id="reading-progress" role="progressbar" aria-label="阅读进度"></div>
   <div class="page-shell article-shell">
     <header class="topbar">
+      <div class="tactical-scanline" id="tactical-scanline" aria-hidden="true"></div>
       <a class="brand" href="./#overview" aria-label="S/DEDUCE 返回总览">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-word">S/DEDUCE</span>
       </a>
       <a class="mobile-back-link back-link" href="./#intel">← 返回档案目录</a>
       <nav class="primary-nav" aria-label="主要导航">
+        <span class="sd-glide-pill" aria-hidden="true" hidden></span>
         <a class="nav-link" href="./#overview">关于本站</a>
         <a class="nav-link is-active" href="./#intel" aria-current="page">文章档案</a>
         <a class="nav-link" href="./#systems">解决方案</a>
         <a class="nav-link" href="./#lab">实验终端</a>
         <a class="nav-link" href="./#identity">个人档案</a>
       </nav>
+      <button class="reader-menu-toggle" type="button" data-reader-menu-open aria-haspopup="dialog" aria-controls="reader-site-menu"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3H14M2 8H14M2 13H10"/></svg>导航</button>
       <div class="topbar-tools">
         <button class="cmd-trigger" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette">
-          <i aria-hidden="true"></i><kbd>CTRL K</kbd>
+          <i aria-hidden="true"></i><svg class="cmd-terminal-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg><kbd>⌘ K</kbd>
         </button>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
-          <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
-        </button>
-        <div class="dark-sampler" role="group" aria-label="暗色样例切换">
-          <button type="button" class="sampler-pill is-active" data-dark-variant="obsidian" aria-pressed="true" title="暗色样例 A：黑曜石墨">黑曜</button>
-          <button type="button" class="sampler-pill" data-dark-variant="titanium" aria-pressed="false" title="暗色样例 B：钛金暖炭">钛金</button>
+        <div class="theme-segmented" role="group" aria-label="界面主题">
+          <button type="button" data-theme-preset="light" aria-pressed="true">浅色</button>
+          <button type="button" data-theme-preset="obsidian" aria-pressed="false">黑曜</button>
+          <button type="button" data-theme-preset="titanium" aria-pressed="false">钛金</button>
         </div>
-        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
-          <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
-        </button>
-        <a class="desk-portal-btn" href="./desk.html" title="进入虚拟极客桌面工作站 (Desk OS)" aria-label="进入虚拟极客桌面工作站">
-          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK</span>
+        <button class="theme-toggle" type="button" data-theme-cycle aria-label="切换主题"><i class="theme-icon" aria-hidden="true"></i></button>
+        <a class="desk-portal-btn sd-beam-pill" href="./desk.html" aria-label="进入 Desk OS 桌面">
+          <i class="desk-portal-icon" aria-hidden="true"></i><span>DESK<span class="os-label"> OS</span></span>
         </a>
-        <div class="signal-meter" title="双击跃迁至虚拟桌面工作站 (Desk OS)" aria-label="读取权限">
-          <canvas class="signal-polyhedron" width="96" height="96" aria-hidden="true"></canvas>
-          <div><span>读取权限</span><strong class="access-state">OPEN</strong></div>
-        </div>
       </div>
     </header>
 
     <main class="article-stage">
       <aside class="article-rail">
         <a class="back-link" href="./#intel">← 返回档案目录</a>
-        <p class="micro-label">TRANSMISSION RECORD</p>
-        <h2>文章档案</h2>
-        <div class="article-meta-box" id="article-meta-box"><span>正在读取元数据</span></div>
-        <nav class="toc-box" aria-label="文章目录"><strong>SECTION INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
+        <nav class="toc-box" aria-label="文章目录"><strong>文章目录 · INDEX</strong><ol id="toc-list"><li>正在建立目录</li></ol></nav>
       </aside>
       <article class="article-document">
         <header class="article-header">
@@ -71,16 +70,18 @@
             <img src="./avatar-cutout.png" alt="" decoding="async">
             <div><strong>StarsofDeduce</strong><span>OWNER / DEVELOPER</span></div>
           </div>
+          <time class="reader-date"></time>
           <div class="reading-controls" role="group" aria-label="阅读设置">
             <div class="segmented" role="group" aria-label="正文字号">
               <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
               <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
               <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
             </div>
-            <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false">专注阅读</button>
+            <button type="button" id="focus-toggle" data-focus-toggle aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5H12.5V5M12.5 9V12.5H9M5 12.5H1.5V9"/><circle cx="7" cy="7" r="1.5"/></svg><span>专注</span></button>
           </div>
         </header>
-        <div class="markdown-body" id="article-content"><p class="article-loading">正在读取档案内容……</p></div>
+        <div class="article-meta-box" id="article-meta-box"></div>
+        <div class="markdown-body" id="article-content"><p class="article-loading is-waiting">正在读取档案内容……</p></div>
         <nav id="article-pager" class="article-pager" aria-label="相邻文章"></nav>
         <footer class="article-foot"><span>STARSOFDEDUCE / PERSONAL ARCHIVE</span><a href="./#intel">全部档案 →</a></footer>
       </article>
@@ -91,41 +92,72 @@
     </main>
     <div class="mobile-reader-bar" role="group" aria-label="阅读工具">
       <button type="button" id="mobile-toc-open" aria-haspopup="dialog" aria-controls="mobile-toc-drawer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>目录
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H16L20 8V20H4Z M15 4V9H20 M8 12H16 M8 16H14"/></svg>目录
       </button>
       <div class="segmented" role="group" aria-label="正文字号">
         <button type="button" data-font-size="sm" aria-pressed="false" aria-label="小号字">A−</button>
         <button type="button" data-font-size="md" aria-pressed="true" aria-label="标准字号">A</button>
         <button type="button" data-font-size="lg" aria-pressed="false" aria-label="大号字">A+</button>
       </div>
-      <button type="button" data-focus-toggle aria-pressed="false">专注</button>
-      <button type="button" data-back-top aria-label="回到顶部">TOP ↑</button>
+      <button type="button" data-focus-toggle aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5H12.5V5M12.5 9V12.5H9M5 12.5H1.5V9"/><circle cx="7" cy="7" r="1.5"/></svg><span>专注</span></button>
+      <button type="button" data-back-top aria-label="回到顶部"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4H20 M5 14L12 7L19 14 M12 7V21"/></svg></button>
     </div>
     <footer class="command-bar">
-      <div class="command-left"><span class="status-pulse"></span><span id="channel-status">DOCUMENT CHANNEL</span></div>
-      <div class="command-center">
-        <span id="reading-state">SCROLL / 000%</span>
-        <div class="audio-module">
-          <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
-          <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
-            <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
-          </button>
-          <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
-          <output id="audio-level" for="audio-volume">24</output>
-          <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
-            <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
-            <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
-            <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
-            <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
-            <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
-          </section>
+      <div class="hud-player">
+        <div class="command-left"><span class="status-pulse"></span><span id="channel-status">DOCUMENT CHANNEL</span></div>
+        <div class="command-center">
+          <span id="reading-state">SCROLL / 000%</span>
+          <div class="audio-module">
+            <button class="audio-toggle" id="audio-toggle" type="button" aria-label="播放或暂停背景音乐" aria-pressed="false"><i aria-hidden="true"></i><span id="audio-label">MUSIC</span></button>
+            <button id="audio-deck-toggle" aria-expanded="false" aria-controls="audio-deck" aria-label="选择音轨">
+              <canvas id="audio-spectrum" class="audio-spectrum" width="144" height="44" aria-hidden="true"></canvas>
+            </button>
+            <input id="audio-volume" type="range" min="0" max="100" value="24" aria-label="背景音乐音量">
+            <output id="audio-level" for="audio-volume">24</output>
+            <section id="audio-deck" aria-labelledby="audio-deck-title" hidden>
+              <div class="deck-header"><h2 id="audio-deck-title">音轨选择</h2><span>INTERFACE DRIFT</span></div>
+              <button class="audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span>Original</button>
+              <button class="audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span>Restrained</button>
+              <button class="audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span>Tactical Groove</button>
+              <div class="audio-modes" role="group" aria-label="播放模式">
+                <button type="button" class="audio-mode-btn" data-audio-mode="single" aria-pressed="false" title="单曲循环">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h1v4"/></svg><span>单曲</span>
+                </button>
+                <button type="button" class="audio-mode-btn is-active" data-audio-mode="list" aria-pressed="true" title="列表循环">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span>列表</span>
+                </button>
+                <button type="button" class="audio-mode-btn" data-audio-mode="shuffle" aria-pressed="false" title="随机播放">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg><span>随机</span>
+                </button>
+              </div>
+              <progress id="audio-progress" max="1" value="0" aria-label="播放进度"></progress>
+            </section>
+          </div>
         </div>
       </div>
-      <div class="command-actions"><button id="back-top" data-back-top aria-label="回到顶部">TOP ↑</button></div>
+      <div class="hud-tools">
+        <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="切换全屏显示" aria-pressed="false" title="切换全屏显示">
+          <i class="fullscreen-icon" aria-hidden="true"></i><span class="sr-only">全屏显示</span>
+        </button>
+        <div class="command-actions">
+          <button id="back-top" data-back-top aria-label="回到顶部">TOP ↑</button>
+          <a href="./admin/" aria-label="内容管理">CMS</a>
+          <a data-github="StarsofDeduce" aria-label="GitHub">GITHUB</a>
+          <button id="reader-next" hidden aria-label="阅读下一篇文章">NEXT →</button>
+        </div>
+      </div>
     </footer>
   </div>
-  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none" loop></audio>
+  <audio id="site-audio" src="./assets/audio/site-theme-original.mp3" preload="none"></audio>
 
+  <dialog id="reader-site-menu" class="reader-site-menu" aria-labelledby="reader-menu-title">
+    <header><h2 id="reader-menu-title">站点导航</h2><button type="button" data-reader-menu-close autofocus>关闭</button></header>
+    <nav aria-label="站点目的地">
+      <a href="./#overview">关于本站</a><a href="./#intel">文章档案</a>
+      <a href="./#systems">解决方案</a><a href="./#lab">实验终端</a>
+      <a href="./#identity">个人档案</a><a href="./desk.html">Desk OS 桌面</a>
+    </nav>
+  </dialog>
   <dialog id="mobile-toc-drawer" class="mobile-toc-drawer" aria-labelledby="mobile-toc-title">
     <header><h2 id="mobile-toc-title">文章目录</h2><button type="button" id="mobile-toc-close" autofocus>关闭</button></header>
     <nav class="toc-box" aria-label="文章目录"><ol id="mobile-toc-list"><li>正在建立目录</li></ol></nav>

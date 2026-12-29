@@ -4,6 +4,7 @@
   const byId = id => document.getElementById(id);
   const pad = value => String(value).padStart(2, '0');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 901px)');
   const views = ['overview', 'intel', 'systems', 'lab', 'identity'];
   const channels = {
     overview: 'ARCHIVE ONLINE', intel: 'INDEX CHANNEL READY', systems: 'SYSTEMS OPERATIONAL',
@@ -20,17 +21,86 @@
   const reader = shell.querySelector('.article-stage');
   const systemIndex = byId('system-index');
   const meter = systemIndex.closest('.signal-meter');
-  const classicElements = [stage, byId('clock'), byId('next-panel').parentElement,
-    byId('mobile-audio-toggle'), systemIndex.parentElement];
+  const nav = shell.querySelector('.primary-nav');
+  const topTools = shell.querySelector('.topbar-tools');
+  const plaque = shell.querySelector('.operator-plaque');
+  const fullscreen = byId('fullscreen-toggle');
+  function dispatchIndex(i) {
+    return pad(i + 1) + (desktop.matches ? '' : i ? ' / DISPATCH' : ' / LATEST');
+  }
+
+  // Move the live controls, keeping their bindings and the compact layout intact.
+  function fitShell() {
+    shell.querySelectorAll('[data-desktop-only]').forEach(el => { el.hidden = !desktop.matches; });
+    shell.querySelector('.knowledge-archive').toggleAttribute('data-spotlight-card', desktop.matches);
+    shell.querySelector('.flagship .card-caption span').textContent = desktop.matches ? 'PRIMARY SYSTEM' : 'FLAGSHIP SYSTEM';
+    shell.querySelectorAll('.dispatch-index').forEach((label, i) => { label.textContent = dispatchIndex(i); });
+    if (desktop.matches) {
+      topTools.insertBefore(fullscreen, topTools.querySelector('.desk-portal-btn'));
+      topTools.append(meter);
+    } else {
+      shell.querySelector('.hud-tools').prepend(fullscreen);
+      plaque.prepend(meter);
+    }
+  }
+  fitShell();
+  desktop.addEventListener('change', fitShell);
+  systemIndex.setAttribute('aria-hidden', 'true');
+  meter.setAttribute('role', 'group');
+  meter.setAttribute('aria-label', '系统索引 2410 · 在线');
+  function play(key, target, start, settle) {
+    if (window.SDMotion?.play) window.SDMotion.play(key, target, start, settle, settle);
+    else settle();
+  }
+  const adapter = instance => ({ stop: () => instance.pause(), finished: instance.then(() => undefined) });
+  const classicElements = [stage, byId('clock'), byId('next-panel'), byId('replay-intro'),
+    byId('mobile-audio-toggle')];
   const readerElements = [reader, shell.querySelector('.mobile-reader-bar'), shell.querySelector('.mobile-back-link'),
-    byId('reading-progress'), byId('reading-state'), byId('back-top').parentElement, meter.querySelector('.access-state').parentElement];
+    byId('reading-progress'), byId('reading-state'), byId('back-top')];
   let currentView;
+  let requestedPost = null, routeRevision = 0;
   let indexedPosts = [];
   let returnFocus, returnScroll = 0;
+  let chainDrawn = false;
+  const chainPath = document.querySelector('.chain-route path');
   history.scrollRestoration = 'manual';
+
+  function drawPublishingChain() {
+    if (chainDrawn) return;
+    chainDrawn = true;
+    const path = chainPath;
+    if (!path) return;
+    play('publishing-route', path, anime => {
+      const drawable = anime.svg.createDrawable(path);
+      return adapter(anime.animate(drawable, { draw: ['0 0', '0 1'], duration: 260, ease: 'outQuad' }));
+    }, () => {
+      for (const name of ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset']) path.removeAttribute(name);
+    });
+  }
+
+  // In a single column the publishing diagram may be several screens below the name.
+  if (chainPath && window.IntersectionObserver) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || currentView !== 'identity' || !reader.hidden) return;
+      observer.disconnect();
+      drawPublishingChain();
+    }, { rootMargin: '0px 0px -58px' });
+    observer.observe(chainPath.parentElement);
+  }
 
   // The player, spectrum and header stay attached throughout the reader's lifetime.
   function showPage(view, reading) {
+    const previous = shell.querySelector('.view-panel.is-active, .article-stage:not([hidden])');
+    if (previous) {
+      window.SDMotion?.cancelWithin?.(previous);
+      // Interrupted card entrances must not leave a restored panel half transparent.
+      previous.querySelectorAll('.sd-revealing').forEach(el => {
+        el.classList.remove('sd-revealing');
+        el.style.removeProperty('--sd-arrival');
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('transform');
+      });
+    }
     document.body.classList.toggle('article-page', reading);
     shell.classList.toggle('article-shell', reading);
     classicElements.forEach(node => { node.hidden = reading; });
@@ -49,22 +119,59 @@
       } else link.removeAttribute('aria-current');
     });
     byId('channel-status').textContent = reading ? 'DOCUMENT CHANNEL' : channels[view];
-    meter.setAttribute('aria-label', reading ? '读取权限' : `系统索引 ${systemIndex.textContent}`);
+    if (desktop.matches) updateIndex(view, reading);
+    window.SDMotion?.glidePill?.(nav, nav.querySelector('.is-active'));
     if (reading) return syncMotion();
     description.content = indexDescription;
     document.dispatchEvent(new CustomEvent('sod:viewchange', { bubbles: true, detail: { view } }));
   }
 
-  function savePanel() {
-    history.replaceState({ view: currentView, scrollY: window.scrollY }, '');
+  // History follows the request immediately. Only the latest midpoint can change
+  // visibility, start a reader request, restore focus or announce the new view.
+  let pendingSwap;
+  function transitionPage(incomingPanel, swap, restore = false) {
+    const revision = ++routeRevision;
+    const outgoingPanel = shell.querySelector('.view-panel.is-active, .article-stage:not([hidden])');
+    const position = panel => panel === reader ? views.length : views.indexOf(panel?.id);
+    const direction = position(incomingPanel) < position(outgoingPanel) ? -1 : 1;
+    let result, committed = false;
+    function onMidpoint() {
+      if (revision !== routeRevision || committed) return result;
+      committed = true;
+      pendingSwap = null;
+      result = swap();
+      return result;
+    }
+    if (revision === 1 || !desktop.matches || !window.SDMotion?.transitionPanels) return onMidpoint();
+    pendingSwap = onMidpoint;
+    const motion = window.SDMotion?.transitionPanels?.(outgoingPanel, incomingPanel, {
+      direction, scanEl: byId('tactical-scanline'), onMidpoint,
+      staggerSelector: restore ? null : '[data-spotlight-card]'
+    });
+    // Preserve openPost's completion promise even if motion is interrupted or unavailable.
+    return motion?.then?.(onMidpoint, onMidpoint);
   }
+  desktop.addEventListener('change', () => {
+    if (desktop.matches) return;
+    window.SDMotion?.transitionPanels?.(null, null, { onMidpoint: pendingSwap });
+  });
+
+  function savePanel() {
+    // A second click during exit must never save the old panel's offset under the new hash.
+    if (reader.hidden && byId(currentView).classList.contains('is-active')) {
+      history.replaceState({ view: currentView, scrollY: window.scrollY }, '');
+    }
+  }
+  window.addEventListener('scrollend', () => {
+    if (desktop.matches && !pendingSwap && !requestedPost && location.hash === '#' + currentView) savePanel();
+  });
 
   function setView(name, traversal = false) {
     const view = views.includes(name) ? name : 'overview';
-    const returning = !reader.hidden;
+    const returning = Boolean(requestedPost) || !reader.hidden;
     const same = currentView === view;
     const url = `${indexPath}#${view}`;
-    const top = traversal ? history.state?.scrollY : returning && same ? returnScroll : 0;
+    const top = (traversal ? history.state?.scrollY : returning && same ? returnScroll : 0) || 0;
     if (location.pathname + location.search + location.hash !== url) {
       if (traversal || !currentView || view !== name) history.replaceState({ view }, '', url);
       else {
@@ -72,14 +179,29 @@
         history.pushState({ view, scrollY: top }, '', url);
       }
     }
-    if (!returning && same) return;
-    if (returning) window.SodPost.closeArticle();
-    if (view !== 'systems') window.SodSystems?.closeDrawer();
+    if (!returning && same) {
+      if (!pendingSwap) window.scrollTo({ top, behavior: 'instant' });
+      return;
+    }
+    if (view !== 'systems') window.SodSystems?.closeDrawer(false);
+    const initial = !currentView;
     currentView = view;
-    stage.classList.toggle('is-returning', returning);
-    showPage(view, false);
-    if (returning && same) returnFocus?.focus({ preventScroll: true });
-    window.scrollTo({ top: top || 0, behavior: 'instant' });
+    requestedPost = null;
+    const panel = byId(view);
+    return transitionPage(panel, () => {
+      if (!reader.hidden) window.SodPost.closeArticle();
+      if (initial || !panel.classList.contains('is-active')) {
+        stage.classList.toggle('is-returning', returning);
+        showPage(view, false);
+        const masthead = panel.querySelector('.editorial-head');
+        if (masthead && !desktop.matches) play('masthead', masthead, anime => adapter(anime.animate(masthead, {
+          opacity: [.6, 1], duration: 200, ease: 'outQuad'
+        })), () => masthead.style.removeProperty('opacity'));
+        if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
+      } else syncMotion();
+      if (returning && same) returnFocus?.focus({ preventScroll: true });
+      window.scrollTo({ top, behavior: 'instant' });
+    }, returning || traversal);
   }
 
   function openPost(href, traversal = false) {
@@ -90,34 +212,39 @@
     const from = url.searchParams.get('from');
     const origin = traversal && views.includes(from) ? from : currentView;
     const destination = `./post.html?id=${encodeURIComponent(id)}&from=${encodeURIComponent(origin)}`;
-    if (reader.hidden) {
+    const entering = !requestedPost;
+    if (entering && reader.hidden) {
       returnScroll = window.scrollY;
       if (!traversal) savePanel();
     }
-    window.SodSystems?.closeDrawer();
-    if (reader.hidden) returnFocus = document.activeElement;
+    window.SodSystems?.closeDrawer(false);
+    if (entering && reader.hidden) returnFocus = document.activeElement;
     if (!traversal) {
       // Keep one reader entry so Back always reaches the originating panel, even after paging.
-      if (reader.hidden) history.pushState({ pjaxPost: id, origin }, '', destination);
+      if (entering) history.pushState({ pjaxPost: id, origin }, '', destination);
       else history.replaceState({ pjaxPost: id, origin }, '', destination);
     }
     try { sessionStorage.setItem('sod-last-view', origin); } catch { /* The URL also carries the origin. */ }
     currentView = origin;
-    showPage(origin, true);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    reader.focus({ preventScroll: true });
-    return window.SodPost.loadArticle(id, origin);
+    requestedPost = id;
+    return transitionPage(reader, () => {
+      showPage(origin, true);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      reader.focus({ preventScroll: true });
+      return window.SodPost.loadArticle(id, origin);
+    });
   }
 
   window.SodSite = { setView, openPost, getView: () => currentView, getPosts: () => indexedPosts.slice() };
   window.addEventListener('popstate', () => {
     window.SodPalette?.close();
     if (location.pathname === postPath) {
-      if (reader.hidden) openPost(location.href, true);
+      if (requestedPost !== new URLSearchParams(location.search).get('id')) openPost(location.href, true);
     } else setView(location.hash.slice(1), true);
   });
   window.addEventListener('hashchange', () => {
-    if (location.pathname !== postPath) setView(location.hash.slice(1), true);
+    const view = location.hash.slice(1);
+    if (location.pathname !== postPath && (requestedPost || view !== currentView)) setView(view, true);
   });
   byId('next-panel').addEventListener('click', () => setView(views[(views.indexOf(currentView) + 1) % views.length]));
   document.addEventListener('click', event => {
@@ -133,8 +260,8 @@
     const trigger = event.target.closest('[data-view], [data-jump], .topbar .brand, .article-error a');
     if (trigger) {
       event.preventDefault();
+      if (trigger.matches('.feature-card[data-feature="tar-v"]') && window.SodSystems?.openDrawer('tar-v', trigger)) return;
       setView(trigger.dataset.view || trigger.dataset.jump || trigger.hash?.slice(1) || 'overview');
-      if (trigger.matches('.feature-card[data-feature="tar-v"]')) window.SodSystems?.openDrawer('tar-v');
       return;
     }
     if (!link || link.pathname !== postPath || !link.matches('a.dispatch-card, a.forum-row, a.build-log-link, a.capability-note-link, #drawer-actions a, .article-pager a, .related-list a, .markdown-body a')) return;
@@ -169,31 +296,120 @@
     syncFullscreen();
   });
 
+  meter.addEventListener('dblclick', event => {
+    if (event.button === 0) shell.querySelector('.desk-portal-btn').click();
+  });
   const mobileAudio = byId('mobile-audio-toggle');
   if (window.SodAudio) {
     const syncPlayback = ({ playing }) => {
       mobileAudio.classList.toggle('is-playing', playing);
       mobileAudio.setAttribute('aria-pressed', String(playing));
+      mobileAudio.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
     };
     mobileAudio.addEventListener('click', () => window.SodAudio.toggle());
     window.SodAudio.subscribe(syncPlayback);
     syncPlayback(window.SodAudio.getEnergy());
   }
 
+  window.SDMotion?.bindSpotlights?.(stage);
+
   // Hero motion: retain the elapsed time on pause, but restart a full cycle on manual selection.
   const overview = document.querySelector('.overview-panel');
-  const sequence = overview.querySelector('.hero-sequence');
+  const hero = overview.querySelector('.hero-slides');
+  const sequence = hero.querySelector('.hero-sequence');
   const slides = overview.querySelectorAll('[data-hero-slide]');
   const dots = sequence.querySelectorAll('[data-hero-to]');
-  const compact = matchMedia('(max-width: 920px)');
+  const playback = byId('hero-playback');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const motionBlocked = () => !reader.hidden || currentView !== 'overview' || document.hidden || reducedMotion.matches;
   const overlayOpen = () => document.querySelector('dialog[open], #boot-sequence:not([hidden])');
   let activeHero = 0, elapsed = 0, duration = 5200, lastTick = 0, autoplayFrame = 0;
-  let controlsHovered = false, wheelUnlock = 0;
+  let controlsHovered = false, heroFocused = false, userPaused = false, wheelUnlock = 0;
+  let explicitPlay = false;
   let px = 0, py = 0, targetX = 0, targetY = 0, pointerFrame = 0;
 
+  function updateIndex(view, reading) {
+    // The hundreds identify the channel, the tens its slide or document mode.
+    const offset = reading ? 50 : view === 'overview' ? activeHero * 10 : 0;
+    const nextVal = desktop.matches ? 2410 + views.indexOf(view) * 100 + offset : 2410;
+    meter.setAttribute('aria-label', '系统索引 ' + nextVal + ' · 在线');
+    if (desktop.matches && window.SDMotion?.countTo) {
+      window.SDMotion?.countTo?.(systemIndex, nextVal, { duration: 480 });
+    } else {
+      window.SDMotion?.cancel?.('count', systemIndex);
+      systemIndex.textContent = String(nextVal);
+    }
+  }
+
+  // Parallax owns transform. Slide motion uses independent translate and opacity
+  // tracks so pointer movement can continue through a reversal.
+  let unbindParallax;
+  function fitParallax() {
+    unbindParallax?.();
+    unbindParallax = null;
+    cancelAnimationFrame(pointerFrame);
+    pointerFrame = targetX = targetY = 0;
+    if (px || py) translate(0, 0);
+    if (!desktop.matches || !finePointer.matches || reducedMotion.matches) return;
+    const layers = (selector, depthX, depthY) =>
+      [...hero.querySelectorAll(selector)].map(el => ({ el, depthX, depthY }));
+    unbindParallax = window.SDMotion?.bindParallax?.(hero, [
+      ...layers('.hero-angle', -10, -5), ...layers('.hero-orbit', -5, -3), ...layers('.hero-portrait', 12, 6)
+    ]);
+  }
+  const heroRuns = new Map();
+  function finishLayeredSlide(slide) {
+    heroRuns.get(slide)?.forEach(animation => animation.cancel());
+    heroRuns.delete(slide);
+    slide.classList.remove('is-exiting');
+  }
+  function moveSlide(slide, entering, direction) {
+    const layers = ['.hero-angle', '.hero-copy', '.hero-portrait', '.hero-identity'].map(s => slide.querySelector(s));
+    const live = heroRuns.has(slide) && layers.map(layer => {
+      const { opacity, translate } = getComputedStyle(layer);
+      return { opacity, translate };
+    });
+    finishLayeredSlide(slide);
+    slide.classList.toggle('is-exiting', !entering);
+    const resting = layers.map(layer => ({ opacity: 1, translate: getComputedStyle(layer).translate }));
+    const animations = layers.map((layer, i) => {
+      const distance = [32, 22, 36, 14][i] * direction * (entering ? 1 : -1);
+      const rest = resting[i];
+      const displaced = { opacity: 0, translate: layer.matches('.hero-portrait') ? 'calc(-50% + ' + distance + 'px) 0' :
+        distance + 'px ' + (layer.matches('.hero-copy') ? '-50%' : '0') };
+      const start = live ? live[i] : entering ? displaced : rest;
+      return layer.animate([start, entering ? rest : displaced], {
+        duration: entering ? 390 : i === 0 ? 320 : 185,
+        delay: entering && !live ? i * 45 : 0,
+        easing: entering ? 'cubic-bezier(.22, 1, .36, 1)' : 'cubic-bezier(.4, 0, .6, 1)', fill: 'both'
+      });
+    });
+    heroRuns.set(slide, animations);
+    Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (heroRuns.get(slide) === animations) finishLayeredSlide(slide);
+    });
+  }
+  desktop.addEventListener('change', () => {
+    heroRuns.forEach((_, slide) => finishLayeredSlide(slide));
+    window.SDMotion?.cancel?.('diagnostic', systemIndex);
+    updateIndex(currentView, !reader.hidden);
+    fitParallax();
+  });
+  finePointer.addEventListener('change', fitParallax);
+  reducedMotion.addEventListener('change', fitParallax);
+  fitParallax();
+
+  let slideRevision = 0;
   function setHero(index, manual = true) {
+    const revision = ++slideRevision;
+    const outgoing = slides[activeHero];
+    const changed = activeHero !== (index + slides.length) % slides.length;
+    const direction = index < activeHero ? -1 : 1;
+    window.SDMotion?.cancelWithin?.(outgoing);
     activeHero = (index + slides.length) % slides.length;
+    if (outgoing !== slides[activeHero] && outgoing.contains(document.activeElement)) {
+      dots[activeHero].focus({ preventScroll: true });
+    }
     slides.forEach((slide, i) => {
       const active = i === activeHero;
       slide.classList.toggle('is-active', active);
@@ -209,9 +425,36 @@
     elapsed = 0;
     lastTick = performance.now();
     sequence.style.setProperty('--hero-progress', '0');
+    if (desktop.matches && changed) {
+      if (currentView === 'overview' && reader.hidden) updateIndex(currentView, false);
+      if (!motionBlocked() && hero.animate) {
+        moveSlide(outgoing, false, direction);
+        moveSlide(slides[activeHero], true, direction);
+      }
+      return;
+    }
+    if (changed) {
+      const phrases = slides[activeHero].querySelectorAll('.hero-copy .micro-label, .hero-copy h1, .hero-lead');
+      phrases.forEach((phrase, i) => play('hero-phrase', phrase, anime => adapter(anime.animate(phrase, {
+        opacity: [0, 1], translateY: [8, 0], delay: i * 35, duration: 160, ease: 'outQuad'
+      })), () => { phrase.style.opacity = '1'; phrase.style.transform = 'none'; }));
+      const art = slides[activeHero].querySelector('.hero-character');
+      const portrait = art.parentElement;
+      const reveal = () => {
+        if (revision !== slideRevision || motionBlocked()) return;
+        play('hero-art', portrait, anime => adapter(anime.animate(portrait, {
+          opacity: [.38, 1], duration: 220, ease: 'outQuad'
+        })), () => { portrait.style.opacity = ''; });
+      };
+      if (!motionBlocked()) art.decode().then(reveal).catch(() => {});
+    }
   }
 
   function advance(now) {
+    if (motionBlocked() || overlayOpen() || heroFocused || userPaused) {
+      autoplayFrame = 0;
+      return;
+    }
     elapsed += Math.max(0, now - lastTick);
     lastTick = now;
     if (elapsed >= duration) setHero(activeHero + 1, false);
@@ -222,8 +465,8 @@
   function translate(x, y) {
     px = x;
     py = y;
-    overview.style.setProperty('--px', x.toFixed(4));
-    overview.style.setProperty('--py', y.toFixed(4));
+    hero.style.setProperty('--px', x.toFixed(4));
+    hero.style.setProperty('--py', y.toFixed(4));
   }
 
   function easePointer() {
@@ -237,12 +480,16 @@
   function syncMotion() {
     const blocked = motionBlocked() || overlayOpen();
     if (blocked) {
+      heroRuns.forEach((_, slide) => finishLayeredSlide(slide));
       cancelAnimationFrame(pointerFrame);
       pointerFrame = targetX = targetY = 0;
       if (px || py) translate(0, 0);
     }
     if (!reader.hidden || currentView !== 'overview') controlsHovered = false;
-    if (blocked || controlsHovered) {
+    heroFocused = hero.contains(document.activeElement);
+    if (document.activeElement !== playback) explicitPlay = false;
+    if (explicitPlay) heroFocused = false;
+    if (blocked || (controlsHovered && !explicitPlay) || heroFocused || userPaused) {
       cancelAnimationFrame(autoplayFrame);
       autoplayFrame = 0;
     } else if (!autoplayFrame) {
@@ -251,9 +498,9 @@
     }
   }
 
-  overview.addEventListener('pointermove', event => {
-    if (motionBlocked() || event.pointerType === 'touch' || overlayOpen()) return;
-    const rect = overview.getBoundingClientRect();
+  hero.addEventListener('pointermove', event => {
+    if (unbindParallax || motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
+    const rect = hero.getBoundingClientRect();
     const clamp = n => Math.max(-1, Math.min(1, n));
     targetX = clamp(2 * (event.clientX - rect.left) / rect.width - 1);
     targetY = clamp(2 * (event.clientY - rect.top) / rect.height - 1);
@@ -271,29 +518,43 @@
       syncMotion();
     });
   });
-  overview.addEventListener('pointerleave', () => {
+  hero.addEventListener('pointerleave', () => {
     targetX = targetY = 0;
     if (!pointerFrame && (px || py)) pointerFrame = requestAnimationFrame(easePointer);
   });
   dots.forEach(dot => dot.addEventListener('click', () => setHero(Number(dot.dataset.heroTo))));
+  sequence.querySelectorAll('[data-hero-step]').forEach(button => {
+    button.addEventListener('click', () => setHero(activeHero + Number(button.dataset.heroStep)));
+  });
+  overview.addEventListener('focusin', syncMotion);
+  overview.addEventListener('focusout', () => queueMicrotask(syncMotion));
+  playback.addEventListener('click', () => {
+    userPaused = !userPaused;
+    explicitPlay = !userPaused;
+    playback.setAttribute('aria-pressed', String(userPaused));
+    playback.setAttribute('aria-label', userPaused ? '播放自动轮播' : '暂停自动轮播');
+    syncMotion();
+  });
   overview.addEventListener('wheel', event => {
-    if (compact.matches || currentView !== 'overview' || overlayOpen() || event.ctrlKey || event.metaKey) return;
+    if (!desktop.matches || currentView !== 'overview' || overlayOpen() || event.ctrlKey || event.metaKey) return;
     if (!event.deltaY || (!event.deltaMode && Math.abs(event.deltaY) < 12)) return;
     // On short desktop viewports the lower band must still be reachable by scrolling.
-    if (document.documentElement.scrollHeight > innerHeight + 2 && !event.target.closest('.hero-slides')) return;
+    if (document.documentElement.scrollHeight > innerHeight + 2 || heroFocused) return;
     event.preventDefault();
     const now = performance.now();
     if (now < wheelUnlock) return;
     wheelUnlock = now + 620;
     setHero(activeHero + Math.sign(event.deltaY));
   }, { passive: false });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  sequence.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     if (!reader.hidden || currentView !== 'overview' || event.defaultPrevented || event.isComposing || overlayOpen()) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (document.activeElement.matches('input, select, textarea, [role="textbox"]') || document.activeElement.isContentEditable) return;
     event.preventDefault();
-    setHero(activeHero + (event.key === 'ArrowDown' ? 1 : -1));
+    const next = (activeHero + (event.key === 'ArrowRight' ? 1 : -1) + slides.length) % slides.length;
+    dots[next].focus({ preventScroll: true });
+    setHero(next);
   });
   const overlayObserver = new MutationObserver(syncMotion);
   document.querySelectorAll('dialog, #boot-sequence').forEach(node => {
@@ -302,6 +563,9 @@
   document.addEventListener('sod:viewchange', syncMotion);
   document.addEventListener('visibilitychange', syncMotion);
   reducedMotion.addEventListener('change', syncMotion);
+  document.addEventListener('sod:motionchange', syncMotion);
+  window.addEventListener('pagehide', () => { cancelAnimationFrame(autoplayFrame); cancelAnimationFrame(pointerFrame); autoplayFrame = pointerFrame = 0; });
+  window.addEventListener('pageshow', syncMotion);
   setHero(0, false);
   setView(location.hash.slice(1));
   document.documentElement.dataset.viewHydrated = '1';
@@ -377,63 +641,157 @@
     if (!counts.has(selectedTag)) selectedTag = '';
     tagRail.innerHTML = ['', ...tags].map(tag => `<button type="button" class="filter-pill" data-tag="${escapeHTML(tag)}">${escapeHTML(tag || '全部')}</button>`).join('');
     syncTags();
-    syncTagRail();
+    scheduleTagRail(true);
   }
 
   function syncTags() {
     tagRail.querySelectorAll('[data-tag]').forEach(button => press(button, button.dataset.tag === selectedTag));
   }
 
-  function syncTagRail() {
-    const expanded = tagRail.classList.contains('is-expanded');
-    const width = tagRail.clientWidth;
-    let overflowCount = 0;
-    if (!expanded && width) {
-      // Count pills beyond the first viewport, independent of the current scroll position.
-      const edge = tagRail.getBoundingClientRect().left + tagRail.clientLeft + width - tagRail.scrollLeft;
-      for (const pill of tagRail.querySelectorAll('.filter-pill')) {
-        if (pill.getBoundingClientRect().right > edge + .5) overflowCount++;
-      }
-    }
-    tagRail.classList.toggle('is-overflowing', !expanded && overflowCount > 0);
-    if (!tagToggle) return;
-    tagToggle.hidden = !expanded && !overflowCount;
-    tagToggle.setAttribute('aria-expanded', String(expanded));
-    const label = expanded ? '收起' : `展开全部 (+${overflowCount})`;
-    if (tagToggle.textContent !== label) tagToggle.textContent = label;
+  // Read full pills once per frame, then write the viewport and its own scroll.
+  // The observed parent never depends on the width that is written to the rail.
+  const tagGroup = tagRail.parentElement;
+  let tagFrame = 0, tagScrollTimer = 0, tagStart = 0, tagEnd = 0, tagPivot = null, tagScrolling = false;
+  let railMoving = false, railTarget = 0;
+  function stopRail() {
+    clearTimeout(tagScrollTimer);
+    if (railMoving) window.SDMotion?.cancel('tag-reveal', tagRail);
   }
-
-  let tagFrame = 0;
-  function scheduleTagRail() {
-    if (tagFrame) return;
-    tagFrame = requestAnimationFrame(() => {
-      tagFrame = 0;
-      syncTagRail();
+  function revealRun(left, animate) {
+    railTarget = left;
+    const position = { x: tagRail.scrollLeft };
+    if (!animate || reducedMotion.matches || Math.abs(position.x - left) < 2) {
+      tagRail.scrollLeft = left;
+      return;
+    }
+    railMoving = true;
+    play('tag-reveal', tagRail, anime => adapter(anime.animate(position, {
+      x: left, duration: 130, ease: 'outQuad', onUpdate: () => { tagRail.scrollLeft = position.x; }
+    })), () => {
+      railMoving = false;
+      tagRail.scrollLeft = left;
     });
   }
+  function syncTagRail() {
+    if (!tagGroup.clientWidth) return;
+    if (!tagScrolling && railMoving && tagPivot == null) return;
+    stopRail();
+    const pills = [...tagRail.querySelectorAll('.filter-pill')];
+    if (!pills.length) return;
+    const expanded = tagRail.classList.contains('is-expanded');
+    const groupStyle = getComputedStyle(tagGroup);
+    const gap = parseFloat(getComputedStyle(tagRail).columnGap) || 7;
+    const capacity = Math.max(0, tagGroup.getBoundingClientRect().width - tagToggle.getBoundingClientRect().width - (parseFloat(groupStyle.columnGap) || 9));
+    const widths = pills.map(pill => pill.getBoundingClientRect().width);
+    const reachedEnd = tagRail.scrollWidth - tagRail.clientWidth - tagRail.scrollLeft <= 1;
+    const starts = [];
+    let total = 0;
+    widths.forEach((width, i) => { starts.push(total); total += width + (i < widths.length - 1 ? gap : 0); });
+    let start = Math.min(tagStart, pills.length - 1);
+    if (tagScrolling) {
+      const offset = tagRail.scrollLeft;
+      start = reachedEnd ? pills.length - 1 : starts.reduce((best, position, i) => Math.abs(position - offset) < Math.abs(starts[best] - offset) ? i : best, 0);
+    }
+    if (tagPivot != null && (tagPivot < tagStart || tagPivot > tagEnd || expanded)) start = tagPivot;
+    let end = start, size = widths[start] + 8;
+    while (end + 1 < pills.length && size + gap + widths[end + 1] <= capacity + .1) size += gap + widths[++end];
+    // At the tail, fill the run backwards; a selected pivot stays fully visible.
+    while (start > 0 && size + gap + widths[start - 1] <= capacity + .1) size += gap + widths[--start];
+    if (tagPivot != null && tagPivot > end) {
+      start = end = tagPivot; size = widths[start] + 8;
+      while (start > 0 && size + gap + widths[start - 1] <= capacity + .1) size += gap + widths[--start];
+    }
+    const outside = expanded ? 0 : pills.length - (end - start + 1);
+    tagToggle.hidden = false;
+    tagToggle.disabled = !expanded && !outside;
+    tagToggle.classList.toggle('is-unneeded', tagToggle.disabled);
+    tagToggle.setAttribute('aria-expanded', String(expanded));
+    tagToggle.textContent = expanded ? '收起' : `展开 +${outside}`;
+    tagToggle.setAttribute('aria-label', expanded ? '收起标签，保留所选标签' : `展开全部标签，当前还有 ${outside} 个标签在可见范围外`);
+    tagGroup.classList.add('is-measured');
+    tagRail.classList.toggle('is-overflowing', !expanded && outside > 0);
+    tagRail.style.setProperty('--rail-size', `${Math.min(capacity, size).toFixed(2)}px`);
+    // Paint the glider outside the set of measured children. Its dimensions
+    // never contribute to the whole-chip run or the selected pivot index.
+    const active = tagRail.querySelector('.is-active');
+    if (active) {
+      tagRail.style.setProperty('--chip-x', active.offsetLeft + 'px');
+      tagRail.style.setProperty('--chip-y', active.offsetTop + 'px');
+      tagRail.style.setProperty('--chip-w', active.offsetWidth + 'px');
+      tagRail.style.setProperty('--chip-h', active.offsetHeight + 'px');
+    }
+    revealRun(expanded ? 0 : starts[start], !expanded && (tagPivot != null || tagScrolling));
+    tagStart = start; tagEnd = end; tagPivot = null; tagScrolling = false;
+  }
+
+  function activePillIndex() {
+    const pill = tagRail.querySelector(':focus') || tagRail.querySelector('.is-active');
+    return pill ? [...tagRail.children].indexOf(pill) : null;
+  }
+
+  function scheduleTagRail(pivot = false) {
+    if (pivot === true) tagPivot = activePillIndex();
+    if (tagFrame) return;
+    tagFrame = requestAnimationFrame(() => { tagFrame = 0; syncTagRail(); });
+  }
+  document.fonts?.ready.then(() => scheduleTagRail(true));
 
   if (tagToggle) {
     try { tagRail.classList.toggle('is-expanded', localStorage.getItem(tagsExpandedKey) === 'true'); } catch { /* Storage is optional. */ }
     tagToggle.addEventListener('click', () => {
       const expanded = tagRail.classList.toggle('is-expanded');
-      syncTagRail();
+      scheduleTagRail(true);
       try { localStorage.setItem(tagsExpandedKey, String(expanded)); } catch { /* Keep this page's state. */ }
     });
   }
-  if (window.ResizeObserver) new ResizeObserver(scheduleTagRail).observe(tagRail);
+  if (window.ResizeObserver) {
+    let previousWidth = 0;
+    new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === previousWidth) return;
+      previousWidth = entry.contentRect.width;
+      // ResizeObserver runs before paint. Refit the new width without a frame of clipped text.
+      if (previousWidth) {
+        cancelAnimationFrame(tagFrame);
+        tagFrame = 0;
+        tagPivot = activePillIndex();
+        syncTagRail();
+      }
+    }).observe(tagGroup);
+  }
   window.addEventListener('resize', scheduleTagRail);
   document.fonts?.addEventListener('loadingdone', scheduleTagRail);
   document.addEventListener('sod:viewchange', event => {
     if (event.detail.view === 'intel') scheduleTagRail();
   });
+  tagRail.addEventListener('pointerdown', stopRail);
   tagRail.addEventListener('wheel', event => {
     if (!tagRail.classList.contains('is-overflowing') || event.ctrlKey || event.metaKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    stopRail();
     const maxScroll = tagRail.scrollWidth - tagRail.clientWidth;
     if (event.deltaY > 0 ? tagRail.scrollLeft >= maxScroll - .5 : tagRail.scrollLeft <= .5) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? tagRail.clientWidth : 1;
     tagRail.scrollLeft += event.deltaY * unit;
   }, { passive: false });
+  function snapRail() {
+    clearTimeout(tagScrollTimer);
+    if (railMoving || Math.abs(tagRail.scrollLeft - railTarget) <= 1 || tagRail.classList.contains('is-expanded')) return;
+    tagScrolling = true;
+    scheduleTagRail();
+  }
+  tagRail.addEventListener('scroll', () => {
+    clearTimeout(tagScrollTimer);
+    if (railMoving || Math.abs(tagRail.scrollLeft - railTarget) <= 1) return;
+    tagScrollTimer = setTimeout(snapRail, 90);
+  }, { passive: true });
+  tagRail.addEventListener('scrollend', snapRail);
+  tagRail.addEventListener('focusin', event => {
+    const pill = event.target.closest('[data-tag]');
+    if (!pill) return;
+    if (tagRail.classList.contains('is-expanded')) return;
+    tagPivot = [...tagRail.children].indexOf(pill);
+    scheduleTagRail();
+  });
 
   function renderForum() {
     const terms = [...new Set(search.value.toLowerCase().split(/\s+/).filter(Boolean))];
@@ -446,28 +804,33 @@
     if (sort.value === 'oldest') matches.sort((a, b) => a.date.localeCompare(b.date));
     const total = `${pad(indexedPosts.length)} 份记录`;
     byId('archive-count').textContent = selectedTag || terms.length ? `${pad(matches.length)} / ${total}` : total;
+    list.classList.toggle('is-empty', !matches.length);
     const grid = list.classList.contains('is-grid');
     const searchHits = text => terms.some(term => text.toLowerCase().includes(term));
     list.innerHTML = matches.map((post, i) => {
       const description = post.description || post.excerpt || '';
       const summary = !searchHits(description) && post.excerpt && searchHits(post.excerpt) ? post.excerpt : description;
       const preview = summary && (grid || searchHits(summary)) ? `<span class="forum-description">${mark(summary)}</span>` : '';
-      return `<a class="forum-row" href="./post.html?id=${escapeHTML(post.id)}&amp;from=intel" target="_self">
+      return `<a class="forum-row sd-spotlight" data-spotlight-card href="./post.html?id=${escapeHTML(post.id)}&amp;from=intel" target="_self">
         <span class="forum-index">${pad(i + 1)}</span>
         <div class="forum-title"><strong>${mark(post.title)}</strong>${preview}
           <small>${mark(post.tags.join(' / ') || '未分类')}</small>
         </div>
         <time>${mark(post.date || '—')}</time>
-        <span class="forum-status">${post === indexedPosts[0] ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span>
+        <span class="forum-status${post === indexedPosts[0] ? ' is-new' : ''}">${post === indexedPosts[0] ? 'NEW TRANSMISSION' : 'ARCHIVED'}</span>
       </a>`;
-    }).join('') || '<div class="forum-loading">没有匹配的档案，请尝试其他关键词。</div>';
+    }).join('') || '<div class="forum-loading forum-empty"><strong>没有匹配的档案</strong><p>换一个关键词，或清除筛选查看全部文章。</p><button type="button" class="action-button" data-clear-filters>清除筛选</button></div>';
     window.applyLinkPolicy?.(list);
+    window.SDMotion?.bindSpotlights?.(list);
   }
 
   function setLayout(layout) {
     list.classList.toggle('is-grid', layout === 'grid');
     document.querySelectorAll('[data-layout]').forEach(button => press(button, button.dataset.layout === layout));
-    if (indexedPosts.length) renderForum();
+    if (indexedPosts.length) {
+      renderForum();
+      if (currentView === 'intel') play('archive-layout', list, anime => adapter(anime.animate(list, { opacity: [.55, 1], duration: 140 })), () => { list.style.opacity = '1'; });
+    }
   }
   let layout;
   try { layout = localStorage.getItem(layoutKey); } catch { /* Storage is optional. */ }
@@ -481,10 +844,18 @@
     if (!button) return;
     selectedTag = button.dataset.tag;
     syncTags();
+    scheduleTagRail(true);
     renderForum();
   });
+  list.addEventListener('click', event => {
+    if (!event.target.closest('[data-clear-filters]')) return;
+    search.value = ''; selectedTag = '';
+    syncTags(); scheduleTagRail(true); renderForum();
+    search.focus({ preventScroll: true });
+  });
   sort.addEventListener('change', renderForum);
-  search.addEventListener('input', renderForum);
+  search.addEventListener('input', event => { if (!event.isComposing) renderForum(); });
+  search.addEventListener('compositionend', renderForum);
   search.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
@@ -495,19 +866,23 @@
   });
 
   function renderHome() {
-    home.innerHTML = indexedPosts.slice(0, 3).map((post, i) => `<a class="dispatch-card" href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
-      <div class="dispatch-head">
-        <span class="dispatch-index">${pad(i + 1)}</span>
-        <span class="dispatch-tag">${escapeHTML(post.tags[0] || 'NOTE')}</span>
+    home.innerHTML = indexedPosts.slice(0, 4).map((post, i) => `<a class="dispatch-card sd-spotlight" data-spotlight-card href="./post.html?id=${escapeHTML(post.id)}&amp;from=overview" target="_self">
+      <div class="card-caption"><span class="dispatch-index">${dispatchIndex(i)}</span>
+        <time>${escapeHTML(post.date || 'UNFILED')}</time>
       </div>
       <strong>${escapeHTML(post.title)}</strong>
       <p class="dispatch-excerpt">${escapeHTML(post.excerpt || post.description)}</p>
       <div class="dispatch-foot">
-        <time>${escapeHTML(post.date || 'UNFILED')}</time>
-        <span class="dispatch-arrow">读取 →</span>
+        ${post.tags.slice(0, 2).map(tag => `<span class="spec-chip">${escapeHTML(tag)}</span>`).join('')}
+        <span class="card-link">阅读全文 →</span>
       </div>
     </a>`).join('');
     window.applyLinkPolicy?.(home);
+    window.SDMotion?.bindSpotlights?.(home);
+  }
+
+  function displayCount(key, count) {
+    for (const prefix of ['id', 'home']) byId(prefix + '-stat-' + key).textContent = pad(count);
   }
 
   const fallbackDomains = [
@@ -537,7 +912,7 @@
 
     const sorted = domains.slice().sort((a, b) => b.count - a.count);
     const total = sorted.reduce((sum, domain) => sum + domain.count, 0);
-    byId('id-stat-skills').textContent = pad(total);
+    displayCount('skills', total);
     byId('matrix-total').textContent = total + ' SKILLS · ' + sorted.length + ' DOMAINS';
     const list = byId('domain-list');
     list.replaceChildren(...sorted.map(({ name, count, summary }) => {
@@ -556,12 +931,12 @@
   async function loadSystemCount() {
     try {
       const { projects } = await (await get('./data/projects.json')).json();
-      if (Array.isArray(projects)) byId('id-stat-systems').textContent = pad(projects.length);
+      if (Array.isArray(projects)) displayCount('systems', projects.length);
     } catch { /* Keep the offline count in the brief. */ }
   }
 
   function renderBuildLog() {
-    byId('id-stat-posts').textContent = pad(indexedPosts.length);
+    displayCount('posts', indexedPosts.length);
     const list = byId('build-list');
     list.replaceChildren(...indexedPosts.map(post => {
       const item = document.createElement('li');
@@ -613,22 +988,33 @@
   loadMatrix();
   loadSystemCount();
 
-  const digits = '0123456789ABCDEF';
-  function scramble() {
-    if (!reader.hidden || document.hidden || reducedMotion.matches) return;
-    let frame = 0;
-    const timer = window.setInterval(() => {
-      if (++frame < 7 && !document.hidden && !reducedMotion.matches) {
-        systemIndex.textContent = Array.from({ length: 4 }, () => digits[Math.floor(Math.random() * 16)]).join('');
-      } else {
-        window.clearInterval(timer);
-        systemIndex.textContent = String(Math.floor(2100 + Math.random() * 7700));
-        if (reader.hidden) meter.setAttribute('aria-label', `系统索引 ${systemIndex.textContent}`);
-      }
-    }, 78);
+  // Give each reading its own hold even when the first paint is slow.
+  function resolveIndex() {
+    if (desktop.matches) return;
+    const boot = byId('boot-sequence');
+    if (!boot.hidden) {
+      const observer = new MutationObserver(() => {
+        if (!boot.hidden) return;
+        observer.disconnect();
+        resolveIndex();
+      });
+      observer.observe(boot, { attributes: true, attributeFilter: ['hidden'] });
+      return;
+    }
+    if (!systemIndex.getClientRects().length) return;
+    play('diagnostic', systemIndex, () => {
+      let timer;
+      const finished = new Promise(resolve => {
+        systemIndex.textContent = '24··';
+        timer = setTimeout(() => {
+          systemIndex.textContent = '241·';
+          timer = setTimeout(resolve, 80);
+        }, 80);
+      });
+      return { stop: () => clearTimeout(timer), finished };
+    }, () => { systemIndex.textContent = '2410'; });
   }
-  scramble();
-  window.setInterval(scramble, 2400);
+  window.addEventListener('load', resolveIndex, { once: true });
   const clock = byId('clock');
   function updateClock() {
     const now = new Date();

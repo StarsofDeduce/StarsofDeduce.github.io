@@ -6,9 +6,14 @@
   const metaBox = document.getElementById('article-meta-box');
   const progress = document.getElementById('reading-progress');
   const state = document.getElementById('reading-state');
+  const readerDate = stage.querySelector('.reader-date');
   const toc = document.getElementById('toc-list');
   const rail = toc.closest('.article-rail');
   const topbar = document.querySelector('.topbar');
+  const controls = stage.querySelector('.reading-controls');
+  const fontGroup = controls.querySelector('.segmented');
+  const articleHeader = stage.querySelector('.article-header');
+  const nextArticle = document.getElementById('reader-next');
   const pager = document.getElementById('article-pager');
   const related = document.getElementById('related-posts');
   const tocDrawer = document.getElementById('mobile-toc-drawer');
@@ -16,6 +21,8 @@
   const focusButtons = document.querySelectorAll('[data-focus-toggle]');
   const fontButtons = document.querySelectorAll('[data-font-size]');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Match the desktop stylesheet, including the compact landscape exception.
+  const desktopReader = window.matchMedia('(min-width: 901px) and (min-height: 541px), (min-width: 921px)');
   const focusKey = 'sod-reader-focus-v1';
   const fontKey = 'sod-reader-font-v1';
   const fontSizes = ['sm', 'md', 'lg'];
@@ -25,6 +32,37 @@
     overview: '← 返回总览', intel: '← 返回档案目录', systems: '← 返回解决方案',
     lab: '← 返回实验终端', identity: '← 返回个人档案'
   };
+  // Normalize the shared profile and repository links before the offline
+  // system cards read them. The site link policy handles external navigation.
+  const profileRoot = new URL('/', location.href);
+  profileRoot.protocol = 'https:';
+  profileRoot.hostname = 'github.com';
+  profileRoot.port = '';
+  document.querySelectorAll('a[data-github]').forEach(anchor => {
+    anchor.href = new URL(anchor.dataset.github, profileRoot).href;
+  });
+  nextArticle.addEventListener('click', () => pager.querySelector('[rel="next"]')?.click());
+
+  // Both entry points cycle through the same presets on compact screens.
+  const presets = [...topbar.querySelectorAll('[data-theme-preset]')];
+  const cycle = topbar.querySelector('.theme-toggle');
+  const nextPreset = () => presets[(presets.findIndex(button => button.classList.contains('is-active')) + 1) % presets.length];
+  function labelCycle() {
+    cycle.setAttribute('aria-label', '切换至' + nextPreset().textContent + '主题');
+  }
+  cycle.addEventListener('click', () => nextPreset().click());
+  document.addEventListener('sod:themechange', labelCycle);
+  document.addEventListener('DOMContentLoaded', labelCycle, { once: true });
+
+  const nav = topbar.querySelector('.primary-nav');
+  function alignNav() {
+    window.SDMotion?.glidePill?.(nav, nav.querySelector('.is-active'));
+  }
+  if (window.ResizeObserver) new ResizeObserver(alignNav).observe(nav);
+  else window.addEventListener('resize', alignNav);
+  document.fonts?.ready.then(alignNav);
+  alignNav();
+
   function getOrigin(from) {
     if (views.includes(from)) return from;
     try {
@@ -35,6 +73,7 @@
   }
   let origin = null;
   let request = null;
+  let articleId = null;
   let sectionObserver;
   const backLinks = document.querySelectorAll('.back-link');
   const footLink = document.querySelector('.article-foot a');
@@ -51,6 +90,70 @@
   let sections = [];
   let currentSection = null;
   let frame = 0;
+  let alignFont = false;
+  function emitReader(phase, detail = { id: articleId, origin, standalone }) {
+    document.dispatchEvent(new CustomEvent('sod:readerchange', { bubbles: true, detail: { phase, ...detail } }));
+  }
+
+  const entranceTargets = [content, metaBox, toc];
+  function revealArticle() {
+    if (!desktopReader.matches || reducedMotion.matches) return;
+    for (const target of entranceTargets) {
+      window.SDMotion?.animateIn?.(target, { y: 10, scale: 1, duration: 240, bounce: 0 });
+    }
+  }
+
+  // SDMotion holds the last frame for reversals. Reader measurements and reused
+  // PJAX nodes need the final, fully visible position instead.
+  function finishEntrance() {
+    for (const target of entranceTargets) {
+      if (!target.classList.contains('sd-revealing')) continue;
+      window.SDMotion?.cancel?.('reveal', target);
+      target.classList.remove('sd-revealing');
+      target.style.removeProperty('--sd-arrival');
+      target.style.removeProperty('opacity');
+      target.style.removeProperty('transform');
+    }
+  }
+
+  const indexLabel = rail.querySelector('.toc-box > strong');
+  const originalLabel = indexLabel.textContent;
+  function syncReaderLayout() {
+    indexLabel.textContent = desktopReader.matches ? 'DOC INDEX // TOC' : originalLabel;
+    if (!desktopReader.matches && origin) {
+      finishEntrance();
+      window.SDMotion?.cancel?.('reader-type', content);
+      window.SDMotion?.cancelWithin?.(fontGroup);
+    }
+    alignFont = desktopReader.matches;
+    scheduleUpdate();
+  }
+  desktopReader.addEventListener('change', syncReaderLayout);
+  syncReaderLayout();
+
+  // Commit reflow once and restore the same heading's viewport coordinate.
+  function preserveAnchor(commit) {
+    alignFont = desktopReader.matches;
+    let anchor = null;
+    if (origin && window.scrollY > 1 && document.body.classList.contains('is-content-ready')) {
+      if (desktopReader.matches) finishEntrance();
+      const line = headerHeight() + 56;
+      // Preserve a nearby heading. Deep within a long section the visible paragraph
+      // or table row is a better anchor than a heading several screens away.
+      const distance = node => Math.abs(node.getBoundingClientRect().top - line);
+      for (const { heading } of sections) {
+        if (distance(heading) <= 72 && (!anchor || distance(heading) < distance(anchor))) anchor = heading;
+      }
+      anchor ||= [...content.children].find(node => node.getBoundingClientRect().bottom > line);
+      if (anchor?.matches('.table-scroll, ol, ul')) {
+        anchor = [...anchor.querySelectorAll('tr, li')].find(node => node.getBoundingClientRect().bottom > line) || anchor;
+      }
+    }
+    const before = anchor?.getBoundingClientRect().top;
+    commit();
+    if (anchor?.isConnected) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+    scheduleUpdate();
+  }
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -89,13 +192,13 @@
   });
 
   function setFocus(enabled) {
-    const focused = document.body.classList.toggle('is-focus-mode', Boolean(enabled));
+    let focused;
+    preserveAnchor(() => { focused = document.body.classList.toggle('is-focus-mode', Boolean(enabled)); });
     focusButtons.forEach(button => {
       button.setAttribute('aria-pressed', String(focused));
-      if (button.id === 'focus-toggle') button.textContent = focused ? '退出专注' : '专注阅读';
+      if (button.id === 'focus-toggle') button.querySelector('span').textContent = focused ? '退出专注' : '专注';
     });
     savePreference(focusKey, focused);
-    scheduleUpdate();
     return focused;
   }
 
@@ -105,15 +208,23 @@
 
   function setFontSize(size) {
     if (!fontSizes.includes(size)) return fontSize;
+    const changing = desktopReader.matches && size !== fontSize && document.body.classList.contains('is-content-ready');
+    if (changing) finishEntrance();
     fontSize = size;
-    fontSizes.forEach(value => document.body.classList.toggle(`is-font-${value}`, value === size));
+    preserveAnchor(() => fontSizes.forEach(value => document.body.classList.toggle(`is-font-${value}`, value === size)));
     fontButtons.forEach(button => {
       const active = button.dataset.fontSize === size;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
     savePreference(fontKey, size);
-    scheduleUpdate();
+    // Interpolate ink only. Animating font-size would rewrap the page on every frame.
+    if (changing && !reducedMotion.matches) {
+      window.SDMotion?.play?.('reader-type', content, () => {
+        const fade = content.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        return { stop: () => fade.cancel(), finished: fade.finished };
+      }, () => {});
+    }
     return fontSize;
   }
 
@@ -127,7 +238,10 @@
     button.addEventListener('click', toggleFocus);
   });
   document.addEventListener('keydown', event => {
-    if (!origin || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.key.toLowerCase() !== 'f') return;
+    if (!origin || event.defaultPrevented || event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const exitFocus = event.key === 'Escape' && document.body.classList.contains('is-focus-mode');
+    if (!exitFocus && event.key.toLowerCase() !== 'f') return;
+    if (exitFocus && (document.fullscreenElement || document.querySelector('#audio-deck:not([hidden])'))) return;
     if (document.querySelector('dialog[open]') || event.target.isContentEditable ||
         event.target.closest?.('input, textarea, select, dialog, [role="dialog"], [role="textbox"]')) return;
     event.preventDefault();
@@ -139,16 +253,34 @@
   }
 
   function headerHeight() {
-    return getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0;
+    const layout = getComputedStyle(topbar);
+    return layout.position === 'sticky' ? topbar.offsetHeight + (parseFloat(layout.top) || 0) : 0;
   }
 
   function scrollToSection(heading, smooth) {
+    // A click during the entrance must measure the final, untranslated heading.
+    if (smooth && desktopReader.matches) finishEntrance();
     const top = window.scrollY + heading.getBoundingClientRect().top - headerHeight() - 24;
     window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reducedMotion.matches ? 'smooth' : 'instant' });
+    if (smooth || !desktopReader.matches || document.fonts?.status !== 'loading') return;
+
+    // A deep link may land before the CJK fonts finish wrapping earlier lines.
+    // Measure within the moving article so its entrance cancels out of the delta.
+    const offset = () => heading.getBoundingClientRect().top - content.getBoundingClientRect().top;
+    const initial = offset();
+    const scroll = window.scrollY;
+    document.fonts.ready.then(() => {
+      if (!desktopReader.matches || !heading.isConnected || window.scrollY !== scroll || location.hash !== '#' + heading.id) return;
+      window.scrollTo({ top: Math.max(0, top + offset() - initial), behavior: 'instant' });
+    });
   }
 
-  document.getElementById('mobile-toc-open').addEventListener('click', () => {
+  let tocOpener, tocReturnFocus = true;
+  document.getElementById('mobile-toc-open').addEventListener('click', event => {
+    tocOpener = event.currentTarget;
+    tocReturnFocus = true;
     tocDrawer.showModal();
+    positionMarker(currentSection);
     const activeLink = mobileToc.querySelector('[aria-current]');
     const scroller = tocDrawer.querySelector('.toc-box');
     if (activeLink && scroller) {
@@ -156,11 +288,22 @@
     }
   });
   document.getElementById('mobile-toc-close').addEventListener('click', () => tocDrawer.close());
+  tocDrawer.addEventListener('close', () => {
+    if (tocReturnFocus && tocOpener?.getClientRects().length) tocOpener.focus({ preventScroll: true });
+  });
+  const siteMenu = document.getElementById('reader-site-menu');
+  let menuOpener;
+  document.querySelector('[data-reader-menu-open]').addEventListener('click', event => {
+    menuOpener = event.currentTarget; siteMenu.showModal();
+  });
+  document.querySelector('[data-reader-menu-close]').addEventListener('click', () => siteMenu.close());
+  siteMenu.addEventListener('click', event => { if (event.target.closest('a')) siteMenu.close(); });
+  siteMenu.addEventListener('close', () => { if (menuOpener?.getClientRects().length) menuOpener.focus({ preventScroll: true }); });
   tocDrawer.addEventListener('click', event => {
     if (event.target === tocDrawer && event.clientY < tocDrawer.getBoundingClientRect().top) tocDrawer.close();
   });
-  matchMedia('(max-width: 768px)').addEventListener('change', event => {
-    if (!event.matches && tocDrawer.open) tocDrawer.close();
+  matchMedia('(max-width: 920px)').addEventListener('change', event => {
+    if (!event.matches && !document.body.classList.contains('is-focus-mode') && tocDrawer.open) tocDrawer.close();
   });
 
   function buildToc() {
@@ -175,7 +318,7 @@
         link.addEventListener('click', event => {
           if (!isPlainClick(event)) return;
           event.preventDefault();
-          if (tocDrawer.open) tocDrawer.close();
+          if (tocDrawer.open) { tocReturnFocus = false; tocDrawer.close(); }
           if (location.hash !== link.hash) {
             if (standalone) history.pushState(null, '', link.hash);
             else history.replaceState(history.state, '', link.hash);
@@ -204,13 +347,26 @@
     if (target) scrollToSection(target.heading, false);
   }
 
-  function updateSection(atBottom) {
+  function positionMarker(section) {
+    if (!section) return;
+    for (const item of section.items) {
+      const height = item.offsetHeight;
+      if (!height) continue;
+      const list = item.parentElement;
+      const y = item.offsetTop;
+      list.style.setProperty('--toc-center', (y + height / 2) + 'px');
+      list.style.setProperty('--toc-y', y + 'px');
+      list.style.setProperty('--toc-height', height + 'px');
+      if (list === toc && desktopReader.matches) list.style.setProperty('--toc-span', String(height));
+    }
+  }
+
+  function updateSection(atBottom, line) {
     if (!sections.length) return;
     let next = sections[0];
     if (atBottom) {
       next = sections[sections.length - 1];
     } else if (window.scrollY > 1) {
-      const line = headerHeight() + 40;
       for (const section of sections) {
         if (section.heading.getBoundingClientRect().top > line) break;
         next = section;
@@ -226,6 +382,7 @@
       item.firstElementChild.setAttribute('aria-current', 'location');
     });
     currentSection = next;
+    positionMarker(next);
     // Reveal a clipped entry inside the sticky rail without moving the document.
     if (rail.clientHeight && rail.scrollHeight > rail.clientHeight) {
       const bounds = rail.getBoundingClientRect();
@@ -238,17 +395,24 @@
 
   function updateProgress() {
     frame = 0;
+    if (alignFont && origin && desktopReader.matches) {
+      alignFont = false;
+      window.SDMotion?.glidePill?.(fontGroup, fontGroup.querySelector('.is-active'));
+    }
     if (!origin || !document.body.classList.contains('is-content-ready')) return;
+    const header = headerHeight();
+    const dock = articleHeader.getBoundingClientRect().bottom < header;
     const total = document.documentElement.scrollHeight - window.innerHeight;
     const ratio = total > 0 ? Math.max(0, Math.min(1, window.scrollY / total)) : 1;
     const percent = Math.round(ratio * 100);
-    updateSection(total > 0 && window.scrollY >= total - 1);
-    if (state.getAttribute('aria-valuenow') === String(percent)) return;
-    progress.style.width = `${percent}%`;
+    updateSection(total > 0 && window.scrollY >= total - 1, header + 56);
+    controls.classList.toggle('is-docked', dock);
+    progress.style.transform = `scaleX(${ratio.toFixed(5)})`;
+    if (progress.getAttribute('aria-valuenow') === String(percent)) return;
     state.textContent = `SCROLL / ${String(percent).padStart(3, '0')}%`;
     state.title = percent >= 100 ? '已读完' : `${percent}%`;
-    state.setAttribute('aria-valuenow', String(percent));
-    state.setAttribute('aria-valuetext', state.title);
+    progress.setAttribute('aria-valuenow', String(percent));
+    progress.setAttribute('aria-valuetext', state.title);
   }
 
   function scheduleUpdate() {
@@ -256,8 +420,16 @@
   }
 
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
-  window.addEventListener('resize', scheduleUpdate);
-  if (window.ResizeObserver) new ResizeObserver(scheduleUpdate).observe(document.body);
+  function reconcileReader() {
+    alignFont = desktopReader.matches;
+    positionMarker(currentSection);
+    scheduleUpdate();
+  }
+  window.addEventListener('resize', reconcileReader);
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(reconcileReader);
+    for (const target of [document.body, toc, mobileToc]) observer.observe(target);
+  }
   function backToTop() {
     if (/^#section-\d+$/.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search);
     window.scrollTo({ top: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -302,7 +474,8 @@
         clearTimeout(reset);
         button.classList.toggle('is-copied', copied);
         button.classList.toggle('is-error', !copied);
-        button.textContent = copied ? 'COPIED ✓' : '复制失败，请手动复制';
+        button.textContent = copied ? 'COPIED ✓' : 'RETRY';
+        button.title = copied ? '已复制代码' : '复制失败，请手动复制或重试';
         reset = setTimeout(() => {
           button.classList.remove('is-copied', 'is-error');
           button.textContent = 'COPY';
@@ -388,6 +561,7 @@
     }
     addNeighbor(sorted[position - 1], 'prev', '← 上一篇');
     addNeighbor(sorted[position + 1], 'next', '下一篇 →');
+    nextArticle.hidden = !sorted[position + 1];
 
     const tags = new Set(tagsOf(current).map(tag => tag.trim().toLowerCase()));
     const matches = sorted.filter(post => post.id !== current.id).map(post => ({
@@ -409,28 +583,33 @@
   function renderMetadata(post) {
     document.title = `${post.title || content.querySelector('h1')?.textContent || '文章档案'} · StarsofDeduce`;
     document.querySelector('meta[name="description"]').content = post.description || 'StarsofDeduce 的文章档案';
-    // Count Han characters and English words in rendered text, not markup, URLs or reader controls.
-    const chars = content.textContent.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:['’\-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
-    state.setAttribute('role', 'progressbar');
-    state.setAttribute('aria-label', '阅读进度');
+    // Use the same index count as Desk. The cached index uses zero for missing counts.
+    const chars = Number.isSafeInteger(post.chars) && post.chars > 0
+      ? post.chars
+      : content.textContent.match(/\p{Script=Han}|[\p{Script=Latin}\d]+(?:['’\-][\p{Script=Latin}\d]+)*/gu)?.length || 0;
+    readerDate.textContent = post.date || '';
+    if (post.date) readerDate.dateTime = post.date;
     const tags = tagsOf(post);
     const tagList = element('div', null, 'meta-tags');
     tagList.setAttribute('role', 'group');
     tagList.setAttribute('aria-label', '标签');
     for (const tag of tags.length ? tags : ['GENERAL']) tagList.append(element('span', tag, 'meta-tag'));
-    metaBox.replaceChildren(
-      element('span', `FILE / ${post.id.toUpperCase()}`),
-      element('span', `DATE / ${post.date || 'UNFILED'}`),
-      element('span', `SIZE / ${chars} 字`),
-      tagList
-    );
+    const size = element('span', chars + ' 字', 'meta-size');
+    size.title = post.id;
+    metaBox.replaceChildren(size, tagList);
   }
 
   function showError(error) {
     const box = element('div', null, 'article-error');
     const link = element('a', '返回档案目录');
     link.href = './#intel';
-    box.append(element('p', 'READ FAILURE', 'micro-label'), element('h1', '档案暂时无法读取'), element('p', error.message), link);
+    const retry = element('button', '重试读取', 'action-button');
+    retry.type = 'button';
+    retry.addEventListener('click', () => {
+      stage.tabIndex = -1; stage.focus({ preventScroll: true });
+      loadArticle(articleId, origin);
+    });
+    box.append(element('p', 'READ FAILURE', 'micro-label'), element('h1', '档案暂时无法读取'), element('p', error.message), retry, link);
     content.replaceChildren(box);
     window.applyLinkPolicy?.(content);
     metaBox.replaceChildren(element('span', 'FILE / UNAVAILABLE'));
@@ -460,31 +639,51 @@
     return scripts.get(src);
   }
 
-  function closeArticle() {
+  function closeArticle(notify = true) {
+    const closed = origin ? { id: articleId, origin, standalone } : null;
+    window.SDMotion?.cancelWithin(stage);
+    finishEntrance();
     request?.abort();
     request = null;
     stage.removeAttribute('aria-busy');
     origin = null;
+    articleId = null;
     sectionObserver?.disconnect();
     sectionObserver = null;
     sections = [];
     currentSection = null;
+    alignFont = false;
+    controls.classList.remove('is-docked');
+    nextArticle.hidden = true;
     cancelAnimationFrame(frame);
     frame = 0;
     if (tocDrawer.open) tocDrawer.close();
+    if (siteMenu.open) siteMenu.close();
     document.body.classList.remove('is-content-ready', 'is-focus-mode', 'is-font-sm', 'is-font-md', 'is-font-lg');
     for (const node of [content, toc, mobileToc, related, pager, metaBox]) node.replaceChildren();
-    progress.style.width = '0%';
+    toc.style.removeProperty('--toc-span');
+    for (const list of [toc, mobileToc]) {
+      list.style.removeProperty('--toc-center');
+      list.style.removeProperty('--toc-y');
+      list.style.removeProperty('--toc-height');
+    }
+    progress.style.transform = 'scaleX(0)';
     state.textContent = 'SCROLL / 000%';
-    for (const attr of ['title', 'aria-valuenow', 'aria-valuetext']) state.removeAttribute(attr);
+    state.removeAttribute('title');
+    progress.removeAttribute('aria-valuenow');
+    progress.removeAttribute('aria-valuetext');
+    readerDate.textContent = '';
+    readerDate.removeAttribute('datetime');
+    if (notify && closed) emitReader('closed', closed);
   }
 
   async function loadArticle(id, from) {
-    if (request) closeArticle();
+    if (request) closeArticle(false);
     const controller = new AbortController();
     request = controller;
     stage.setAttribute('aria-busy', 'true');
     origin = getOrigin(from);
+    articleId = id;
     backLinks.forEach(link => {
       link.href = `./#${origin}`;
       link.textContent = backLabels[origin];
@@ -493,7 +692,7 @@
     footLink.textContent = origin === 'intel' ? '全部档案 →' : backLabels[origin];
     if (!standalone) {
       document.title = '读取档案 · StarsofDeduce';
-      content.replaceChildren(element('p', '正在读取档案内容……', 'article-loading'));
+      content.replaceChildren(element('p', '正在读取档案内容……', 'article-loading is-waiting'));
       metaBox.replaceChildren(element('span', '正在读取元数据'));
       [toc, mobileToc].forEach(list => list.replaceChildren(element('li', '正在建立目录')));
       related.replaceChildren(element('p', '正在同步索引……'));
@@ -502,7 +701,9 @@
     const savedFont = getPreference(fontKey);
     setFontSize(fontSizes.includes(savedFont) ? savedFont : 'md');
     setFocus(['true', '1'].includes(getPreference(focusKey)));
+    emitReader('loading');
     const timeout = setTimeout(() => controller.abort(), 10000);
+    let phase = 'ready';
     try {
       if (!validId(id)) throw new Error('档案编号无效');
       const [index, markdown] = await Promise.all([
@@ -514,8 +715,11 @@
       const posts = new Map(index.map(post => [post.id, post]));
       const current = { ...posts.get(id), ...meta, id };
       posts.set(id, current);
-      const html = marked.parse(body);
-      content.replaceChildren(DOMPurify.sanitize(html, {
+      const renderer = new marked.Renderer();
+      // Keep raw Markdown HTML as text. Chromium can report inline styles even
+      // while parsing a detached document, before the sanitizer strips them.
+      renderer.html = ({ text }) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      content.replaceChildren(DOMPurify.sanitize(marked.parse(body, { renderer }), {
         USE_PROFILES: { html: true },
         FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'meta', 'link', 'base', 'dialog'],
         FORBID_ATTR: ['style', 'srcdoc', 'autofocus'],
@@ -526,16 +730,23 @@
       window.applyLinkPolicy?.(content);
       renderMetadata(current);
       enhanceCodeBlocks();
+      content.querySelectorAll('table').forEach(table => {
+        const scroll = element('div', null, 'table-scroll');
+        table.before(scroll);
+        scroll.append(table);
+      });
       buildToc();
       renderArchive(posts, current);
     } catch (error) {
-      if (request === controller) showError(error);
+      if (request === controller) { phase = 'error'; showError(error); }
     } finally {
       clearTimeout(timeout);
       if (request === controller) {
         stage.removeAttribute('aria-busy');
         document.body.classList.add('is-content-ready');
+        if (phase === 'ready') revealArticle();
         scheduleUpdate();
+        emitReader(phase);
       }
     }
   }
@@ -545,27 +756,22 @@
   const postPath = location.pathname;
   // Reloading a pushed post URL can leave Classic entries in this document's
   // history. Back then changes the URL without loading the Classic shell.
-  window.addEventListener('popstate', async () => {
+  window.addEventListener('popstate', () => {
     if (location.pathname === postPath || leaving) return;
     leaving = true;
-    try { await window.SodAudio?.fadeOut?.(120); }
-    finally { location.reload(); }
+    window.SodAudio?.fadeOut?.(120)?.catch?.(() => {});
+    location.reload();
   });
-  document.addEventListener('click', async event => {
-    const link = event.target.closest?.('.back-link, .topbar .brand, .topbar .nav-link, .article-foot a, .related-list a, .article-pager a, .article-error a');
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('.back-link, .topbar .brand, .topbar .nav-link, .reader-site-menu a, .article-foot a, .related-list a, .article-pager a, .article-error a');
     if (!link || !isPlainClick(event) || link.origin !== location.origin || link.target === '_blank' || link.hasAttribute('download')) return;
     event.preventDefault();
     if (leaving || document.body.matches('.is-leaving, .is-leaving-back')) return;
     leaving = true;
-    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const transition = reducedMotion.matches ? 0 : 300;
-    if (transition) {
-      const forward = link.matches('.related-list a, .article-pager a');
-      document.body.classList.add(forward ? 'is-leaving' : 'is-leaving-back');
-      await wait(transition - 120);
-    }
-    try { await Promise.all([window.SodAudio?.fadeOut?.(120), transition && wait(120)]); }
-    finally { location.assign(link.href); }
+    window.SDMotion?.cancelWithin(stage);
+    finishEntrance();
+    window.SodAudio?.fadeOut?.(120)?.catch?.(() => {});
+    location.assign(link.href);
   });
   window.addEventListener('pageshow', () => {
     leaving = false;
