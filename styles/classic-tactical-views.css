@@ -22,13 +22,12 @@
   body.classic-page:is([data-theme="light"] > body) :is(#intel, #systems, #lab, #identity) {
     --on-signal: #fff;
   }
-  body.classic-page:is([data-theme="dark"] > body) :is(#intel, #systems, #lab, #identity) {
-    --wash-signal: color-mix(in srgb, var(--signal) 12%, var(--plate));
-    --rule: color-mix(in srgb, var(--sd-ink-muted) 27%, var(--plate));
-  }
-  body.classic-page:is([data-theme="dark"][data-dark-variant="titanium"] > body) :is(#intel, #systems, #lab, #identity) {
-    --wash-signal: color-mix(in srgb, var(--signal) 8%, var(--plate));
-    --trace: color-mix(in srgb, var(--signal) 28%, var(--plate));
+  [data-theme="dark"] body.classic-page :is(#intel, #systems, #lab, #identity) {
+    --on-signal: var(--sd-cta-ink);
+    --wash-signal: var(--sd-glass-accent-bg);
+    --rule: var(--sd-hairline);
+    --trace: var(--sd-accent-border);
+    --plot-line: var(--sd-grid);
   }
 
   body.classic-page :is(#intel, #systems, #lab, #identity) .editorial-head {
@@ -673,14 +672,8 @@
   body.classic-page #lab .mock-window span { border-radius: 3px 3px 0 0; padding: 7px 10px; }
   body.classic-page #lab .mock-window.is-active span { background: var(--signal); color: var(--on-signal); }
   body.classic-page #lab .monitor-legend { min-height: 42px; align-items: center; }
-  body.classic-page #lab .glass-scene { --sky: #5269bb; --ray: #1e409a; --pool: #c6cfe6; }
-  body.classic-page:is([data-theme="dark"] > body) #lab .glass-scene { --sky: #416fc7; --ray: #182f68; --pool: #060b1a; }
-  body.classic-page:is([data-theme="dark"][data-dark-variant="titanium"] > body) #lab .glass-scene {
-    --sky: #718096;
-    --ray: #353d4e;
-    --pool: #0d0f13;
-  }
-  body.classic-page #lab .glass-scene[data-backdrop="blueprint"] {
+  :where(:root:not([data-theme="dark"])) body.classic-page #lab .glass-scene { --sky: #5269bb; --ray: #1e409a; --pool: #c6cfe6; }
+  :where(:root:not([data-theme="dark"])) body.classic-page #lab .glass-scene[data-backdrop="blueprint"] {
     background: var(--plot), radial-gradient(circle at 25% 60%, var(--sky), var(--pool));
   }
   body.classic-page #lab .launcher-tiles i { border-radius: 5px; }
@@ -940,6 +933,102 @@
   }
   body.classic-page #identity .build-log-link :is(span, time) { font-size: 11.5px; line-height: 1.4; }
   body.classic-page #identity .build-log-link strong { grid-column: 1 / -1; font-size: 13px; line-height: 1.55; }
+
+  [data-theme="dark"] body.classic-page {
+    :is(#intel, #systems, #lab, #identity) {
+      :is(.forum-row, .topology-stage, .system-card, .lab-panel, .personnel-card) { box-shadow: none; }
+      [data-spotlight-card]:is(:hover, :focus-within, .is-highlighted, .is-returned) {
+        background-color: var(--sd-surface-elevated);
+        box-shadow: none;
+      }
+      .head-stat::before { background: var(--sd-sem-info); box-shadow: 0 0 0 2px var(--sd-sem-info-bg); }
+      .status-pulse { background: var(--sd-sem-live); box-shadow: 0 0 0 2px var(--sd-sem-live-bg); }
+      .editorial-head .micro-label, .action-primary { background: var(--sd-cta-bg); color: var(--on-signal); }
+      .action-button:not(.action-primary) { border-color: var(--sd-secondary-border); color: var(--sd-secondary-ink); }
+      .action-button:hover { border-color: var(--trace); box-shadow: none; }
+      .action-primary:hover { background: var(--sd-cta-hover); }
+      .instrument-label { background: var(--sd-surface-elevated); }
+    }
+    #intel #archive-tags .filter-pill.is-active, #systems .filter-pill.is-active {
+      background: var(--sd-cta-bg);
+      color: var(--on-signal);
+      box-shadow: none;
+      &::before { background: currentColor; }
+      &::after { background: var(--field); color: var(--signal); }
+    }
+    #intel .segmented button.is-active { background: var(--sd-cta-bg); }
+    #intel .forum-title .dispatch-tag, #systems .system-stack:not(.system-metrics) > span {
+      border-color: var(--chip-border);
+      background: var(--chip-bg);
+      color: var(--chip-ink);
+    }
+    #intel .forum-status.is-new, #systems .system-status, #identity .personnel-status {
+      border: 1px solid var(--sd-sem-live-border);
+      background: var(--sd-sem-live-bg);
+      color: var(--sd-sem-live);
+      border-radius: 2px;
+      padding: 2px 6px;
+    }
+    #intel .forum-status.is-new, #systems .system-card[data-layer="kernel"] .system-status {
+      border-color: var(--sd-sem-amber-border);
+      background: var(--sd-sem-amber-bg);
+      color: var(--sd-sem-amber);
+    }
+    #intel .forum-status.is-new::before, #systems .system-status::before {
+      background: currentColor;
+      border-color: currentColor;
+      box-shadow: none;
+    }
+    #intel .forum-legend i.legend-solid {
+      background: var(--sd-sem-amber);
+      border-color: var(--sd-sem-amber);
+    }
+    #systems :is(.system-card, .topology-node) {
+      --system-ink: var(--sd-sem-info);
+      --system-bg: var(--sd-sem-info-bg);
+      --system-border: var(--sd-sem-info-border);
+      &:is([data-layer="kernel"], [data-layer="agent"]) {
+        --system-ink: var(--sd-sem-indigo);
+        --system-bg: var(--sd-sem-indigo-bg);
+        --system-border: var(--sd-sem-indigo-border);
+      }
+    }
+    #systems .system-meta > span:first-child { color: var(--system-ink); }
+    #systems .system-card h3 svg {
+      color: var(--system-ink);
+      background: var(--system-bg);
+      border-color: var(--system-border);
+    }
+    #systems .system-metrics > span { color: var(--ink); background: var(--sd-plate); border-color: var(--sd-hairline); }
+    #systems .topology-map, #lab :is(.virtual-monitor, .signal-stage) { background: var(--plot), var(--field); }
+    #systems .topology-node {
+      color: var(--system-ink);
+      &::before, &::after { border-color: currentColor; box-shadow: none; }
+      &::after { background: currentColor; }
+      &:is(.is-highlighted, :focus-visible)::before { box-shadow: 0 0 0 3px var(--field), 0 0 0 4px var(--system-ink); }
+      > span { background: var(--field); }
+      &.is-highlighted > span { border-color: var(--system-border); }
+      &.is-highlighted strong { color: var(--system-ink); }
+    }
+    #lab {
+      .lab-controls { background: var(--plate); }
+      .instrument-label span, .slider-row output { color: var(--sd-sem-info); }
+      .slider-row { --signal: var(--sd-sem-indigo); }
+      .telemetry { color: var(--sd-sem-amber); border-left-color: currentColor; }
+      :is(.virtual-monitor, .glass-scene, .signal-stage, .mock-window) { box-shadow: none; }
+      .mock-window.is-active span, :is(.lab-tabs, .segmented) .sd-glide-pill,
+      :is(.lab-tabs, .segmented):not(:has(> .sd-glide-pill:not([hidden]))) > .is-active {
+        background: var(--sd-cta-bg);
+        box-shadow: none;
+      }
+      :is(.lab-tabs, .segmented) button.is-active, .lab-tab.is-active :is(small, span) { color: var(--on-signal); }
+      .action-primary kbd { color: inherit; background: none; box-shadow: none; }
+    }
+    #identity .identity-telemetry dd { color: var(--sd-sem-info); }
+    #identity .avatar-frame img, #identity .chain-diagram :is(.chain-route, span svg) { filter: none; }
+    #identity .domain-meter::-webkit-progress-value { background: var(--sd-meter); }
+    #identity .domain-meter::-moz-progress-bar { background: var(--sd-meter); }
+  }
 
   body.classic-page :is(#intel, #systems, #lab, #identity) { padding-bottom: 24px; }
   @media (max-width: 1160px) {

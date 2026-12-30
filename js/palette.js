@@ -157,9 +157,9 @@
     { label: '切换浅色 / 深色主题', hint: 'THEME', keywords: 'light dark blueprint tactical 明暗', run: () => window.SodTheme?.toggle() },
     { label: '陶瓷浅色 · Ceramic Light', hint: 'LIGHT', keywords: 'theme 主题 明亮 蓝图 blueprint', run: () => window.SodTheme?.set('light') },
     ...[
-      ['黑曜深色 · Obsidian', 'obsidian'],
-      ['钛金深色 · Titanium', 'titanium']
-    ].map(([label, variant]) => ({ label, hint: 'DARK', keywords: 'theme 主题 深色 暗色样例', run: () => window.SodTheme?.setVariant(variant, true) })),
+      ['萤碳暗色 · Volt', 'volt', 'theme 主题 深色 暗色 萤碳 volt lattice'],
+      ['消色暗色 · Mono', 'mono', 'theme 主题 深色 暗色 消色 无彩 mono achromatic caliper']
+    ].map(([label, variant, keywords]) => ({ label, hint: 'DARK', keywords, run: () => window.SodTheme?.setVariant(variant, true) })),
     { label: '播放 / 暂停背景音乐', hint: 'MUSIC', keywords: 'audio play pause BGM 音频', run: () => window.SodAudio?.toggle() },
     ...['01 Original', '02 Restrained', '03 Tactical Groove'].map((label, i) => ({
       label, hint: '切换音轨', keywords: 'track music audio 音乐', run: () => window.SodAudio?.setTrack(i, true)

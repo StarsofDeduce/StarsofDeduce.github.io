@@ -3,7 +3,9 @@
 
   const themeKey = 'sod-theme-v1';
   const variantKey = 'sod-dark-variant-v1';
-  const darkColors = { obsidian: '#05070C', titanium: '#0A0B0E' };
+  const darkColors = { volt: '#070809', mono: '#0A0B0D' };
+  const aliases = new Map([['obsidian', 'volt'], ['titanium', 'mono']]);
+  const normalizeVariant = value => aliases.get(value) ?? value;
   const variants = Object.keys(darkColors);
   const root = document.documentElement;
   const color = document.querySelector('meta[name="theme-color"]');
@@ -56,7 +58,7 @@
       button.setAttribute('aria-label', action);
       button.title = action;
       const name = button.querySelector('[data-theme-label]');
-      if (name) name.textContent = dark ? (getVariant() === 'titanium' ? 'Titanium' : 'Obsidian') : 'Ceramic Light';
+      if (name) name.textContent = dark ? (getVariant() === 'mono' ? 'Mono' : 'Volt') : 'Ceramic Light';
     });
     document.querySelectorAll('.dark-sampler').forEach(group => {
       group.classList.toggle('is-dark-active', dark);
@@ -93,7 +95,8 @@
     return theme;
   }
 
-  function setVariant(variant, activateDark = true) {
+  function setVariant(value, activateDark = true) {
+    const variant = normalizeVariant(value);
     if (!variants.includes(variant)) return getVariant();
     persist(variantKey, variant);
     if (activateDark && get() !== 'dark') persist(themeKey, 'dark');
@@ -114,17 +117,16 @@
 
   // Read both keys together so a remote sample activation paints as one change.
   function restore(notify) {
-    let theme, variant;
+    let theme, storedVariant;
     try {
       theme = unsaved.get(themeKey) ?? localStorage.getItem(themeKey);
-      variant = unsaved.get(variantKey) ?? localStorage.getItem(variantKey);
+      storedVariant = unsaved.get(variantKey) ?? localStorage.getItem(variantKey);
     } catch {
       if (notify) return; // Don't reset a session-only choice on history navigation.
     }
-    if (!variants.includes(variant)) {
-      if (variant) persist(variantKey, 'obsidian');
-      variant = 'obsidian';
-    }
+    const normalized = normalizeVariant(storedVariant);
+    const variant = variants.includes(normalized) ? normalized : 'volt';
+    if (storedVariant != null && storedVariant !== variant) persist(variantKey, variant);
     apply(theme === 'dark' ? 'dark' : 'light', variant, notify);
   }
 

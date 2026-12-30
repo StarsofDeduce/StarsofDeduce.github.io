@@ -15,10 +15,10 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const apps = {
     aplomb: { code: 'APL', label: '窗口居中', title: 'Aplomb', logo: './aplomb-logo.png', w: 760, h: 690, mount: mountAplomb },
-    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', logo: './assets/visuals/icons/app-terminal.svg', logoTitanium: './assets/visuals/icons/app-terminal-steel.svg', w: 920, h: 600, mount: mountTerminal },
-    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', logo: './assets/visuals/icons/app-reader.svg', logoTitanium: './assets/visuals/icons/app-reader-steel.svg', w: 920, h: 640, mount: mountReader },
-    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', logo: './assets/visuals/icons/app-systems.svg', logoTitanium: './assets/visuals/icons/app-systems-steel.svg', w: 880, h: 600, mount: mountSystems },
-    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', logo: './assets/visuals/icons/app-studio.svg', logoTitanium: './assets/visuals/icons/app-studio-steel.svg', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
+    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', w: 920, h: 600, mount: mountTerminal },
+    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', w: 920, h: 640, mount: mountReader },
+    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', w: 880, h: 600, mount: mountSystems },
+    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
   };
   const pad = n => String(n).padStart(2, '0');
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -119,13 +119,12 @@
     image.src = src;
     return image;
   }
-  function isTitaniumTheme() {
-    const { theme, darkVariant } = document.documentElement.dataset;
-    return theme === 'dark' && darkVariant === 'titanium';
-  }
   function appLogoSrc(key) {
-    const app = apps[key];
-    return isTitaniumTheme() && app.logoTitanium ? app.logoTitanium : app.logo;
+    if (!Object.hasOwn(apps, key)) return;
+    if (apps[key].logo) return apps[key].logo;
+    const { theme, darkVariant } = document.documentElement.dataset;
+    const suffix = theme !== 'dark' ? '' : darkVariant === 'mono' ? '-mono' : '-volt';
+    return `./assets/visuals/icons/app-${key}${suffix}.svg`;
   }
   function appGlyph(key, container, imageClass, size) {
     const src = appLogoSrc(key);
@@ -1555,7 +1554,8 @@
 
   // Criterion & SKILL Terminal. Commands only dispatch to local, named actions.
   const quickCommands = ['criterion', 'skills', 'projects', 'status', 'theme', 'help', 'clear'];
-  const themes = ['light', 'obsidian', 'titanium'];
+  const themes = ['light', 'volt', 'mono'];
+  const legacyThemes = new Map([['obsidian', 'volt'], ['titanium', 'mono']]);
   const line = (text, tone = '') => element('div', `term-line ${tone}`, text);
   function renderAudit(output) {
     const head = element('div', 'audit-heading');
@@ -1620,7 +1620,7 @@
   }
   function renderFetch(output) {
     const theme = window.SodTheme?.get?.() || document.documentElement.dataset.theme || 'light';
-    const variant = document.documentElement.dataset.darkVariant || 'obsidian';
+    const variant = document.documentElement.dataset.darkVariant || 'volt';
     const energy = window.SodAudio?.getEnergy?.();
     const track = window.SodAudio?.getTrack?.() ?? 0;
     output.append(element('pre', 'term-ascii term-accent', [
@@ -1716,7 +1716,7 @@
         actions[cmd]();
         output.append(line(`Aplomb · ${cmd} · ${compact.matches ? '紧凑模式' : 'OK'}`, 'term-ok'));
         return;
-      case 'theme':
+      case 'theme': {
         if (!arg) {
           const choices = element('div', 'term-chips');
           for (const theme of themes) {
@@ -1725,12 +1725,14 @@
           output.append(choices);
           return;
         }
-        if (themes.includes(arg)) {
-          applyTheme(arg);
-          output.append(line(`Theme · ${arg}`, 'term-ok'));
+        const selected = legacyThemes.get(arg) ?? arg;
+        if (themes.includes(selected)) {
+          applyTheme(selected);
+          output.append(line(`Theme · ${selected}`, 'term-ok'));
           return;
         }
         break;
+      }
     }
     output.append(line(`无法识别命令：${raw}。输入 help 查看用法。`, 'term-error'));
   }
@@ -1864,9 +1866,16 @@
   let playing = false;
   let spectrumAccent;
   function cacheSpectrumColor() {
-    spectrumAccent = getComputedStyle(document.body).getPropertyValue('--desk-accent').trim() || '#1d4ed8';
+    if (document.documentElement.dataset.theme === 'dark' && spectrumCtx) {
+      const style = getComputedStyle(document.documentElement);
+      const scale = spectrumCtx.createLinearGradient(0, 0, spectrum.width, 0);
+      scale.addColorStop(0, style.getPropertyValue('--sd-action').trim());
+      scale.addColorStop(1, style.getPropertyValue('--sd-sem-info').trim());
+      spectrumAccent = scale;
+      return;
+    }
+    spectrumAccent = getComputedStyle(document.body).getPropertyValue('--desk-accent').trim();
   }
-  cacheSpectrumColor();
   function drawSpectrum(now) {
     spectrumFrame = 0;
     if (!spectrumCtx || document.hidden || compact.matches) return;
@@ -1895,6 +1904,7 @@
       if (spectrum.width !== w) spectrum.width = w;
       if (spectrum.height !== h) spectrum.height = h;
     }
+    cacheSpectrumColor();
     drawSpectrum(performance.now());
   }
   const widgetMode = byId('widget-audio-mode');
@@ -1983,20 +1993,21 @@
     const suffix = dark ? '-thumb.webp' : '-light-thumb.webp';
     for (const name of ['aurora', 'void', 'char']) {
       const thumb = byId(`studio-${name}-thumb`);
+      // The two dark geometric wallpapers and their samples share CSS artwork.
+      if (dark && name !== 'char') continue;
       const asset = name === 'char' ? `char-${currentCharacter}` : name;
       const src = `./assets/visuals/wallpapers/wp-${asset}${suffix}`;
       if (thumb && thumb.getAttribute('src') !== src) thumb.src = src;
     }
-    setText(byId('studio-aurora-label'), dark ? '深邃弥散流光' : '晴空弥散流光');
+    setText(byId('studio-aurora-label'), dark ? '折线光轨' : '晴空弥散流光');
     setText(byId('studio-void-label'), dark ? '纯净零纹暗室' : '纯净零纹光室');
   }
   function syncTheme() {
     syncAppIcons();
-    cacheSpectrumColor();
     syncWallpaperPreviews();
     refreshSpectrum();
     const dark = window.SodTheme?.get?.() === 'dark';
-    const variant = document.documentElement.dataset.darkVariant || 'obsidian';
+    const variant = document.documentElement.dataset.darkVariant || 'volt';
     studio?.querySelectorAll('.theme-sample-card').forEach(item => {
       pressed(item, dark ? item.dataset.darkVariant === variant : item.dataset.setTheme === 'light');
     });
