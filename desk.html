@@ -25,6 +25,7 @@
       <div class="desk-wallpaper-character"><img id="desk-character-art" src="./assets/visuals/hero-architect.webp" alt=""></div>
     </div>
 
+    <span class="desk-edge-handle desk-edge-top" aria-hidden="true"></span>
     <header class="desk-capsule">
       <div class="capsule-left">
         <a class="desk-brand" href="./#overview" aria-label="返回 S/DEDUCE 经典主页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>S/DEDUCE</strong><span class="desk-badge">· DESK OS</span></a>
@@ -45,7 +46,7 @@
       </div>
     </header>
 
-    <main class="desk-stage" id="desk-stage" aria-label="虚拟桌面工作区">
+    <main class="desk-stage" id="desk-stage" tabindex="-1" aria-label="虚拟桌面工作区">
       <aside class="desk-icons" id="desk-icons" aria-label="桌面快捷图标"></aside>
       <aside class="desk-widgets" aria-label="桌面状态">
         <section data-spotlight-card class="desk-widget sd-spotlight widget-identity">
@@ -95,6 +96,7 @@
       <span aria-hidden="true">·</span>
       <span><kbd>Ctrl+K</kbd> 全局命令</span>
     </div>
+    <span class="desk-edge-handle desk-edge-bottom" aria-hidden="true"></span>
     <nav class="tarv-dock" id="tarv-dock" aria-label="桌面程序坞">
       <button type="button" class="dock-launcher-btn" title="Tar V · Alt+V" id="tarv-launcher-toggle" aria-label="Tar V 启动器" aria-haspopup="dialog" aria-controls="tarv-panel" aria-expanded="false" aria-keyshortcuts="Alt+v"><img src="./tar-v-logo.png" alt="" width="30" height="30"><span>Tar V</span></button>
       <span class="dock-divider" aria-hidden="true"></span>

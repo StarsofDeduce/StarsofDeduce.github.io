@@ -3,6 +3,7 @@
 body.desk-page {
   --fs-xs: 12.5px;
   --dock-clearance: 84px;
+  --drawer-dur: 280ms; --drawer-ease: cubic-bezier(.22, 1, .36, 1); --dock-push: 64px;
   --desk-bg: var(--sd-canvas, #f6f7fa); --desk-glass: var(--sd-surface, rgba(255,255,255,.78));
   --ink: var(--sd-ink, #0b0f19); --muted: #515d70; --desk-accent: #1d4ed8;
   --desk-panel: #fff; --win-bg: #fafbfe; --win-bg-inactive: #eef0f5; --win-max-title: #f3f5fa;
@@ -181,6 +182,35 @@ body.desk-page[data-wallpaper="character"] .desk-wallpaper-character { opacity: 
 .desk-capsule .capsule-icon-btn { flex: none; display: grid; place-items: center; width: 30px; min-width: 0; padding: 0; background: transparent; }
 .desk-capsule :is(.capsule-icon-btn, .capsule-cmd, .capsule-portal):is(:hover, :focus-visible, [aria-pressed="true"]) {
   color: var(--desk-accent); background: var(--desk-tint);
+}
+.desk-page .desk-capsule .capsule-cmd,
+.desk-page .desk-capsule .capsule-cmd#cmd-trigger kbd {
+  transition: transform 140ms var(--sd-ease), background-color 140ms var(--sd-ease),
+    border-color 140ms var(--sd-ease), color 140ms var(--sd-ease), box-shadow 140ms var(--sd-ease);
+}
+.desk-page .desk-capsule .capsule-cmd { border: 1px solid var(--win-border); }
+.desk-page .desk-capsule .capsule-cmd i { transition: transform 140ms var(--sd-ease); }
+.desk-page .desk-capsule .capsule-cmd span { transition: color 140ms var(--sd-ease); }
+.desk-page .desk-capsule .capsule-cmd:is(:hover, :focus-visible) {
+  color: var(--desk-accent); background-color: var(--desk-panel); border-color: var(--win-border-active);
+  box-shadow: inset 0 1px var(--desk-sheen), 0 4px 12px -4px var(--desk-depth);
+}
+.desk-page .desk-capsule .capsule-cmd:is(:hover, :focus-visible) span { color: var(--ink); }
+.desk-page .desk-capsule .capsule-cmd#cmd-trigger:is(:hover, :focus-visible) kbd {
+  background-color: var(--desk-tint); border-color: var(--win-border-active); color: var(--ink);
+  box-shadow: inset 0 1px var(--desk-sheen), 0 1px 2px var(--desk-depth);
+}
+.desk-page .desk-capsule .capsule-cmd:active {
+  background-color: var(--desk-tint); box-shadow: inset 0 2px 5px var(--desk-depth), inset 0 1px var(--win-hairline);
+}
+.desk-page .desk-capsule .capsule-cmd#cmd-trigger:active kbd {
+  transform: none; box-shadow: inset 0 1px 2px var(--desk-depth);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-page .desk-capsule .capsule-cmd:is(:hover, :focus-visible) { transform: translateY(-1px); }
+  .desk-page .desk-capsule .capsule-cmd:is(:hover, :focus-visible) i { transform: scale(1.1) rotate(-8deg); }
+  .desk-page .desk-capsule .capsule-cmd:active { transform: translateY(1px) scale(.975); }
+  .desk-page .desk-capsule .capsule-cmd:active i { transform: scale(.96) rotate(0deg); }
 }
 .desk-capsule .theme-segmented { display: flex; align-items: center; gap: 2px; height: 30px; padding: 3px; border-radius: 999px; background: var(--win-hairline); }
 .desk-capsule .theme-segmented button {
@@ -377,7 +407,6 @@ canvas.desk-polyhedron {
   background: color-mix(in srgb, var(--desk-panel) 72%, transparent);
   color: var(--ink); font: 500 11.5px/1.35 var(--mono);
 }
-body.desk-page .desk-hotkey-hint.is-occluded,
 body.desk-page:has(.dock-item-wrap.is-previewing) .desk-hotkey-hint { opacity: 0; visibility: hidden; }
 .tarv-dock {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 140; margin-inline: auto;
@@ -385,6 +414,37 @@ body.desk-page:has(.dock-item-wrap.is-previewing) .desk-hotkey-hint { opacity: 0
   display: flex; align-items: center; gap: 9px; border-radius: 22px;
   background: linear-gradient(165deg, var(--desk-light), transparent), var(--desk-glass);
   backdrop-filter: blur(30px) saturate(165%); box-shadow: var(--glass-shadow), 0 22px 50px -18px var(--desk-cast);
+}
+/* Edge cues never take input. The Dock and its hint change transforms in one style update. */
+.desk-edge-handle { display: none; }
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .desk-stage { inset: 0; }
+  .desk-capsule { z-index: 140; }
+  .desk-capsule, .tarv-dock { background-color: color-mix(in srgb, var(--desk-glass) 10%, var(--win-bg)); }
+  .desk-widgets { padding-top: 66px; max-height: 100%; }
+  .dwm-guides { bottom: 0; }
+  .desk-edge-handle {
+    display: block; position: fixed; left: 0; right: 0; margin-inline: auto; z-index: 140;
+    width: 64px; height: 4px; border-radius: 999px; pointer-events: none;
+    background: color-mix(in srgb, var(--muted) 38%, transparent); backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: inset 0 1px var(--desk-sheen), 0 0 0 1px var(--win-hairline), 0 1px 4px var(--desk-depth);
+    transition: opacity var(--drawer-dur) var(--drawer-ease);
+  }
+  .desk-edge-top { top: 5px; }
+  .desk-edge-bottom { bottom: 5px; width: 72px; }
+  .is-top-drawer-open .desk-edge-top, .is-bottom-drawer-open .desk-edge-bottom { opacity: 0; }
+  .desk-capsule, .tarv-dock, .desk-hotkey-hint {
+    transform: translate3d(0, 0, 0);
+    transition: transform var(--drawer-dur) var(--drawer-ease), opacity .2s var(--ease), visibility .2s var(--ease);
+  }
+  .desk-shell:not(.is-top-drawer-open) .desk-capsule {
+    transform: translate3d(0, calc(-100% - 18px), 0); pointer-events: none; opacity: 0;
+  }
+  .desk-shell:not(.is-bottom-drawer-open) .tarv-dock {
+    transform: translate3d(0, calc(100% + 22px), 0); pointer-events: none; opacity: 0;
+  }
+  .desk-shell .desk-hotkey-hint { display: flex; bottom: 22px; }
+  .is-bottom-drawer-open .desk-hotkey-hint { transform: translate3d(0, calc(-1 * var(--dock-push)), 0); }
 }
 .dock-launcher-btn, .dock-apps, .dock-item { display: flex; align-items: center; flex: none; gap: 8px; }
 .dock-launcher-btn, .dock-item {
@@ -1220,21 +1280,20 @@ body.desk-page:not([data-wallpaper="character"]) .studio-characters { display: n
   .aplomb-stat strong { font-size: 15px; }
 }
 
-/* The opaque frame continues seamlessly beneath the floating Dock; internal scroll
-   containers and pinned bottom bars reserve safe clearance inside the window. */
+/* Only a permanently pinned desktop Dock needs space inside overlapping windows. */
 @media (min-width: 901px) {
-  .os-window:is(.is-maximized, .is-dock-overlapped) :is(.reader-article, .reader-list, .reader-toc, .sys-cards-grid,
+  .os-window.is-dock-overlapped :is(.reader-article, .reader-list, .reader-toc, .sys-cards-grid,
     .sys-inspector, .aplomb-app, .studio-app, .term-output) {
     padding-bottom: calc(var(--dock-clearance) + 16px);
     scroll-padding-bottom: calc(var(--dock-clearance) + 16px);
   }
-  .os-window:is(.is-maximized, .is-dock-overlapped) .reader-list {
+  .os-window.is-dock-overlapped .reader-list {
     mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
   }
-  .os-window:is(.is-maximized, .is-dock-overlapped) .term-input-row {
+  .os-window.is-dock-overlapped .term-input-row {
     padding-bottom: calc(var(--dock-clearance) + 10px);
   }
-  .os-window:is(.is-maximized, .is-dock-overlapped) .reader-pager {
+  .os-window.is-dock-overlapped .reader-pager {
     padding-bottom: calc(var(--dock-clearance) + 8px);
   }
   .os-window.is-maximized .desk-sys-card { gap: 10px; padding: 14px; }
@@ -1328,6 +1387,7 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   .tarv-tile small, .desk-hotkey-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .desk-capsule, .tarv-dock, .desk-hotkey-hint, .desk-edge-handle { transition: none; }
   .desk-shell { --px: 0 !important; --py: 0 !important; }
   .desk-wallpaper > div, #desk-character-art { translate: none; transition: none; }
   .desk-icon-item:not(.is-dragging) { transition: none; }
