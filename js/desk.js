@@ -10,13 +10,15 @@
   const dock = byId('dock-apps');
   const widgets = shell.querySelector('.desk-widgets');
   const compact = matchMedia('(max-width: 900px)');
+  const hoverFine = matchMedia('(hover: hover) and (pointer: fine)');
+  const autoHideDrawers = () => !compact.matches && hoverFine.matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const apps = {
     aplomb: { code: 'APL', label: '窗口居中', title: 'Aplomb', logo: './aplomb-logo.png', w: 760, h: 690, mount: mountAplomb },
-    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', logo: './assets/visuals/icons/app-terminal.svg', logoTitanium: './assets/visuals/icons/app-terminal-steel.svg', w: 920, h: 600, mount: mountTerminal },
-    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', logo: './assets/visuals/icons/app-reader.svg', logoTitanium: './assets/visuals/icons/app-reader-steel.svg', w: 920, h: 640, mount: mountReader },
-    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', logo: './assets/visuals/icons/app-systems.svg', logoTitanium: './assets/visuals/icons/app-systems-steel.svg', w: 880, h: 600, mount: mountSystems },
-    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', logo: './assets/visuals/icons/app-studio.svg', logoTitanium: './assets/visuals/icons/app-studio-steel.svg', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
+    terminal: { code: 'TERM', label: '极客终端', title: 'Criterion & SKILL Terminal', w: 920, h: 600, mount: mountTerminal },
+    reader: { code: 'DOC', label: '档案阅读', title: 'Archive Reader', w: 920, h: 640, mount: mountReader },
+    systems: { code: 'SYS', label: '系统矩阵', title: 'Systems Matrix', w: 880, h: 600, mount: mountSystems },
+    studio: { code: 'AV', label: '声学与外观', title: 'Interface Drift', w: 760, h: 620, mount: body => { if (studio) body.append(studio); } }
   };
   const pad = n => String(n).padStart(2, '0');
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
@@ -97,7 +99,9 @@
   const arrivals = new Map();
   function dockArrival(app) {
     const item = dock?.querySelector('[data-app="' + app + '"]');
-    if (!item || reducedMotion.matches || document.hidden) return;
+    if (!item || document.hidden) return;
+    bottomDrawer.revealFor(1000);
+    if (reducedMotion.matches) return;
     const prior = arrivals.get(item);
     if (prior) { clearTimeout(prior.timer); prior.cue.remove(); }
     const cue = element('span', 'dock-arrival');
@@ -115,13 +119,12 @@
     image.src = src;
     return image;
   }
-  function isTitaniumTheme() {
-    const { theme, darkVariant } = document.documentElement.dataset;
-    return theme === 'dark' && darkVariant === 'titanium';
-  }
   function appLogoSrc(key) {
-    const app = apps[key];
-    return isTitaniumTheme() && app.logoTitanium ? app.logoTitanium : app.logo;
+    if (!Object.hasOwn(apps, key)) return;
+    if (apps[key].logo) return apps[key].logo;
+    const { theme, darkVariant } = document.documentElement.dataset;
+    const suffix = theme !== 'dark' ? '' : darkVariant === 'mono' ? '-mono' : '-volt';
+    return `./assets/visuals/icons/app-${key}${suffix}.svg`;
   }
   function appGlyph(key, container, imageClass, size) {
     const src = appLogoSrc(key);
@@ -177,6 +180,7 @@
       if (!data) return;
       start = { ...data, id: event.pointerId, clientX: event.clientX, clientY: event.clientY };
       cancelDrag = finish;
+      leaveDrawers();
       resetDock();
       cancelMotion(target);
       try { target.setPointerCapture?.(start.id); } catch { /* The pointer may already be up. */ }
@@ -235,12 +239,13 @@
   let readerNumber = 0;
   let arrangement = null;
   const visible = () => [...windows.values()].filter(win => !win.minimized).sort((a, b) => b.z - a.z);
-  // The Dock floats above the full stage. Full-height tiling/snap/maximize extend
-  // down to the bottom edge while reserving internal clearance inside the window.
+  // Compact already excludes the Dock from the stage. Only a pinned desktop Dock needs clearance.
   const dockClearance = parseFloat(getComputedStyle(shell).getPropertyValue('--dock-clearance'));
   const fullStageArea = () => ({ w: stage.clientWidth, h: stage.clientHeight });
+  const hintClearance = 52;
+  const pinnedDesktopDock = () => !compact.matches && !hoverFine.matches;
   const workArea = () => ({
-    w: stage.clientWidth, h: Math.max(0, stage.clientHeight - (compact.matches ? 0 : dockClearance))
+    w: stage.clientWidth, h: pinnedDesktopDock() ? Math.max(0, stage.clientHeight - dockClearance) : stage.clientHeight
   });
   const frameOf = win => compact.matches || win.maximized
     ? { x: 0, y: 0, w: stage.clientWidth, h: stage.clientHeight } : win;
@@ -306,14 +311,6 @@
   }
   window.addEventListener('pagehide', saveLayout);
   window.addEventListener('beforeunload', saveLayout);
-  function syncHotkeyHint() {
-    const hint = byId('desk-hotkey-hint');
-    if (!hint) return;
-    const limit = stage.clientHeight - dockClearance - 36;
-    const occluded = [...windows.values()].some(win =>
-      !win.minimized && (win.maximized || win.y + win.h > limit));
-    hint.classList.toggle('is-occluded', occluded);
-  }
   // Full-stage presentation does not change the saved MRU ordering.
   const layerOf = win => win.maximized && win.id === activeId ? 130 : win.z;
   function paint(win) {
@@ -324,9 +321,8 @@
     win.el.style.top = `${y}px`;
     win.el.style.width = `${w}px`;
     win.el.style.height = `${h}px`;
-    const dockOverlapped = !compact.matches && !win.maximized && (y + h > stage.clientHeight - dockClearance - 8);
+    const dockOverlapped = pinnedDesktopDock() && y + h > stage.clientHeight - dockClearance - 8;
     win.el.classList.toggle('is-dock-overlapped', dockOverlapped);
-    syncHotkeyHint();
   }
   function constrain(win) {
     const { w, h } = fullStageArea();
@@ -363,15 +359,19 @@
       ? clamp(Math.round(usableW * .88), Math.min(720, maxSafeW), Math.min(1060, maxSafeW))
       : Math.min(defaults.w, maxSafeW);
     const preferredH = win.app === 'terminal' ? clamp(Math.round(h * .72), 460, 560) : defaults.h;
-    win.h = Math.min(preferredH, Math.max(minH, h - 48));
+    // Keep newly placed windows clear of the resting hint without limiting manual placement.
+    const marginY = autoHideDrawers() ? hintClearance : 16;
+    const maxHeight = h - (autoHideDrawers() ? 2 * hintClearance : 48);
+    win.h = Math.min(preferredH, Math.max(minH, maxHeight));
     const maxSafeX = Math.max(leftPad, w - rightPad - win.w);
-    const maxSafeY = Math.max(16, h - win.h - 16);
+    const minSafeY = Math.min(marginY, Math.max(0, (h - win.h) / 2));
+    const maxSafeY = Math.max(minSafeY, h - win.h - minSafeY);
     Object.assign(win, {
       x: clamp(Math.round(leftPad + (usableW - win.w) / 2), leftPad, maxSafeX),
-      y: clamp(Math.round((h - win.h) / 2), 16, maxSafeY),
+      y: clamp(Math.round((h - win.h) / 2), minSafeY, maxSafeY),
       autoPlaced: true
     });
-    if (cascade) cascadeFrame(win, leftPad, maxSafeX, 16, maxSafeY);
+    if (cascade) cascadeFrame(win, leftPad, maxSafeX, minSafeY, maxSafeY);
     constrain(win);
   }
   function syncWindows() {
@@ -406,7 +406,6 @@
         : item.classList.contains('is-minimized') ? 'MINIMIZED' : 'RUNNING');
     }
     setText(byId('desk-active-app'), active ? active.app.toUpperCase() : 'DESKTOP');
-    syncHotkeyHint();
     updateAplomb();
   }
   function focusWindow(id, keyboard = true, fallbackApp) {
@@ -434,7 +433,10 @@
       const input = win.el.querySelector('.term-input');
       (input && !compact.matches ? input : win.el).focus({ preventScroll: true });
     } else if (keyboard && !win) {
-      (dock?.querySelector('[data-app="' + fallbackApp + '"]') || byId('tarv-launcher-toggle'))?.focus({ preventScroll: true });
+      // Transferring focus to a hidden Dock would pin it open after the last window leaves.
+      const fallback = autoHideDrawers() ? stage
+        : dock?.querySelector('[data-app="' + fallbackApp + '"]') || byId('tarv-launcher-toggle');
+      fallback?.focus({ preventScroll: true });
     }
     saveLayout();
     syncWindows();
@@ -743,7 +745,8 @@
     const pad = 12;
     const gap = 12;
     const innerW = Math.max(minW, w - pad * 2);
-    const innerH = Math.max(minH, h - pad * 2);
+    const padY = autoHideDrawers() ? 0 : pad;
+    const innerH = Math.max(minH, h - padY * 2);
     const count = list.length;
     const maxCols = Math.max(1, Math.floor((innerW + gap) / (minW + gap)));
     const preferred = count <= 3 ? count : Math.ceil(Math.sqrt(count));
@@ -755,7 +758,7 @@
       const row = Math.floor(index / cols);
       const cells = Math.min(cols, count - row * cols);
       const width = (innerW - (cells - 1) * gap) / cells;
-      Object.assign(win, { x: pad + (index % cols) * (width + gap), y: pad + row * (height + gap), w: width, h: height });
+      Object.assign(win, { x: pad + (index % cols) * (width + gap), y: padY + row * (height + gap), w: width, h: height });
       constrain(win);
       setMaximized(win, false);
       rememberFrame(win);
@@ -1551,7 +1554,8 @@
 
   // Criterion & SKILL Terminal. Commands only dispatch to local, named actions.
   const quickCommands = ['criterion', 'skills', 'projects', 'status', 'theme', 'help', 'clear'];
-  const themes = ['light', 'obsidian', 'titanium'];
+  const themes = ['light', 'volt', 'mono'];
+  const legacyThemes = new Map([['obsidian', 'volt'], ['titanium', 'mono']]);
   const line = (text, tone = '') => element('div', `term-line ${tone}`, text);
   function renderAudit(output) {
     const head = element('div', 'audit-heading');
@@ -1616,7 +1620,7 @@
   }
   function renderFetch(output) {
     const theme = window.SodTheme?.get?.() || document.documentElement.dataset.theme || 'light';
-    const variant = document.documentElement.dataset.darkVariant || 'obsidian';
+    const variant = document.documentElement.dataset.darkVariant || 'volt';
     const energy = window.SodAudio?.getEnergy?.();
     const track = window.SodAudio?.getTrack?.() ?? 0;
     output.append(element('pre', 'term-ascii term-accent', [
@@ -1712,7 +1716,7 @@
         actions[cmd]();
         output.append(line(`Aplomb · ${cmd} · ${compact.matches ? '紧凑模式' : 'OK'}`, 'term-ok'));
         return;
-      case 'theme':
+      case 'theme': {
         if (!arg) {
           const choices = element('div', 'term-chips');
           for (const theme of themes) {
@@ -1721,12 +1725,14 @@
           output.append(choices);
           return;
         }
-        if (themes.includes(arg)) {
-          applyTheme(arg);
-          output.append(line(`Theme · ${arg}`, 'term-ok'));
+        const selected = legacyThemes.get(arg) ?? arg;
+        if (themes.includes(selected)) {
+          applyTheme(selected);
+          output.append(line(`Theme · ${selected}`, 'term-ok'));
           return;
         }
         break;
+      }
     }
     output.append(line(`无法识别命令：${raw}。输入 help 查看用法。`, 'term-error'));
   }
@@ -1860,9 +1866,16 @@
   let playing = false;
   let spectrumAccent;
   function cacheSpectrumColor() {
-    spectrumAccent = getComputedStyle(document.body).getPropertyValue('--desk-accent').trim() || '#1d4ed8';
+    if (document.documentElement.dataset.theme === 'dark' && spectrumCtx) {
+      const style = getComputedStyle(document.documentElement);
+      const scale = spectrumCtx.createLinearGradient(0, 0, spectrum.width, 0);
+      scale.addColorStop(0, style.getPropertyValue('--sd-action').trim());
+      scale.addColorStop(1, style.getPropertyValue('--sd-sem-info').trim());
+      spectrumAccent = scale;
+      return;
+    }
+    spectrumAccent = getComputedStyle(document.body).getPropertyValue('--desk-accent').trim();
   }
-  cacheSpectrumColor();
   function drawSpectrum(now) {
     spectrumFrame = 0;
     if (!spectrumCtx || document.hidden || compact.matches) return;
@@ -1891,6 +1904,7 @@
       if (spectrum.width !== w) spectrum.width = w;
       if (spectrum.height !== h) spectrum.height = h;
     }
+    cacheSpectrumColor();
     drawSpectrum(performance.now());
   }
   const widgetMode = byId('widget-audio-mode');
@@ -1979,20 +1993,21 @@
     const suffix = dark ? '-thumb.webp' : '-light-thumb.webp';
     for (const name of ['aurora', 'void', 'char']) {
       const thumb = byId(`studio-${name}-thumb`);
+      // The two dark geometric wallpapers and their samples share CSS artwork.
+      if (dark && name !== 'char') continue;
       const asset = name === 'char' ? `char-${currentCharacter}` : name;
       const src = `./assets/visuals/wallpapers/wp-${asset}${suffix}`;
       if (thumb && thumb.getAttribute('src') !== src) thumb.src = src;
     }
-    setText(byId('studio-aurora-label'), dark ? '深邃弥散流光' : '晴空弥散流光');
+    setText(byId('studio-aurora-label'), dark ? '折线光轨' : '晴空弥散流光');
     setText(byId('studio-void-label'), dark ? '纯净零纹暗室' : '纯净零纹光室');
   }
   function syncTheme() {
     syncAppIcons();
-    cacheSpectrumColor();
     syncWallpaperPreviews();
     refreshSpectrum();
     const dark = window.SodTheme?.get?.() === 'dark';
-    const variant = document.documentElement.dataset.darkVariant || 'obsidian';
+    const variant = document.documentElement.dataset.darkVariant || 'volt';
     studio?.querySelectorAll('.theme-sample-card').forEach(item => {
       pressed(item, dark ? item.dataset.darkVariant === variant : item.dataset.setTheme === 'light');
     });
@@ -2044,6 +2059,7 @@
     resetDock();
     if (!show) cancelMotion(panel);
     panel.hidden = !show;
+    leaveDrawers();
     launcher.setAttribute('aria-expanded', String(show));
     if (show) {
       previousFocus = document.activeElement;
@@ -2095,6 +2111,78 @@
   }
 
   const dockSurface = byId('tarv-dock');
+  // A wider exit band lets the pointer travel from the edge to a control or its preview.
+  function edgeDrawer(surface, className, enter, stay, grace) {
+    const isDock = surface === dockSurface;
+    let near = false;
+    let timer = 0;
+    let holdUntil = 0;
+    function cancelRetract() {
+      clearTimeout(timer);
+      timer = 0;
+    }
+    function retract() {
+      timer = 0;
+      shell.classList.remove(className);
+      if (isDock) resetDock();
+    }
+    function sync() {
+      if (!autoHideDrawers()) {
+        cancelRetract();
+        near = false;
+        holdUntil = 0;
+        if (shell.classList.contains(className)) retract();
+        return;
+      }
+      if (near || surface.contains(document.activeElement) || (isDock && !panel.hidden)) {
+        cancelRetract();
+        shell.classList.add(className);
+      } else if (!timer && shell.classList.contains(className)) {
+        timer = setTimeout(retract, Math.max(grace, holdUntil - performance.now()));
+      }
+    }
+    surface.addEventListener('focusin', sync);
+    surface.addEventListener('focusout', () => queueMicrotask(sync));
+    return {
+      track(distance, target) {
+        // Remember the wider band even when focus or a minimize action opens the drawer later.
+        const wasNear = near;
+        near = distance <= stay || surface.contains(target);
+        const open = shell.classList.contains(className);
+        if (open ? near !== wasNear : distance <= enter) sync();
+      },
+      leave() {
+        if (holdUntil > performance.now()) cancelRetract();
+        near = false;
+        holdUntil = 0;
+        sync();
+      },
+      revealFor(ms) {
+        if (!autoHideDrawers()) return;
+        cancelRetract();
+        holdUntil = performance.now() + ms;
+        shell.classList.add(className);
+        sync();
+      }
+    };
+  }
+  const topDrawer = edgeDrawer(shell.querySelector('.desk-capsule'), 'is-top-drawer-open', 24, 76, 260);
+  const bottomDrawer = edgeDrawer(dockSurface, 'is-bottom-drawer-open', 26, 96, 300);
+  function leaveDrawers() {
+    topDrawer.leave();
+    bottomDrawer.leave();
+  }
+  document.addEventListener('pointermove', event => {
+    if (!autoHideDrawers() || event.pointerType === 'touch' || cancelDrag || event.buttons) return;
+    if (!panel.hidden || !menu.hidden || !overlay.hidden || byId('cmd-palette')?.open) return;
+    topDrawer.track(event.clientY, event.target);
+    bottomDrawer.track(innerHeight - event.clientY, event.target);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', leaveDrawers);
+  window.addEventListener('blur', leaveDrawers);
+  compact.addEventListener('change', leaveDrawers);
+  hoverFine.addEventListener('change', leaveDrawers);
+
   let dockCenters = [];
   let dockFrame = 0;
   let dockPointer = null;
@@ -2189,7 +2277,10 @@
   reducedMotion.addEventListener('change', resetDock);
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetDock(); });
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') resetDock(); }, true);
-  document.addEventListener('focusin', event => { if (event.target.closest('#cmd-palette')) resetDock(); });
+  document.addEventListener('focusin', event => {
+    if (event.target.closest('#cmd-palette, #desk-context-menu, #alt-tab-overlay')) leaveDrawers();
+    if (event.target.closest('#cmd-palette')) resetDock();
+  });
   window.addEventListener('pagehide', () => {
     resetDock();
     cancelMotion(shell);
@@ -2274,7 +2365,8 @@
   }
   window.SDMotion?.bindSpotlights?.(shell);
   const icons = byId('desk-icons');
-  const ICON_ORIGIN_X = 16, ICON_ORIGIN_Y = 16;
+  const ICON_ORIGIN_X = 16, ICON_ORIGIN_Y = 66;
+  const iconOriginY = () => autoHideDrawers() ? (stage.clientHeight >= 660 ? ICON_ORIGIN_Y : 20) : 16;
   const ICON_CELL_W = 100, ICON_CELL_H = 98;
   const ICON_W = 88, ICON_H = 86;
   const iconKeys = ['aplomb', 'terminal', 'reader', 'systems', 'studio'];
@@ -2302,9 +2394,10 @@
   } catch { /* Keep default positions when storage is invalid. */ }
   function iconGridBounds() {
     const { w, h } = workArea();
+    const bottomMargin = autoHideDrawers() ? hintClearance : 40;
     return {
       cols: Math.max(1, Math.floor((w - ICON_ORIGIN_X * 2 + ICON_CELL_W - ICON_W) / ICON_CELL_W)),
-      rows: Math.max(1, Math.floor((h - ICON_ORIGIN_Y - 40 + ICON_CELL_H - ICON_H) / ICON_CELL_H))
+      rows: Math.max(1, Math.floor((h - iconOriginY() - bottomMargin + ICON_CELL_H - ICON_H) / ICON_CELL_H))
     };
   }
   function clampCell({ col, row }, { cols, rows } = iconGridBounds()) {
@@ -2312,7 +2405,7 @@
   }
   function placeIcon(node, { col, row }) {
     node.style.left = (ICON_ORIGIN_X + col * ICON_CELL_W) + 'px';
-    node.style.top = (ICON_ORIGIN_Y + row * ICON_CELL_H) + 'px';
+    node.style.top = (iconOriginY() + row * ICON_CELL_H) + 'px';
   }
   function nearestFreeCell(target, occupied, { cols, rows }) {
     let nearest, distance = Infinity;
@@ -2424,7 +2517,7 @@
       icon.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
       start.target = clampCell({
         col: Math.round((start.x + dx - ICON_ORIGIN_X) / ICON_CELL_W),
-        row: Math.round((start.y + dy - ICON_ORIGIN_Y) / ICON_CELL_H)
+        row: Math.round((start.y + dy - iconOriginY()) / ICON_CELL_H)
       });
       placeIcon(iconGhost, start.target);
       iconGhost.hidden = false;
@@ -2617,6 +2710,7 @@
   shell.addEventListener('pointerleave', () => parallax(0, 0));
   reducedMotion.addEventListener('change', () => parallax(0, 0));
   compact.addEventListener('change', resizeStage);
+  hoverFine.addEventListener('change', resizeStage);
   if (window.ResizeObserver) new ResizeObserver(resizeStage).observe(stage);
   else window.addEventListener('resize', resizeStage);
   resizeStage();

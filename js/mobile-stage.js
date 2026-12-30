@@ -130,7 +130,7 @@
     syncingTheme = true;
     try {
       const theme = source.get();
-      const variant = source.getVariant() === 'titanium' ? 'titanium' : 'obsidian';
+      const variant = source.getVariant();
       let preview;
       try { preview = frame?.contentWindow?.SodTheme; } catch { /* A nonlocal page cannot control the parent. */ }
       for (const api of [window.SodTheme, preview]) {

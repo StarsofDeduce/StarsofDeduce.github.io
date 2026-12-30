@@ -354,6 +354,52 @@
       transform: translateX(var(--step));
     }
 
+    [data-theme="dark"] body.classic-page.article-page {
+      --reader-frame: 1px solid var(--sd-hairline);
+
+      .article-rail .back-link, .reading-controls [data-focus-toggle] {
+        background: var(--reader-plate);
+        color: var(--sd-secondary-ink);
+        border-color: var(--sd-secondary-border);
+        box-shadow: none;
+      }
+      .article-rail .back-link:is(:hover, :focus-visible), .reading-controls [data-focus-toggle]:hover {
+        background: var(--sd-surface-elevated);
+        color: var(--sd-action);
+        border-color: var(--sd-accent-border);
+      }
+      #toc-list .is-current a { background: var(--sd-glass-accent-bg); color: var(--sd-action); }
+      #toc-list::after { box-shadow: 0 0 0 2px var(--sd-status-bg); }
+      .meta-tag { border-color: var(--chip-border); color: var(--chip-ink); background: var(--chip-bg); }
+      .article-header .reading-controls { box-shadow: none; }
+      .reading-controls {
+        .sd-glide-pill, .segmented:not(:has(.sd-glide-pill:not([hidden]))) .is-active,
+        [data-focus-toggle][aria-pressed="true"] {
+          background: var(--sd-cta-bg);
+          color: var(--sd-cta-ink);
+          border-color: transparent;
+          box-shadow: none;
+        }
+        .segmented:has(.sd-glide-pill:not([hidden])) .is-active { color: var(--sd-cta-ink); }
+      }
+      .markdown-body {
+        :is(.table-scroll, table) { background: var(--sd-plate); }
+        .table-scroll > table { border: 0; }
+        :is(.code-header, th, blockquote) { background: var(--reader-plate); }
+        pre { background: var(--sd-code-bg); }
+        .code-lang {
+          background: var(--sd-sem-amber-bg);
+          border: 1px solid var(--sd-sem-amber-border);
+          padding: 1px 6px;
+          border-radius: 2px;
+        }
+        .copy-code { background: var(--sd-plate); border-color: var(--sd-hairline-strong); }
+        .copy-code:is(:hover, :focus-visible) { border-color: var(--sd-accent-border); }
+        .copy-code.is-copied { color: var(--sd-sem-live); border-color: var(--sd-sem-live-border); }
+      }
+      :is(.article-pager, .related-list) a:is(:hover, :focus-visible) { background: var(--sd-surface-elevated); }
+    }
+
     /* On two-column screens redistribute the empty space around a fixed text track. */
     @media (max-width: 1200px) {
       body.classic-page.article-page .article-stage {

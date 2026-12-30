@@ -20,23 +20,17 @@
   }
 
   :root[data-theme="dark"] body.classic-page:not(.desk-page) :is(#cmd-palette, #audio-deck, #audio-volume, #system-drawer, #boot-sequence) {
-    --hud-plate: #080C15;
-    --hud-glass: rgb(8 12 21 / 96%);
-    --hud-ink: #F4F7FC;
-    --hud-muted: #AFBED4;
-    --hud-accent: #60A5FA;
-    --hud-edge: #3B82F6;
-    --hud-shadow: rgb(0 0 0 / 56%);
-  }
-
-  :root[data-theme="dark"][data-dark-variant="titanium"] body.classic-page:not(.desk-page) :is(#cmd-palette, #audio-deck, #audio-volume, #system-drawer, #boot-sequence) {
-    --hud-plate: #121419;
-    --hud-glass: rgb(18 20 25 / 96%);
-    --hud-ink: #F4F7FC;
-    --hud-muted: #BBC3D0;
-    --hud-accent: #E2E8F0;
-    --hud-edge: #CBD5E1;
-    --hud-finish: repeating-linear-gradient(0deg, rgb(255 255 255 / 1.6%) 0 1px, transparent 1px 3px);
+    --hud-plate: var(--sd-surface-solid);
+    --hud-glass: var(--sd-surface-solid);
+    --hud-ink: var(--sd-ink);
+    --hud-muted: var(--sd-ink-muted);
+    --hud-accent: var(--sd-action);
+    --hud-edge: var(--sd-edge);
+    --hud-rule: var(--sd-hairline);
+    --hud-rim: var(--sd-accent-border);
+    --hud-tint: var(--sd-glass-accent-bg);
+    --hud-grid-line: var(--sd-grid);
+    --hud-shadow: rgb(0 0 0 / 40%);
   }
 
   /* The module qualifiers outrank motion.css's dark-variant deck rule. */
@@ -71,7 +65,9 @@
 
   :root[data-theme="dark"] body.classic-page:not(.desk-page) #cmd-palette::backdrop,
   :root[data-theme="dark"] body.classic-page:not(.desk-page) #system-drawer::backdrop {
-    background: radial-gradient(ellipse at 50% 36%, rgb(1 3 8 / 40%), rgb(0 1 5 / 80%));
+    background: rgb(0 0 0 / 64%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   body.classic-page:not(.desk-page) #cmd-palette.is-closing::backdrop,
@@ -681,6 +677,57 @@
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip {
     font: 700 13px/1.4 var(--mono);
     letter-spacing: .06em;
+  }
+
+  :root[data-theme="dark"] body.classic-page:not(.desk-page) {
+    #cmd-palette, .hud-player .audio-module #audio-deck, #system-drawer {
+      background: var(--hud-plate);
+      border-color: var(--sd-hairline-strong);
+      box-shadow: 0 12px 32px -12px var(--hud-shadow);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    #cmd-palette .cmd-prompt { background: var(--sd-plate); }
+    #cmd-palette .cmd-prompt:focus-within { box-shadow: none; }
+    #cmd-palette .cmd-hints { background: var(--sd-surface-elevated); }
+    #cmd-palette #cmd-results mark,
+    #system-drawer #drawer-actions .action-primary,
+    #system-drawer #drawer-actions .action-button:hover,
+    #system-drawer #drawer-close:hover, #boot-sequence #boot-skip:hover {
+      color: var(--sd-cta-ink);
+      background: var(--sd-cta-bg);
+      box-shadow: none;
+    }
+    #system-drawer #drawer-actions .action-primary:hover { background: var(--sd-cta-hover); }
+    #system-drawer #drawer-actions .action-button:not(.action-primary, :hover),
+    #system-drawer #drawer-close:not(:hover), #boot-sequence #boot-skip:not(:hover) {
+      background: var(--hud-plate);
+      border-color: var(--sd-secondary-border);
+      color: var(--sd-secondary-ink);
+    }
+    #system-drawer #drawer-stack > span {
+      color: var(--chip-ink);
+      background: var(--chip-bg);
+      border-color: var(--chip-border);
+    }
+    #system-drawer #drawer-metrics > div { background: var(--sd-surface-elevated); border-top-color: var(--sd-sem-info); }
+    #system-drawer #drawer-metrics dd { color: var(--sd-sem-info); }
+    #audio-deck, .audio-module #audio-volume {
+      --hud-accent: var(--sd-sem-amber);
+      --hud-tint: var(--sd-sem-amber-bg);
+      --hud-rim: var(--sd-sem-amber-border);
+    }
+    .audio-module :is(#audio-toggle.is-playing, #audio-deck-toggle[aria-expanded="true"], #audio-level) {
+      color: var(--sd-sem-amber);
+    }
+    #audio-deck .audio-mode-btn.is-active { background: var(--sd-sem-amber); color: var(--sd-cta-ink); box-shadow: none; }
+    #audio-deck .audio-track.is-active::before { box-shadow: none; }
+    #boot-sequence { background: var(--sd-canvas); }
+    #boot-sequence .boot-checklist .is-done { --hud-accent: var(--sd-sem-live); }
+    #boot-sequence::before { background-image: var(--sd-grid-image); background-size: var(--sd-grid-size); }
+    #boot-sequence :is(.boot-plot, .boot-scan) { box-shadow: none; }
+    #boot-sequence .boot-wire [data-build="3"] :is(circle, path:last-child) { filter: none; }
+    #boot-sequence .boot-track::after { background: var(--sd-meter); box-shadow: none; }
   }
 
   /* Keep focus rings inside the cut edges. */

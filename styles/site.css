@@ -121,53 +121,109 @@
   --divider: rgba(18, 103, 181, 0.16);
   --deck: rgba(248, 252, 255, 0.96);
 }
-/* Obsidian is also the fallback if a dark page has no sample selected. */
-[data-theme="dark"] {
+/* Shared matte materials. An unqualified dark root uses Volt. */
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #090a0d;
-  --paper-2: #101217;
-  --paper-blue: #171b23;
-  --surface: rgba(18, 21, 27, 0.88);
-  --raised: #181c24;
-  --ink: #f2f5f9;
-  --muted: #9aa3b2;
-  --muted-2: #7d8797;
-  --blue: #58b9f0;
-  --blue-dark: var(--sd-action, #93C5FD);
-  --cyan: #5cc8ff;
-  --scroll-thumb: color-mix(in srgb, var(--blue) 32%, transparent);
-  --scroll-thumb-hover: color-mix(in srgb, var(--blue) 62%, transparent);
-  --on-blue: #06090e;
-  --line: rgba(255, 255, 255, 0.085);
-  --line-strong: rgba(138, 212, 255, 0.34);
-  --grid-line: rgba(255, 255, 255, 0.032);
-  --tint: rgba(255, 255, 255, 0.045);
-  --glow: rgba(88, 185, 240, 0.11);
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  --command: rgba(10, 12, 16, 0.86);
-  --divider: rgba(255, 255, 255, 0.09);
-  --deck: rgba(15, 18, 24, 0.96);
+  --sd-canvas: #070809;
+  --sd-base: var(--sd-canvas);
+  --sd-surface-solid: #0E1012;
+  --sd-surface: var(--sd-surface-solid);
+  --sd-surface-elevated: #14171B;
+  --sd-plate: #0B0D10;
+  --sd-code-bg: var(--sd-plate);
+  --sd-hairline: #1E2228;
+  --sd-hairline-strong: #2F353E;
+  --sd-ink: #F4F6F4;
+  --sd-ink-muted: #8C939B;
+  --sd-ink-faint: #5C636C;
+  --sd-action: #B8FF3B;
+  --sd-edge: var(--sd-sem-info);
+  --sd-pin: #C4FF4D;
+  --sd-cta-bg: var(--sd-action);
+  --sd-cta-hover: #C9FF63;
+  --sd-cta-ink: #070809;
+  --sd-secondary-border: var(--sd-hairline-strong);
+  --sd-secondary-ink: var(--sd-ink);
+  --sd-accent-border: rgba(184, 255, 59, 0.44);
+  --sd-glass-accent-bg: rgba(184, 255, 59, 0.10);
+  --sd-tint-border: rgba(184, 255, 59, 0.36);
+  --sd-glass-accent-border: var(--sd-tint-border);
+  --sd-glass-accent-ink: var(--sd-action);
+  --sd-status-bg: rgba(184, 255, 59, 0.08);
+  --sd-status-border: rgba(184, 255, 59, 0.45);
+  /* Semantic colors travel together with their low-contrast fills and hairlines. */
+  --sd-sem-live: #34D399;
+  --sd-sem-info: #38BDF8;
+  --sd-sem-indigo: #818CF8;
+  --sd-sem-amber: #F59E0B;
+  --sd-sem-live-bg: color-mix(in srgb, var(--sd-sem-live) 10%, transparent);
+  --sd-sem-info-bg: color-mix(in srgb, var(--sd-sem-info) 10%, transparent);
+  --sd-sem-indigo-bg: color-mix(in srgb, var(--sd-sem-indigo) 10%, transparent);
+  --sd-sem-amber-bg: color-mix(in srgb, var(--sd-sem-amber) 10%, transparent);
+  --sd-sem-live-border: color-mix(in srgb, var(--sd-sem-live) 38%, transparent);
+  --sd-sem-info-border: color-mix(in srgb, var(--sd-sem-info) 34%, transparent);
+  --sd-sem-indigo-border: color-mix(in srgb, var(--sd-sem-indigo) 34%, transparent);
+  --sd-sem-amber-border: color-mix(in srgb, var(--sd-sem-amber) 36%, transparent);
+  --sd-warning: var(--sd-sem-amber);
+  --sd-spotlight: var(--sd-glass-accent-bg);
+  --sd-spotlight-border: var(--sd-accent-border);
+  --sd-specular: transparent;
+  --sd-cast: rgb(0 0 0 / 36%);
+  --sd-shadow-card: 0 1px 2px rgb(0 0 0 / 18%);
+  --sd-shadow-float: 0 10px 24px -8px var(--sd-cast);
+  --sd-meter: linear-gradient(90deg, var(--sd-action), var(--sd-sem-info));
+  --grid-line: rgba(255, 255, 255, 0.045);
+  --sd-datum: rgba(184, 255, 59, 0.16);
+  /* Clip the two datum strokes to a 9px cross at every fourth intersection. */
+  --sd-grid-size: 128px 128px;
+  --sd-grid-image:
+    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(var(--grid-line) 0 1px, transparent 1px 32px),
+    linear-gradient(90deg, var(--sd-canvas) 60px, transparent 60px 69px, var(--sd-canvas) 69px),
+    linear-gradient(var(--sd-canvas) 60px, transparent 60px 69px, var(--sd-canvas) 69px),
+    linear-gradient(90deg, transparent 64px, var(--sd-datum) 64px 65px, transparent 65px),
+    linear-gradient(transparent 64px, var(--sd-datum) 64px 65px, transparent 65px);
 }
-[data-theme="dark"][data-dark-variant="titanium"] {
-  --paper: #0c0c0e;
-  --paper-2: #131417;
-  --paper-blue: #1c1e23;
-  --surface: rgba(21, 22, 26, 0.92);
-  --raised: #1c1d22;
-  --ink: #eceef2;
-  --muted: #a0a5b1;
-  --muted-2: #828794;
-  --blue: #9db4c8;
-  --blue-dark: #d5e2ee;
-  --cyan: #b8cde0;
-  --on-blue: #0b0c0e;
-  --line: rgba(235, 238, 245, 0.09);
-  --line-strong: rgba(213, 226, 238, 0.28);
-  --grid-line: rgba(255, 255, 255, 0.026);
-  --tint: rgba(255, 255, 255, 0.042);
-  --glow: rgba(184, 205, 224, 0.08);
-  --command: rgba(13, 14, 17, 0.90);
-  --deck: rgba(19, 20, 24, 0.97);
+:root[data-theme="dark"][data-dark-variant="mono"] {
+  --sd-canvas: #090909;
+  --sd-surface-solid: #111111;
+  --sd-surface-elevated: #181818;
+  --sd-plate: #0D0D0D;
+  --sd-hairline: #242424;
+  --sd-hairline-strong: #3D3D3D;
+  --sd-ink: #F5F5F5;
+  --sd-ink-muted: #9A9A9A;
+  --sd-ink-faint: #666666;
+  --sd-action: #F5F5F5;
+  --sd-sem-live: #2DD4BF;
+  --sd-sem-info: #73C4E8;
+  --sd-sem-indigo: #989FE3;
+  --sd-sem-amber: #E8B658;
+  --sd-pin: #FFFFFF;
+  --sd-cta-bg: #FFFFFF;
+  --sd-cta-hover: #E5E5E5;
+  --sd-cta-ink: #090909;
+  --sd-secondary-border: #303030;
+  --sd-secondary-ink: #E8E8E8;
+  --sd-accent-border: #737373;
+  --sd-glass-accent-bg: rgb(255 255 255 / 8%);
+  --sd-tint-border: var(--sd-accent-border);
+  --sd-status-bg: var(--sd-surface-elevated);
+  --sd-status-border: var(--sd-accent-border);
+  --sd-datum: rgb(255 255 255 / 16%);
+  --sd-grid-size: 100% 100%;
+  --sd-grid-image:
+    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 44px),
+    linear-gradient(transparent calc(100% - 1px), var(--sd-hairline) 0);
+}
+
+/* A dark document never samples the content behind a control, including dialog scrims. */
+:root[data-theme="dark"] *,
+:root[data-theme="dark"] *::before,
+:root[data-theme="dark"] *::after,
+:root[data-theme="dark"] dialog::backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 *, *::before, *::after { box-sizing: border-box; }
 /* Non-auto standard values override the 6px track in engines with both APIs. */
@@ -324,59 +380,6 @@ body.is-warping::after {
   --sd-ease: cubic-bezier(.2,.75,.2,1);
   --sd-lift: 2px;
 }
-:root:where(:has(> .classic-page))[data-theme="dark"] {
-  --sd-canvas: #05070C;
-  --sd-base: #05070C;
-  --sd-surface: rgba(12, 16, 24, 0.68);
-  --sd-surface-solid: #0C1018;
-  --sd-surface-elevated: rgba(18, 24, 36, 0.84);
-  --sd-hairline: rgba(255, 255, 255, 0.085);
-  --sd-hairline-strong: rgba(147, 197, 253, 0.28);
-  --sd-specular: rgba(255, 255, 255, 0.12);
-  --sd-ink: #F4F7FC;
-  --sd-ink-muted: #94A3B8;
-  --sd-cta-bg: #F4F7FC;
-  --sd-cta-ink: #06090F;
-  --sd-glass-accent-bg: rgba(37, 99, 235, 0.22);
-  --sd-glass-accent-border: rgba(147, 197, 253, 0.42);
-  --sd-glass-accent-ink: #F8FAFC;
-  --sd-action: #60A5FA;
-  --sd-edge: #3B82F6;
-  --sd-pin: #93C5FD;
-  --sd-warning: #BAE6FD;
-  --sd-spotlight: rgba(59, 130, 246, 0.14);
-  --sd-spotlight-border: rgba(147, 197, 253, 0.42);
-  --sd-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 42px -16px rgba(0, 0, 0, 0.68);
-  --sd-shadow-float: 0 20px 56px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --sd-cast: rgb(0 0 0 / 48%);
-}
-:root:where(:has(> .classic-page))[data-theme="dark"][data-dark-variant="titanium"] {
-  --sd-canvas: #0A0B0E;
-  --sd-base: #0A0B0E;
-  --sd-surface: rgba(22, 23, 27, 0.74);
-  --sd-surface-solid: #141519;
-  --sd-surface-elevated: rgba(31, 33, 39, 0.88);
-  --sd-hairline: rgba(255, 255, 255, 0.095);
-  --sd-hairline-strong: rgba(226, 232, 240, 0.28);
-  --sd-specular: rgba(255, 255, 255, 0.16);
-  --sd-ink: #F4F4F5;
-  --sd-ink-muted: #A1A1AA;
-  --sd-cta-bg: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
-  --sd-cta-ink: #090A0C;
-  --sd-glass-accent-bg: rgba(226, 232, 240, 0.14);
-  --sd-glass-accent-border: rgba(241, 245, 249, 0.34);
-  --sd-glass-accent-ink: #FAFAFA;
-  --sd-action: #E2E8F0;
-  --sd-edge: #94A3B8;
-  --sd-pin: #CBD5E1;
-  --sd-warning: #E2E8F0;
-  --sd-spotlight: rgba(226, 232, 240, 0.10);
-  --sd-spotlight-border: rgba(241, 245, 249, 0.36);
-  --sd-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 42px -16px rgba(0, 0, 0, 0.65);
-  --sd-shadow-float: 0 20px 56px -12px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --sd-cast: rgb(0 0 0 / 44%);
-}
-
 :root:has(> .classic-page) {
   --paper: var(--sd-canvas); --paper-2: var(--sd-surface-solid); --raised: var(--sd-surface-elevated);
   --ink: var(--sd-ink); --muted: var(--sd-ink-muted); --muted-2: var(--muted);
@@ -395,13 +398,33 @@ body.is-warping::after {
   --dots: radial-gradient(circle, color-mix(in srgb, var(--muted) 32%, transparent) .8px, transparent 1px) 0 0 / 18px 18px;
   scroll-behavior: auto; scroll-padding-block: 94px calc(108px + env(safe-area-inset-bottom));
 }
-:root[data-theme="dark"]:has(> .classic-page) {
-  --wash: 62 109 207; --aura: 53 100 196;
-  --emphasis: linear-gradient(105deg, #e0eaff, #9bbffa 52%, #548df4);
+/* Map the older shell names to the same palette after Classic sets its defaults. */
+:root[data-theme="dark"] {
+  --paper: var(--sd-canvas); --paper-2: var(--sd-surface-solid); --paper-blue: var(--sd-surface-elevated);
+  --surface: var(--sd-surface-solid); --raised: var(--sd-surface-elevated);
+  --ink: var(--sd-ink); --muted: var(--sd-ink-muted); --muted-2: var(--sd-ink-faint);
+  --blue: var(--sd-action); --blue-dark: var(--sd-pin); --cyan: var(--sd-action); --white: #FFFFFF;
+  --on-blue: var(--sd-cta-ink); --action-ink: var(--sd-cta-ink);
+  --line: var(--sd-hairline); --line-strong: var(--sd-hairline-strong); --divider: var(--line);
+  --scroll-thumb: var(--line-strong); --scroll-thumb-hover: var(--muted-2);
+  --glow: var(--sd-glass-accent-bg); --wash-signal: var(--sd-glass-accent-bg);
+  --tint: var(--raised); --shadow: var(--sd-shadow-card); --command: var(--surface); --deck: var(--raised);
+  --blur: none; --card: var(--sd-shadow-card); --float: var(--sd-shadow-float);
+  --wash: 0 0 0; --aura: 0 0 0;
+  --emphasis: var(--sd-action);
 }
-:root[data-theme="dark"][data-dark-variant="titanium"]:has(> .classic-page) {
-  --wash: 143 164 200; --aura: 136 156 188;
-  --emphasis: linear-gradient(165deg, #fbfdff 12%, #a0abbc 50%, #e1e6ee 74%, #8797b2);
+:root[data-theme="dark"] body { background: var(--paper); }
+:root[data-theme="dark"] .action-button:not(.action-primary) {
+  background: var(--surface); border-color: var(--sd-secondary-border); color: var(--sd-secondary-ink);
+}
+:root[data-theme="dark"] .action-button:not(.action-primary):hover {
+  background: var(--raised); border-color: var(--sd-accent-border); color: var(--sd-action);
+}
+:root[data-theme="dark"] .action-primary {
+  color: var(--sd-cta-ink); background: var(--sd-cta-bg); border-color: var(--sd-cta-bg); box-shadow: none;
+}
+:root[data-theme="dark"] .action-primary:hover {
+  color: var(--sd-cta-ink); background: var(--sd-cta-hover); border-color: var(--sd-cta-hover);
 }
 body.classic-page {
   background: radial-gradient(ellipse 68% 620px at 78% 0, rgb(var(--wash) / .085), transparent 75%),
@@ -635,8 +658,35 @@ body.classic-page {
   .archive-stats { display: flex; gap: 8px; justify-content: space-between; font: 500 12px var(--mono); color: var(--muted); padding: 16px 0; border-block: 1px solid var(--line); }
   .archive-stats b { color: var(--ink); }
 }
-[data-theme="dark"][data-dark-variant="titanium"] .classic-page :is(.flagship img, img[src$="tar-v-logo.png"]) {
-  filter: grayscale(.92) sepia(.58) hue-rotate(174deg) saturate(2.6) brightness(1.48) contrast(1.08) drop-shadow(0 13px 25px rgb(92 137 215 / .25));
+[data-theme="dark"] .classic-page .flagship img { filter: none; mix-blend-mode: normal; }
+[data-theme="dark"] .classic-page img[src$="aplomb-logo.png"] {
+  background: rgb(255 255 255 / 6%); padding: 3px; border: 1px solid var(--sd-hairline); border-radius: 8px;
+}
+[data-theme="dark"] body.classic-page .status-pulse {
+  background: var(--sd-sem-live); box-shadow: 0 0 0 2px var(--sd-sem-live-bg);
+}
+@media (max-width: 900px) {
+  [data-theme="dark"] body.classic-page {
+    .hero-slides::before { background: var(--paper); }
+    .hero-grid {
+      background-image: var(--sd-grid-image); background-size: var(--sd-grid-size);
+      mask-image: none; opacity: 1;
+    }
+    .hero-copy h1 span { color: var(--sd-action); background: none; }
+    .operator-plaque, .flagship, .archive-feature, .avatar-frame { background: var(--surface); }
+    .primary-nav, .theme-segmented, .segmented, .lab-tabs { background: var(--sd-plate); }
+    .mobile-tabbar a.is-active { background: var(--sd-cta-bg); color: var(--sd-cta-ink); }
+    .spec-chip, .meta-tag, .system-stack:not(.system-metrics) > span {
+      color: var(--sd-sem-info); background: var(--sd-sem-info-bg); border: 1px solid var(--sd-sem-info-border);
+      border-radius: 4px; padding: 3px 9px;
+      &:nth-child(3n + 2) {
+        color: var(--sd-sem-indigo); background: var(--sd-sem-indigo-bg); border-color: var(--sd-sem-indigo-border);
+      }
+      &:nth-child(3n), &:is(.flagship .spec-chip) {
+        color: var(--sd-sem-amber); background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border);
+      }
+    }
+  }
 }
 
 /* Give the floating controls a clear first screen and place the cue above the fade. */

@@ -1,4 +1,4 @@
-/* S/DEDUCE v3 · Ceramic, Obsidian, Titanium. Shared across all shells. */
+/* Shared motion and control materials. The dark palettes live in site.css. */
 :root {
   --sd-canvas: #F6F7FA;
   --sd-base: #F6F7FA;
@@ -31,58 +31,6 @@
   --sd-ease: cubic-bezier(.2,.75,.2,1);
   --sd-lift: 2px;
 }
-:root[data-theme="dark"] {
-  --sd-canvas: #05070C;
-  --sd-base: #05070C;
-  --sd-surface: rgba(12, 16, 24, 0.68);
-  --sd-surface-solid: #0C1018;
-  --sd-surface-elevated: rgba(18, 24, 36, 0.84);
-  --sd-hairline: rgba(255, 255, 255, 0.085);
-  --sd-hairline-strong: rgba(147, 197, 253, 0.28);
-  --sd-specular: rgba(255, 255, 255, 0.12);
-  --sd-ink: #F4F7FC;
-  --sd-ink-muted: #94A3B8;
-  --sd-cta-bg: #F4F7FC;
-  --sd-cta-ink: #06090F;
-  --sd-glass-accent-bg: rgba(37, 99, 235, 0.22);
-  --sd-glass-accent-border: rgba(147, 197, 253, 0.42);
-  --sd-glass-accent-ink: #F8FAFC;
-  --sd-action: #60A5FA;
-  --sd-edge: #3B82F6;
-  --sd-pin: #93C5FD;
-  --sd-warning: #BAE6FD;
-  --sd-spotlight: rgba(59, 130, 246, 0.14);
-  --sd-spotlight-border: rgba(147, 197, 253, 0.42);
-  --sd-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 42px -16px rgba(0, 0, 0, 0.68);
-  --sd-shadow-float: 0 20px 56px -12px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --sd-cast: rgb(0 0 0 / 48%);
-}
-:root[data-theme="dark"][data-dark-variant="titanium"] {
-  --sd-canvas: #0A0B0E;
-  --sd-base: #0A0B0E;
-  --sd-surface: rgba(22, 23, 27, 0.74);
-  --sd-surface-solid: #141519;
-  --sd-surface-elevated: rgba(31, 33, 39, 0.88);
-  --sd-hairline: rgba(255, 255, 255, 0.095);
-  --sd-hairline-strong: rgba(226, 232, 240, 0.28);
-  --sd-specular: rgba(255, 255, 255, 0.16);
-  --sd-ink: #F4F4F5;
-  --sd-ink-muted: #A1A1AA;
-  --sd-cta-bg: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
-  --sd-cta-ink: #090A0C;
-  --sd-glass-accent-bg: rgba(226, 232, 240, 0.14);
-  --sd-glass-accent-border: rgba(241, 245, 249, 0.34);
-  --sd-glass-accent-ink: #FAFAFA;
-  --sd-action: #E2E8F0;
-  --sd-edge: #94A3B8;
-  --sd-pin: #CBD5E1;
-  --sd-warning: #E2E8F0;
-  --sd-spotlight: rgba(226, 232, 240, 0.10);
-  --sd-spotlight-border: rgba(241, 245, 249, 0.36);
-  --sd-shadow-card: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 18px 42px -16px rgba(0, 0, 0, 0.65);
-  --sd-shadow-float: 0 20px 56px -12px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --sd-cast: rgb(0 0 0 / 44%);
-}
 :root {
   --sd-sheen: var(--sd-specular);
   --sd-rim: var(--sd-hairline-strong);
@@ -95,6 +43,15 @@
   --sd-rim-light: linear-gradient(90deg, transparent 3%, var(--sd-specular) 35%, transparent 94%);
 }
 
+:root[data-theme="dark"] {
+  --sd-grid: var(--sd-surface-elevated);
+  --sd-wash: color-mix(in srgb, var(--sd-action) 9%, var(--sd-surface-solid));
+  --sd-grain: none;
+  --sd-key: none;
+  --sd-bevel: none;
+  --sd-rim-light: none;
+}
+
 /* The beam and the cursor share one hollow rim, even on a combined card. */
 @property --sd-beam-angle {
   syntax: '<angle>';
@@ -102,7 +59,7 @@
   initial-value: 0deg;
 }
 :where(.sd-spotlight, [data-spotlight-card], .sd-beam-pill, .feature-card.flagship) { position: relative; }
-:is(.sd-spotlight, [data-spotlight-card], .sd-beam-pill, .feature-card.flagship)::after {
+:where(:root:not([data-theme="dark"])) :is(.sd-spotlight, [data-spotlight-card], .sd-beam-pill, .feature-card.flagship)::after {
   content: ''; position: absolute; inset: -1px; padding: 1px; z-index: 2;
   pointer-events: none; border-radius: inherit;
   background: var(--sd-border-glow, linear-gradient(transparent 0 0)), var(--sd-beam, none);
@@ -112,27 +69,29 @@
   mask-composite: exclude;
 }
 .classic-page .desk-portal-btn.sd-beam-pill::after { inset: 0; }
-:is(.sd-beam-pill, .feature-card.flagship)::after {
+:where(:root:not([data-theme="dark"])) :is(.sd-beam-pill, .feature-card.flagship)::after {
   --sd-beam: conic-gradient(from var(--sd-beam-angle), transparent 0deg 292deg,
     var(--sd-spotlight-border) 325deg, color-mix(in srgb, var(--sd-pin) 76%, white) 338deg, transparent 360deg);
   animation: sd-reflection 9s linear infinite;
 }
 @keyframes sd-reflection { to { --sd-beam-angle: 360deg; } }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(.sd-spotlight, [data-spotlight-card])::before {
+  :where(:root:not([data-theme="dark"])) :is(.sd-spotlight, [data-spotlight-card])::before {
     content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: radial-gradient(340px circle at var(--mx) var(--my), var(--sd-spotlight), transparent);
     opacity: 0; transition: opacity 260ms var(--sd-ease);
   }
-  :is(.sd-spotlight, [data-spotlight-card])::after {
+  :where(:root:not([data-theme="dark"])) :is(.sd-spotlight, [data-spotlight-card])::after {
     --sd-border-glow: radial-gradient(200px circle at var(--mx) var(--my), var(--sd-spotlight-border), transparent);
   }
-  :is(.sd-spotlight, [data-spotlight-card]):not(.sd-beam-pill, .feature-card.flagship)::after {
-    opacity: 0; transition: opacity 260ms var(--sd-ease);
+  :where(:root:not([data-theme="dark"])) {
+    :is(.sd-spotlight, [data-spotlight-card]):not(.sd-beam-pill, .feature-card.flagship)::after {
+      opacity: 0; transition: opacity 260ms var(--sd-ease);
+    }
+    :is(.sd-spotlight, [data-spotlight-card]).sd-lit::before,
+    :is(.sd-spotlight, [data-spotlight-card]).sd-lit:not(.sd-beam-pill, .feature-card.flagship)::after { opacity: 1; }
+    :is(.sd-beam-pill, .feature-card.flagship):not(.sd-lit)::after { --sd-border-glow: linear-gradient(transparent 0 0); }
   }
-  :is(.sd-spotlight, [data-spotlight-card]).sd-lit::before,
-  :is(.sd-spotlight, [data-spotlight-card]).sd-lit:not(.sd-beam-pill, .feature-card.flagship)::after { opacity: 1; }
-  :is(.sd-beam-pill, .feature-card.flagship):not(.sd-lit)::after { --sd-border-glow: linear-gradient(transparent 0 0); }
   [data-magnetic] { translate: var(--sd-pull-x, 0px) var(--sd-pull-y, 0px); }
 }
 .sd-revealing {
@@ -174,8 +133,24 @@
   background: linear-gradient(165deg, var(--sd-grid), transparent), var(--sd-surface-solid);
   border-color: var(--sd-hairline); box-shadow: inset 0 1px var(--sd-specular), 0 1px 4px var(--sd-cast);
 }
-:root[data-theme="dark"] .theme-segmented > .sd-glide-pill {
-  background: linear-gradient(155deg, var(--sd-specular), transparent 85%), var(--sd-surface-elevated);
+:root[data-theme="dark"] :is(.theme-segmented, .dark-sampler) {
+  background: var(--sd-plate); box-shadow: none; border-color: var(--sd-hairline-strong);
+}
+:root[data-theme="dark"] .theme-segmented > .sd-glide-pill,
+:root[data-theme="dark"] .theme-segmented:not(:has(> .sd-glide-pill:not([hidden]))) [data-theme-preset].is-active,
+:root[data-theme="dark"] .dark-sampler .sampler-pill.is-active {
+  background: var(--sd-cta-bg); border-color: var(--sd-cta-bg); box-shadow: none;
+}
+:root[data-theme="dark"] .theme-segmented button[data-theme-preset][aria-pressed="true"],
+:root[data-theme="dark"] .dark-sampler .sampler-pill.is-active { color: var(--sd-cta-ink); }
+@media (max-width: 900px) {
+  :root[data-theme="dark"] body.classic-page :is(.segmented, .lab-tabs) {
+    > .sd-glide-pill, &:not(:has(> .sd-glide-pill:not([hidden]))) > .is-active {
+      background: var(--sd-cta-bg); border-color: var(--sd-cta-bg); box-shadow: none;
+    }
+    &:has(> .sd-glide-pill:not([hidden])) > .is-active { background: transparent; box-shadow: none; }
+    > button.is-active, > button.is-active :is(span, small) { color: var(--sd-cta-ink); }
+  }
 }
 :root .dark-sampler .sampler-pill::before, :root .dark-sampler .sampler-pill::after { display: none; }
 :root :is(.cmd-trigger, .capsule-cmd, [data-theme-toggle], .fullscreen-toggle) {
@@ -220,7 +195,7 @@
 }
 #cmd-palette[open] { animation: none; }
 #cmd-palette::backdrop { background: rgb(11 15 25 / 19%); backdrop-filter: blur(8px) saturate(85%); }
-:root[data-theme="dark"] #cmd-palette::backdrop { background: rgb(2 4 8 / 48%); }
+:root[data-theme="dark"] #cmd-palette::backdrop { background: rgb(0 0 0 / 58%); }
 #cmd-palette .cmd-prompt {
   gap: 17px; padding: 14px 20px 14px 24px; border-color: var(--sd-hairline); background: transparent;
 }
@@ -293,7 +268,34 @@
   #cmd-palette .cmd-hints::after { display: none; }
 }
 
-/* Drafting glass. Fade the entire plate so Skip stays clickable to the last frame. */
+/* Matte surfaces keep selection, keycaps and progress legible without reflections. */
+:root[data-theme="dark"] {
+  #cmd-palette, #audio-deck {
+    background: var(--sd-surface-solid); border-color: var(--sd-hairline-strong); box-shadow: var(--sd-shadow-float);
+  }
+  #cmd-palette .cmd-hints { background: var(--sd-plate); box-shadow: none; }
+  body :is(#cmd-trigger, .capsule-cmd, #cmd-palette, #boot-skip) kbd {
+    background: var(--sd-surface-elevated); box-shadow: none;
+  }
+  #cmd-results .cmd-item[aria-selected="true"] {
+    background: var(--sd-wash); border-color: var(--sd-tint-border); box-shadow: none;
+  }
+  #audio-deck .audio-track[aria-pressed="true"], #audio-deck .audio-mode-btn.is-active {
+    background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border); box-shadow: none;
+  }
+  #audio-deck, #audio-volume, .audio-toggle.is-playing { --sd-action: var(--sd-sem-amber); }
+  #audio-level { color: var(--sd-sem-amber); }
+  #cmd-results .cmd-item[aria-selected="true"]::before,
+  #audio-deck .audio-track.is-active::after { box-shadow: none; }
+  #cmd-palette #cmd-results mark { background: var(--sd-cta-bg); color: var(--sd-cta-ink); }
+  #audio-spectrum { filter: none; }
+  #audio-volume::-webkit-slider-thumb { border-color: var(--sd-hairline); background: var(--sd-action); }
+  #audio-volume::-moz-range-thumb { border-color: var(--sd-hairline); background: var(--sd-action); }
+  #audio-progress::-webkit-progress-value { background: var(--sd-meter); }
+  #audio-progress::-moz-progress-bar { background: var(--sd-meter); }
+}
+
+/* Fade the entire plate so Skip stays clickable to the last frame. */
 #boot-sequence {
   --boot-grid: color-mix(in srgb, var(--sd-ink-muted) 11%, transparent);
   color: var(--sd-ink); clip-path: none;
@@ -370,6 +372,15 @@
   border: 1px solid var(--sd-hairline); border-radius: 999px; box-shadow: var(--sd-shadow-card);
 }
 #boot-skip:hover { color: var(--sd-action); border-color: var(--sd-hairline-strong); }
+:root[data-theme="dark"] #boot-sequence {
+  background: var(--sd-canvas);
+  &::before { background-image: var(--sd-grid-image); background-size: var(--sd-grid-size); mask: none; }
+  .boot-plot { background: var(--sd-surface-solid); box-shadow: none; }
+  .boot-scan { background: linear-gradient(90deg, transparent calc(100% - 1px), var(--sd-action) 0); }
+  .boot-wire [data-build="3"] path:last-child { filter: none; }
+  .boot-track::after { background: var(--sd-meter); box-shadow: none; }
+  .boot-checklist .is-done::before { background: var(--sd-sem-live); }
+}
 @media (max-height: 460px) {
   #boot-sequence .boot-frame { width: min(84vw, 98svh); }
   #boot-sequence .boot-plot { margin: 8px 0; padding: 1.5% 3.5%; }
@@ -377,17 +388,17 @@
 
 /* A parent's backdrop filter would cut off the deck's own blur at the
    player bounds. Put the player's glass on a sibling layer while open. */
-.hud-player:has(#audio-deck:not([hidden])) {
+:where(:root:not([data-theme="dark"])) .hud-player:has(#audio-deck:not([hidden])) {
   position: relative; isolation: isolate; background: transparent;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.hud-player:has(#audio-deck:not([hidden]))::before {
+:where(:root:not([data-theme="dark"])) .hud-player:has(#audio-deck:not([hidden]))::before {
   content: ''; pointer-events: none; position: absolute; inset: 0; z-index: -1;
   border-radius: inherit; background: var(--sd-surface);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
 /* Keep the popover's existing horizontal centering separate from its entrance. */
-:root #audio-deck, :root[data-theme="dark"][data-dark-variant] #audio-deck {
+:root #audio-deck {
   color: var(--sd-ink); border: 1px solid var(--sd-hairline); border-radius: 18px;
   padding: 14px; letter-spacing: 0; backdrop-filter: blur(26px) saturate(150%);
   background: var(--sd-rim-light) top / 100% 1px no-repeat,

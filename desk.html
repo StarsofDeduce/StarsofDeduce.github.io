@@ -25,6 +25,7 @@
       <div class="desk-wallpaper-character"><img id="desk-character-art" src="./assets/visuals/hero-architect.webp" alt=""></div>
     </div>
 
+    <span class="desk-edge-handle desk-edge-top" aria-hidden="true"></span>
     <header class="desk-capsule">
       <div class="capsule-left">
         <a class="desk-brand" href="./#overview" aria-label="返回 S/DEDUCE 经典主页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>S/DEDUCE</strong><span class="desk-badge">· DESK OS</span></a>
@@ -34,8 +35,8 @@
         <button class="capsule-cmd" id="cmd-trigger" type="button" data-cmd-open aria-label="打开命令面板" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-controls="cmd-palette"><i aria-hidden="true"></i><span>全局命令</span><kbd>⌘K</kbd></button>
         <div class="theme-segmented" role="group" aria-label="界面配色">
           <button type="button" data-theme-preset="light" aria-pressed="true">浅色</button>
-          <button type="button" data-theme-preset="obsidian" aria-pressed="false">黑曜</button>
-          <button type="button" data-theme-preset="titanium" aria-pressed="false">钛金</button>
+          <button type="button" data-theme-preset="volt" aria-pressed="false">萤碳</button>
+          <button type="button" data-theme-preset="mono" aria-pressed="false">消色</button>
         </div>
       </div>
       <div class="capsule-right">
@@ -45,7 +46,7 @@
       </div>
     </header>
 
-    <main class="desk-stage" id="desk-stage" aria-label="虚拟桌面工作区">
+    <main class="desk-stage" id="desk-stage" tabindex="-1" aria-label="虚拟桌面工作区">
       <aside class="desk-icons" id="desk-icons" aria-label="桌面快捷图标"></aside>
       <aside class="desk-widgets" aria-label="桌面状态">
         <section data-spotlight-card class="desk-widget sd-spotlight widget-identity">
@@ -95,6 +96,7 @@
       <span aria-hidden="true">·</span>
       <span><kbd>Ctrl+K</kbd> 全局命令</span>
     </div>
+    <span class="desk-edge-handle desk-edge-bottom" aria-hidden="true"></span>
     <nav class="tarv-dock" id="tarv-dock" aria-label="桌面程序坞">
       <button type="button" class="dock-launcher-btn" title="Tar V · Alt+V" id="tarv-launcher-toggle" aria-label="Tar V 启动器" aria-haspopup="dialog" aria-controls="tarv-panel" aria-expanded="false" aria-keyshortcuts="Alt+v"><img src="./tar-v-logo.png" alt="" width="30" height="30"><span>Tar V</span></button>
       <span class="dock-divider" aria-hidden="true"></span>
@@ -140,7 +142,7 @@
     <svg class="win-control-glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="round" aria-hidden="true"><path/></svg>
   </template>
   <template id="window-template">
-    <section class="os-window" tabindex="-1">
+    <section class="os-window desk-win" tabindex="-1">
       <header class="win-titlebar" data-win-drag>
         <div class="win-title-group"><span class="win-code"></span><strong class="win-title"></strong></div>
         <div class="win-controls" role="group" aria-label="窗口控制">
@@ -247,7 +249,7 @@
         <button type="button" class="studio-track audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span> Tactical Groove</button>
       </div>
     </div>
-    <div class="studio-app studio-shell" id="studio-app">
+    <div class="studio-app studio-shell studio-panel" id="studio-app">
       <section class="studio-section studio-chamber-audio studio-audio">
         <h3>Interface Drift <span class="micro-label">/ AUDIO</span></h3>
         <div class="studio-audio-bar audio-module">
@@ -281,17 +283,17 @@
             </span>
             <strong>陶瓷浅色</strong><small>Ceramic</small>
           </button>
-          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="obsidian">
-            <span class="sample-swatch swatch-obsidian" aria-hidden="true">
+          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="volt">
+            <span class="sample-swatch swatch-volt" aria-hidden="true">
               <span class="sample-bar"></span><span class="sample-window"></span><span class="sample-dock"></span>
             </span>
-            <strong>黑曜石墨</strong><small>Obsidian</small>
+            <strong>萤碳脉络</strong><small>Volt</small>
           </button>
-          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="titanium">
-            <span class="sample-swatch swatch-titanium" aria-hidden="true">
+          <button type="button" class="theme-sample-card studio-card sd-spotlight" data-spotlight-card data-dark-variant="mono">
+            <span class="sample-swatch swatch-mono" aria-hidden="true">
               <span class="sample-bar"></span><span class="sample-window"></span><span class="sample-dock"></span>
             </span>
-            <strong>钛金铂光</strong><small>Titanium</small>
+            <strong>无彩灰阶</strong><small>Mono</small>
           </button>
         </div>
       </section>
