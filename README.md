@@ -8,7 +8,7 @@
 
 **StarsofDeduce 个人系统档案与双模式虚拟工作站 — 严格 CSP、依赖哈希锁定与 Sveltia CMS 驱动的原生静态站点**
 
-<sub>纯原生零打包双模式前端 · 桌面端战术控制台 Classic + 移动端独立视口 · Desk OS 空间玻璃桌面 · 三主题三音轨三播放模式 · Anime.js 4.5.0 严格 CSP 动效</sub>
+<sub>纯原生零打包双模式前端 · 桌面端战术控制台 Classic + 移动端独立视口 · Desk OS 边缘抽屉虚拟桌面 · 陶瓷浅色 / 哑光萤碳 / 无彩消色三主题 · Anime.js 4.5.0 严格 CSP 动效</sub>
 
 <p>
   <strong>简体中文</strong>
@@ -26,6 +26,8 @@
   <a href="https://starsofdeduce.github.io/desk.html">Desk OS 桌面</a>
   &nbsp;·&nbsp;
   <a href="https://starsofdeduce.github.io/mobile.html">移动端预览台</a>
+  &nbsp;·&nbsp;
+  <a href="#界面预览">界面预览</a>
   &nbsp;·&nbsp;
   <a href="#站点架构">站点架构</a>
   &nbsp;·&nbsp;
@@ -52,7 +54,44 @@
 
 ## 简介
 
-本仓库托管 [starsofdeduce.github.io](https://starsofdeduce.github.io/) —— **S/DEDUCE · Personal Operations Directory（个人操作目录）**。站点围绕「在代码、系统与界面之间，建立自己的秩序」构建，以零构建工具的纯原生静态前端提供 **桌面战术主站与独立移动端 Classic**、**Desk OS 空间玻璃虚拟桌面** 与 **同源移动端预览台** 三重入口，全面支持极简瓷白 / 深空黑曜 / 冷铂钛金三套主题、可中断物理动效引擎（本地化 `Anime.js v4.5.0`）、原创三音轨与三播放模式声学引擎，以及基于 GitHub + Sveltia CMS 的无服务器内容发布链路。
+本仓库托管 [starsofdeduce.github.io](https://starsofdeduce.github.io/) —— **S/DEDUCE · Personal Operations Directory（个人操作目录）**。站点围绕「在代码、系统与界面之间，建立自己的秩序」构建，以零构建工具的纯原生静态前端提供 **桌面战术主站与独立移动端 Classic**、**Desk OS 虚拟工作站桌面** 与 **同源移动端预览台** 三重入口，全面支持 **陶瓷浅色（Ceramic Light）/ 萤碳（Volt）/ 消色（Mono）** 三套主题（双暗色 100% 哑光去玻璃 + 全彩内容与四档克制语义色阶）、可中断物理动效引擎（本地化 `Anime.js v4.5.0`）、原创三音轨与三播放模式声学引擎，以及基于 GitHub + Sveltia CMS 的无服务器内容发布链路。
+
+---
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-light.webp" alt="Classic 桌面端 · 陶瓷浅色" /><br />
+      <sub><strong>Classic 战术主站 · 陶瓷浅色（Ceramic Light）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-volt.webp" alt="Classic 桌面端 · 萤碳 Volt" /><br />
+      <sub><strong>Classic 战术主站 · 萤碳（Volt · 哑光黑与酸柠绿）</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-mono.webp" alt="Classic 桌面端 · 消色 Mono" /><br />
+      <sub><strong>Classic 战术主站 · 消色（Mono · 纯无彩精密竖刻度）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-systems.webp" alt="Solutions 解决方案分栏 · 萤碳" /><br />
+      <sub><strong>解决方案矩阵 · 左侧粘性筛选栏 + 语义状态分层</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-volt.webp" alt="Desk OS 虚拟桌面 · 萤碳 Volt" /><br />
+      <sub><strong>Desk OS · 萤碳（边缘抽屉 + 帧同步快捷键 + 四色独立图标）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-mono.webp" alt="Desk OS 虚拟桌面 · 消色 Mono" /><br />
+      <sub><strong>Desk OS · 消色（全视口满屏舞台 + 100% 哑光实底）</strong></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -62,7 +101,7 @@
 flowchart LR
     A["GitHub Pages<br/>原生静态站点 (.nojekyll)"] --> B["安全、字体与动效层<br/>Strict CSP · DOMPurify · LinkPolicy · Anime.js 4.5.0"]
     B --> C1["经典战术主站 (index.html)<br/>桌面战术五面板 · 独立双皮肤弹层 · 0ms PJAX"]
-    B --> C2["Desk OS 桌面 (desk.html)<br/>全屏铺底多窗 · 悬浮 Dock · Tar V · Aplomb"]
+    B --> C2["Desk OS 桌面 (desk.html)<br/>边缘自动抽屉 · 全视口多窗 · Tar V · Aplomb"]
     B --> C3["移动端与独立阅读<br/>900px 隔离底栏 · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>本地化 Vendored 资产"] --> E["CF Worker OAuth<br/>public_repo · CSRF State"]
     E --> F["posts/*.md & data/*.json<br/>YAML Frontmatter 提交"]
@@ -75,7 +114,7 @@ flowchart LR
 | 入口 | 定位与核心交互 |
 | :--- | :--- |
 | **经典档案主站**（[index.html](https://starsofdeduce.github.io/)） | 桌面端（`> 900px`）采用游戏战术控制台骨架与四大游戏化子界面（关于本站 / 文章档案 / 解决方案：全宽星座拓扑 + 左侧粘性 `SYSTEMS LAYER` 筛选栏与右侧双列卡片 / 实验终端 / 个人档案），通过 `styles/classic-tactical-*.css` 与 Desk OS 和移动端彻底解耦；归档支持排序与纯字数展示，阅读采用同源无刷新 PJAX（零闪屏不断音），内置 `CAPABILITY MATRIX`（7 领域 / 25 技能）与 `BUILD LOG`。 |
-| **Desk OS 虚拟桌面**（[desk.html](https://starsofdeduce.github.io/desk.html)） | VisionOS 空间玻璃多窗口 Web 工作站：内置 **Aplomb 窗口居中**（右对齐快捷键胶囊）、**极客终端**（Criterion / SKILL 交互）、**三栏知识库阅读器**、**多域系统矩阵** 与三舱分离的 **声学与外观工作室**；最大化、`Alt+G` 智能网格与 `Alt+D` 双栏分屏均全屏铺底至悬浮圆角 Dock 之下（正文与底栏自动预留底部净空），内置底部快捷键提示条（悬停缩略图自动避让）、自由拖拽/磁吸格桌面图标与双层坐标持久化。 |
+| **Desk OS 虚拟桌面**（[desk.html](https://starsofdeduce.github.io/desk.html)） | 多窗口 Web 工作站（浅色空间玻璃 / 双暗色 100% 哑光实体）：内置 **Aplomb 窗口居中**（右对齐快捷键胶囊）、**极客终端**（Criterion / SKILL 交互）、**三栏知识库阅读器**、**多域系统矩阵** 与三舱分离的 **声学与外观工作室**；桌面端顶栏与底部 Dock 默认收起为边缘微光拉手、鼠标靠近顺滑呼出并支持键盘焦点展开，底部快捷键提示条主页常显并与底栏逐帧同步推拉；工作区全视口满屏解放（最大化、`Alt+G`、`Alt+D` 铺满整屏），全局命令胶囊支持整颗联动悬停/按压反馈，配自由拖拽/磁吸格桌面图标与双层坐标持久化。 |
 | **移动端与直达阅读**（[mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`） | `<= 900px` 移动端保持独立视觉体验（五视图底部导航栏、TOC 抽屉、字号与专注模式切换），不受桌面战术样式波及；`mobile.html` 提供独立同源真机框架预览台，`post.html` 保持独立文章 URL 直达兼容并支持按 `Esc` 退出专注阅读模式。 |
 
 | 快捷键 | 作用域 | 功能 |
@@ -96,7 +135,7 @@ flowchart LR
 | :--- | :--- |
 | **零构建双模式原生前端** | 纯 HTML5 / CSS3 / 原生 ES 模块化脚本，通过 `.nojekyll` 直接部署至 GitHub Pages；由 `data/{posts-index,projects,skills}.json` 驱动双端统一数据模型。 |
 | **0ms PJAX、物理动效与三模式声学引擎** | 经典主站 ↔ 文章详情通过 `js/site.js` + `js/post.js` 实现同源无刷新 PJAX 切换（顶栏 1 次点击直达且复用同一 `<audio>` 实例不断音）；`js/motion.js` 封装本地化 `Anime.js v4.5.0` 提供可中断速度衔接弹簧、五大视图双向平滑切换、全弹层开关双向退场与 View Transitions 主题过渡；`js/audio.js` 内置 `Interface Drift` 原创三音轨（附 `tools/generate_original_bgm.py`）、12 柱实时均衡器与**单曲循环 / 列表循环 / 随机播放**三种播放模式（状态持久化，Classic 战术分段条与 Desk OS 玻璃胶囊双皮肤区分，采用 MIT 协议 Lucide 内联 SVG 图标）。 |
-| **三套主题与双皮肤隔离体系** | 全站同步适配 **极简瓷白（Light）**、**深空黑曜（Obsidian）**、**冷铂钛金（Titanium）** 三套高对比主题（含伪 3D 多边形信号标 `js/signal.js`、均衡器与声学面板）；桌面端 Classic（`> 900px`）与 Desk OS 彻底隔离共用组件皮肤（`Ctrl+K` 指令面板、音频抽屉、系统抽屉与图标材质各自独立）；Desk OS 配备 4 套原生无边框几何多面体 SVG 图标（亮色/黑曜为 **钴蓝系**，钛金实时切换为 **钢灰系**，覆盖 6 处 UI）与 4 套零元数据 WebP 壁纸及联动缩略图。 |
+| **三套主题与双皮肤隔离体系** | 全站同步适配 **陶瓷浅色（Ceramic Light）**、**萤碳（Volt：纯哑光 `#070809/#0E1012` + 酸柠绿 `#B8FF3B` 主 CTA + 微网格基准线）** 与 **消色（Mono：严格 `R=G=B` `#090909/#111111` + 纯白 `#FFFFFF` 主 CTA + 精密纵向刻度线）**，并内置 `localStorage` 旧缓存无缝迁移（`obsidian → volt`、`titanium → mono`）；双暗色 100% 去廉价毛玻璃（`backdrop-filter: none`），同时保留人物立绘/头像/插图/品牌 Logo 全彩与四档克制语义色阶（翡翠绿 / 天青蓝 / 靛紫 / 暖琥珀）及双色调 3D 信号多面体（`js/signal.js`）；Desk OS 配备按主题切换的多套无边框几何多面体 SVG 应用图标（亮色钴蓝、暗色 4 枚独立功能色：`app-*-volt.svg` / `app-*-mono.svg`）与零元数据 WebP 壁纸。 |
 | **严格内容安全策略（CSP）** | 全站启用 `default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'`，彻底禁止内联脚本、内联样式与第三方外连。 |
 | **HTML 净化与安全 DOM 沙箱** | Markdown 文章渲染经本地化 `DOMPurify 3.4.17`（开启 `ALLOW_DATA_ATTR: false` 与 `SANITIZE_NAMED_PROPS: true`，禁用危险标签/属性）；`js/desk.js` 严格保持零 `innerHTML` 构建 DOM，其余视图模板汇点均经严格转义与同源校验，并对 `localStorage` 持久化数据执行严格结构校验（防原型污染与畸形数组）；`js/link-policy.js` 通过 `MutationObserver` 自动为外链注入 `noopener noreferrer` 并剥离非 HTTP(S) 危险协议。 |
 | **本地化字体与 SHA-256 锁定** | 安全敏感依赖（`Anime.js 4.5.0`、`DOMPurify 3.4.17`、`Marked 15.0.12`、`Sveltia CMS`）及三套字体（`IBM Plex Sans`、`JetBrains Mono`、224 分片 `MiSans` unicode-range）全部本地化存档并记录 SHA-256 哈希，零外部 CDN 漂移风险（详见 [VENDORING.md](./VENDORING.md)）。 |
@@ -197,8 +236,9 @@ StarsofDeduce.github.io/
 ├── assets/
 │   ├── audio/                  # Interface Drift 原创三音轨（MP3 + 预览 WAV）
 │   ├── fonts/                  # 本地化 IBM Plex Sans / JetBrains Mono / MiSans 分片字体
-│   └── visuals/                # 角色立绘主视觉、文章配图
-│       ├── icons/              # 8 枚双主题静态 SVG 应用图标（钴蓝 / 钢灰）
+│   └── visuals/                # 角色立绘主视觉、文章配图与 README 预览图
+│       ├── icons/              # 16 枚多主题几何 SVG 应用图标（亮色钴蓝 / Volt / Mono 四色独立）
+│       ├── readme/             # 6 张零元数据 WebP 界面实渲预览图
 │       └── wallpapers/         # 明暗双版零元数据 WebP 壁纸与 Studio 缩略图
 ├── tools/
 │   └── generate_original_bgm.py # 原创背景音乐生成脚本
