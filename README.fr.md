@@ -8,7 +8,7 @@
 
 **Répertoire personnel d'opérations & poste de travail virtuel double mode — Site statique à CSP stricte, dépendances verrouillées SHA-256 et Sveltia CMS**
 
-<sub>Frontend vanilla double mode sans bundler · Console tactique Classic bureau + Mobile isolé · Desk OS verre spatial · 3 thèmes, 3 pistes &amp; 3 modes audio · Anime.js 4.5.0 sous CSP stricte</sub>
+<sub>Frontend vanilla double mode sans bundler · Console tactique Classic bureau + Mobile isolé · Desk OS à tiroirs de bord · Ceramic Light / Volt mat / Mono achromatique · Anime.js 4.5.0 sous CSP stricte</sub>
 
 <p>
   <a href="./README.md">简体中文</a>
@@ -26,6 +26,8 @@
   <a href="https://starsofdeduce.github.io/desk.html">Desk OS</a>
   &nbsp;·&nbsp;
   <a href="https://starsofdeduce.github.io/mobile.html">Aperçu mobile</a>
+  &nbsp;·&nbsp;
+  <a href="#aperçu-de-linterface">Aperçu</a>
   &nbsp;·&nbsp;
   <a href="#architecture-du-site">Architecture</a>
   &nbsp;·&nbsp;
@@ -52,7 +54,44 @@
 
 ## Présentation
 
-Ce dépôt héberge [starsofdeduce.github.io](https://starsofdeduce.github.io/) (**S/DEDUCE · Personal Operations Directory**). Construit autour de *« Mettre de l'ordre à la croisée du code, des systèmes et des interfaces »*, ce frontend vanilla sans bundler propose trois points d'entrée — la **console tactique Classic bureau & sa version mobile isolée**, le **bureau virtuel Desk OS en verre spatial** et la **scène mobile même origine** — avec 3 thèmes (Ceramic Light / OLED Obsidian / Machined Titanium), un moteur d'animations physiques interruptibles (`Anime.js v4.5.0` local), 3 pistes et 3 modes de lecture audio, ainsi qu'une chaîne de publication sans serveur GitHub + Sveltia CMS.
+Ce dépôt héberge [starsofdeduce.github.io](https://starsofdeduce.github.io/) (**S/DEDUCE · Personal Operations Directory**). Construit autour de *« Mettre de l'ordre à la croisée du code, des systèmes et des interfaces »*, ce frontend vanilla sans bundler propose trois points d'entrée — la **console tactique Classic bureau & sa version mobile isolée**, le **poste de travail Desk OS** et la **scène mobile même origine** — avec 3 thèmes (**Ceramic Light / Volt mat / Mono achromatique**, deux thèmes sombres 100 % mats sans flou avec médias en couleurs naturelles et hiérarchie sémantique sobre), un moteur d'animations physiques interruptibles (`Anime.js v4.5.0` local), 3 pistes et 3 modes de lecture audio, ainsi qu'une chaîne de publication sans serveur GitHub + Sveltia CMS.
+
+---
+
+## Aperçu de l'interface
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-light.webp" alt="Classic bureau · Ceramic Light" /><br />
+      <sub><strong>Console tactique Classic · Ceramic Light</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-volt.webp" alt="Classic bureau · Volt mat" /><br />
+      <sub><strong>Console tactique Classic · Volt (Carbone mat &amp; Vert acide)</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-mono.webp" alt="Classic bureau · Mono achromatique" /><br />
+      <sub><strong>Console tactique Classic · Mono (Grille verticale achromatique)</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-systems.webp" alt="Matrice des systèmes · Volt" /><br />
+      <sub><strong>Matrice systèmes · Filtre latéral fixe &amp; statuts sémantiques</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-volt.webp" alt="Desk OS · Volt mat" /><br />
+      <sub><strong>Desk OS · Volt (Tiroirs auto-escamotables, raccourcis synchronisés &amp; icônes 4 couleurs)</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-mono.webp" alt="Desk OS · Mono achromatique" /><br />
+      <sub><strong>Desk OS · Mono (Scène plein écran &amp; surfaces 100 % mates)</strong></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -62,7 +101,7 @@ Ce dépôt héberge [starsofdeduce.github.io](https://starsofdeduce.github.io/) 
 flowchart LR
     A["GitHub Pages<br/>Statique (.nojekyll)"] --> B["Sécurité, Polices &amp; Motion<br/>CSP Stricte · DOMPurify · LinkPolicy · Anime.js 4.5.0"]
     B --> C1["Classic tactique (index.html)<br/>Console bureau · Habillages isolés · PJAX 0 ms"]
-    B --> C2["Desk OS (desk.html)<br/>Fenêtres plein cadre · Dock flottant · Tar V · Aplomb"]
+    B --> C2["Desk OS (desk.html)<br/>Tiroirs de bord · Fenêtres plein cadre · Tar V · Aplomb"]
     B --> C3["Mobile &amp; lecture directe<br/>Barre basse isolée 900px · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>Actifs locaux verrouillés"] --> E["CF Worker OAuth<br/>public_repo · État CSRF"]
     E --> F["posts/*.md &amp; data/*.json<br/>Commits Frontmatter"]
@@ -75,7 +114,7 @@ flowchart LR
 | Point d'entrée | Rôle et interactions clés |
 | :--- | :--- |
 | **Site classique** ([index.html](https://starsofdeduce.github.io/)) | Sur bureau (`> 900 px`), ossature de console tactique en 5 vues (Aperçu / Articles / Solutions avec constellation pleine largeur + colonne latérale fixe `SYSTEMS LAYER` et grille 2 colonnes / Labo / Identité), strictement découplée de Desk OS et du mobile via `styles/classic-tactical-*.css`. Lecture PJAX même origine sans coupure audio, `CAPABILITY MATRIX` (7 domaines / 25 compétences) et journal `BUILD LOG`. |
-| **Bureau Desk OS** ([desk.html](https://starsofdeduce.github.io/desk.html)) | Poste multi-fenêtres en verre spatial avec **centrage Aplomb 0 px** (badges `<kbd>` alignés à droite), **terminal interactif** (Criterion / SKILL), **lecteur 3 panneaux**, **matrice des systèmes** et **studio audio & apparence**. La maximisation, la grille intelligente (`Alt+G`) et le double panneau (`Alt+D`) s'étendent sur toute la scène derrière le Dock flottant arrondi avec dégagement interne automatique ; barre d'astuces raccourcis en bas (masquée au survol des aperçus du Dock), icônes magnétiques et persistance double couche. |
+| **Bureau Desk OS** ([desk.html](https://starsofdeduce.github.io/desk.html)) | Poste multi-fenêtres (verre spatial en mode clair ; surfaces 100 % mates opaques en mode sombre) avec **centrage Aplomb 0 px** (badges `<kbd>` alignés à droite), **terminal interactif** (Criterion / SKILL), **lecteur 3 panneaux**, **matrice des systèmes** et **studio audio & apparence**. Sur bureau, la barre supérieure et le Dock se rétractent en poignées discrètes sur les bords et se déploient à l'approche du pointeur ou au focus clavier ; l'aide-mémoire des raccourcis reste visible sur le bureau et coulisse en synchronisation image par image avec le Dock. Maximisation, grille (`Alt+G`) et double panneau (`Alt+D`) exploitent tout le viewport, avec capsule de commande globale animée d'un seul bloc, icônes magnétiques et persistance double couche. |
 | **Mobile & lecture directe** ([mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`) | La vue mobile (`<= 900 px`) reste isolée des styles tactiques bureau (5 onglets en bas, tiroir TOC, taille de police, mode concentré). `mobile.html` fournit une scène de prévisualisation même origine ; `post.html` maintient des URL autonomes avec sortie du mode concentré par `Esc`. |
 
 | Raccourci | Portée | Action |
@@ -96,7 +135,7 @@ flowchart LR
 | :--- | :--- |
 | **Double mode sans compilation** | HTML5 / CSS3 / JS pur déployé via `.nojekyll` ; modèle de données unifié piloté par `data/{posts-index,projects,skills}.json`. |
 | **PJAX 0 ms, Motion physique & audio 3 modes** | `js/site.js` + `js/post.js` gèrent les transitions PJAX en conservant l'instance `<audio>`. `js/motion.js` pilote `Anime.js v4.5.0` local pour des ressorts interruptibles, transitions bidirectionnelles des vues/tiroirs et bascules de thème via View Transitions. `js/audio.js` fournit les 3 pistes `Interface Drift`, l'égaliseur 12 bandes et les modes persistants **boucle titre / boucle liste / aléatoire** avec icônes SVG Lucide (MIT) et habillages distincts Classic vs Desk OS. |
-| **Trois thèmes & double habillage isolé** | Support complet de **Ceramic Light**, **OLED Obsidian** et **Machined Titanium** (polyèdre `js/signal.js`, égaliseur et studio inclus). Classic bureau (`> 900 px`) et Desk OS disposent d'habillages indépendants pour les panneaux partagés (`Ctrl+K`, audio, tiroirs). Desk OS intègre 4 icônes SVG géométriques basculant entre **Cobalt** et **Gris acier** sur 6 surfaces, plus 4 fonds d'écran WebP sans métadonnées et miniatures dynamiques. |
+| **Trois thèmes & double habillage isolé** | Support complet de **Ceramic Light**, **Volt** (carbone mat `#070809/#0E1012`, CTA vert acide `#B8FF3B` et micro-grille) et **Mono** (`R=G=B` pur `#090909/#111111`, CTA blanc `#FFFFFF` et lignes verticales calibrées), avec migration automatique `localStorage` des anciens réglages (`obsidian → volt`, `titanium → mono`). Les thèmes sombres suppriment tout flou de verre (`backdrop-filter: none`) tout en gardant portraits, avatars, illustrations et logos en couleurs naturelles, complétés par 4 teintes sémantiques sobres (émeraude / cyan / indigo / ambre) et un polyèdre 3D bicolore (`js/signal.js`). Desk OS embarque 16 icônes SVG géométriques (Cobalt en mode clair, 4 teintes fonctionnelles distinctes en Volt et Mono) et des fonds WebP sans métadonnées. |
 | **CSP stricte** | `default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'` — zéro script inline, style inline ou origine externe non autorisée. |
 | **Assainissement HTML & DOM sécurisé** | Markdown filtré par `DOMPurify 3.4.17` local (`ALLOW_DATA_ATTR: false`, `SANITIZE_NAMED_PROPS: true`). `js/desk.js` construit son DOM sans aucun `innerHTML`, les autres gabarits appliquent un échappement strict et une validation même origine, et `localStorage` vérifie les schémas (anti-pollution de prototype). `js/link-policy.js` applique `noopener noreferrer` et neutralise tout protocole non HTTP(S) via `MutationObserver`. |
 | **Polices locales & SHA-256** | `Anime.js 4.5.0`, `DOMPurify 3.4.17`, `Marked 15.0.12`, `Sveltia CMS` et 3 familles de polices (`IBM Plex Sans`, `JetBrains Mono`, `MiSans` en 224 segments) sont verrouillés localement avec empreintes SHA-256 dans [VENDORING.md](./VENDORING.md). |
@@ -189,8 +228,9 @@ StarsofDeduce.github.io/
 ├── assets/
 │   ├── audio/                  # 3 pistes originales Interface Drift (MP3 + WAV)
 │   ├── fonts/                  # IBM Plex Sans / JetBrains Mono / MiSans segmenté
-│   └── visuals/                # Personnages et visuels d'articles
-│       ├── icons/              # 8 icônes SVG double thème (Cobalt / Gris acier)
+│   └── visuals/                # Personnages, visuels d'articles & aperçus README
+│       ├── icons/              # 16 icônes SVG multi-thèmes (Cobalt / Volt / Mono 4 couleurs)
+│       ├── readme/             # 6 captures WebP d'interface sans métadonnées
 │       └── wallpapers/         # Fonds WebP clairs/sombres sans métadonnées & miniatures
 ├── tools/
 │   └── generate_original_bgm.py # Script de génération de la bande-son originale

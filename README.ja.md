@@ -8,7 +8,7 @@
 
 **StarsofDeduce 個人システムアーカイブ＆デュアルモード仮想ワークステーション — 厳格 CSP・SHA-256 固定依存・Sveltia CMS 駆動の静的サイト**
 
-<sub>ビルド不要デュアルモード構成 · デスクトップ戦術コンソール Classic＆独立モバイル · 空間ガラス Desk OS · 3 テーマ・3 曲・3 再生モード · 厳格 CSP 対応 Anime.js 4.5.0</sub>
+<sub>ビルド不要デュアルモード構成 · デスクトップ戦術コンソール Classic＆独立モバイル · エッジドロワー Desk OS · セラミックライト / マット蛍炭 Volt / 無彩色 Mono · 厳格 CSP 対応 Anime.js 4.5.0</sub>
 
 <p>
   <a href="./README.md">简体中文</a>
@@ -26,6 +26,8 @@
   <a href="https://starsofdeduce.github.io/desk.html">Desk OS</a>
   &nbsp;·&nbsp;
   <a href="https://starsofdeduce.github.io/mobile.html">モバイル検証台</a>
+  &nbsp;·&nbsp;
+  <a href="#インターフェースプレビュー">プレビュー</a>
   &nbsp;·&nbsp;
   <a href="#サイト構成">構成</a>
   &nbsp;·&nbsp;
@@ -52,7 +54,44 @@
 
 ## 概要
 
-[starsofdeduce.github.io](https://starsofdeduce.github.io/)（**S/DEDUCE · Personal Operations Directory**）のソースリポジトリです。「コード・システム・UI の交点に秩序を築く」を軸に、バンドラ不要の純粋な HTML5 / CSS3 / Vanilla JS で **デスクトップ戦術 Classic＆独立モバイル**・**空間ガラス Desk OS 仮想ワークステーション**・**同一オリジン モバイル検証台** の 3 入口を提供し、3 テーマ（セラミックライト / OLED オブシディアン / チタニウム）・中断可能な物理モーション（ローカル固定 `Anime.js v4.5.0`）・3 曲＆3 再生モード BGM・Sveltia CMS＋Cloudflare Worker によるサーバーレス執筆フローを組み込んでいます。
+[starsofdeduce.github.io](https://starsofdeduce.github.io/)（**S/DEDUCE · Personal Operations Directory**）のソースリポジトリです。「コード・システム・UI の交点に秩序を築く」を軸に、バンドラ不要の純粋な HTML5 / CSS3 / Vanilla JS で **デスクトップ戦術 Classic＆独立モバイル**・**Desk OS 仮想ワークステーション**・**同一オリジン モバイル検証台** の 3 入口を提供し、**セラミックライト（Light）/ 蛍炭（Volt）/ 無彩色（Mono）** の 3 テーマ（ダークは完全マット非ガラス＋フルカラー画像＆4 系統セマンティック配色）・中断可能な物理モーション（ローカル固定 `Anime.js v4.5.0`）・3 曲＆3 再生モード BGM・Sveltia CMS＋Cloudflare Worker によるサーバーレス執筆フローを組み込んでいます。
+
+---
+
+## インターフェースプレビュー
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-light.webp" alt="Classic デスクトップ · セラミックライト" /><br />
+      <sub><strong>Classic 戦術コンソール · セラミックライト（Ceramic Light）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-volt.webp" alt="Classic デスクトップ · 蛍炭 Volt" /><br />
+      <sub><strong>Classic 戦術コンソール · 蛍炭（Volt · マット黒＆ライムグリーン）</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-mono.webp" alt="Classic デスクトップ · 無彩色 Mono" /><br />
+      <sub><strong>Classic 戦術コンソール · 無彩色（Mono · 純無彩キャリブレーション縦線）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/classic-systems.webp" alt="ソリューション行列 · 蛍炭" /><br />
+      <sub><strong>ソリューション行列 · 左固定フィルタ欄＆セマンティック状態色</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-volt.webp" alt="Desk OS · 蛍炭 Volt" /><br />
+      <sub><strong>Desk OS · 蛍炭（エッジ自動ドロワー＋同期ヒント＋4 色独立アイコン）</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./assets/visuals/readme/desk-mono.webp" alt="Desk OS · 無彩色 Mono" /><br />
+      <sub><strong>Desk OS · 無彩色（フルビューポート作業領域＆完全マット面）</strong></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -62,7 +101,7 @@
 flowchart LR
     A["GitHub Pages<br/>静的サイト (.nojekyll)"] --> B["セキュリティ・フォント・モーション層<br/>厳格 CSP · DOMPurify · LinkPolicy · Anime.js 4.5.0"]
     B --> C1["戦術 Classic (index.html)<br/>デスクトップ戦術 5 パネル · 独立スキン · 0ms PJAX"]
-    B --> C2["Desk OS (desk.html)<br/>全面展開ウィンドウ · フローティング Dock · Tar V"]
+    B --> C2["Desk OS (desk.html)<br/>エッジ自動ドロワー · フルビューポート多窓 · Tar V"]
     B --> C3["モバイル＆直リンク閲覧<br/>900px 隔離下部タブ · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>ローカル固定資産"] --> E["CF Worker OAuth<br/>public_repo · CSRF 検証"]
     E --> F["posts/*.md &amp; data/*.json<br/>YAML Frontmatter 更新"]
@@ -75,7 +114,7 @@ flowchart LR
 | 入口 | 役割・主なインタラクション |
 | :--- | :--- |
 | **Classic アーカイブサイト**（[index.html](https://starsofdeduce.github.io/)） | デスクトップ（`> 900px`）はゲーム戦術コンソール骨格と 5 ビュー（概要・記事・ソリューション：全幅トポロジ＋左固定 `SYSTEMS LAYER` フィルタ欄＆右 2 列カード・実験端末・プロフィール）を備え、`styles/classic-tactical-*.css` で Desk OS やモバイルから完全分離。同一オリジン PJAX による途切れない音声遷移、`CAPABILITY MATRIX`（7 領域 / 25 スキル）と `BUILD LOG` を搭載。 |
-| **Desk OS 仮想デスクトップ**（[desk.html](https://starsofdeduce.github.io/desk.html)） | 空間ガラス調のマルチウィンドウ環境：**Aplomb ウィンドウ中央配置**（右揃え `<kbd>` バッジ）・**ターミナル**（Criterion / SKILL 対話）・**3 ペイン記事リーダー**・**システムマトリクス**・3 室構成の **音響＆外観スタジオ** を搭載。最大化・`Alt+G` グリッド整列・`Alt+D` 左右分割は角丸フローティング Dock の背面まで全面展開し、内部余白を自動確保。下部ショートカットガイド（Dock プレビュー時自動非表示）と自由配置アイコン永続化に対応します。 |
+| **Desk OS 仮想デスクトップ**（[desk.html](https://starsofdeduce.github.io/desk.html)） | マルチウィンドウ環境（ライトは空間ガラス／ダークは完全マット不透過）：**Aplomb ウィンドウ中央配置**（右揃え `<kbd>` バッジ）・**ターミナル**（Criterion / SKILL 対話）・**3 ペイン記事リーダー**・**システムマトリクス**・3 室構成の **音響＆外観スタジオ** を搭載。デスクトップではトップバーと Dock が上下端の微細ハンドルへ自動収納され、ポインタ接近やフォーカスで滑らかに展開、下部ショートカットガイドは Dock とフレーム同期で上下連動します。最大化・`Alt+G`・`Alt+D` は全画面をフル活用し、グローバルコマンドボタンの一体モーションと自由配置アイコン永続化に対応します。 |
 | **モバイル＆直リンク閲覧**（[mobile.html](https://starsofdeduce.github.io/mobile.html) / `post.html`） | `<= 900px` モバイルはデスクトップ戦術スタイルの影響を受けず独立動作（5 タブ下部ナビ・目次ドロワー・文字サイズ＆集中モード）。`mobile.html` は同一オリジン実機検証台、`post.html` は記事直リンク閲覧と `Esc` 集中モード終了に対応します。 |
 
 | ショートカット | 対象 | 機能 |
@@ -96,7 +135,7 @@ flowchart LR
 | :--- | :--- |
 | **ビルド不要デュアルモード構成** | `.nojekyll` 付きで GitHub Pages へそのまま配信。`data/{posts-index,projects,skills}.json` を両モード共通データソースとして利用。 |
 | **0ms PJAX・物理モーション・3 モード音響** | `js/site.js` + `js/post.js` で同一オリジン PJAX 遷移を処理（`<audio>` を維持したまま 1 クリック遷移）。`js/motion.js` がローカル固定の `Anime.js v4.5.0` を統合し、中断可能なスプリング物理・双方向ビュー/モーダル遷移・View Transitions テーマ切替を実現。`js/audio.js` は `Interface Drift` オリジナル 3 曲、12 バンド EQ に加え、永続化対応の **1 曲リピート / リスト循環 / シャッフル** を MIT ライセンスの Lucide インライン SVG（Classic 戦術バー / Desk OS ガラスピル別スキン）で提供。 |
-| **3 テーマ＆デュアルスキン完全分離** | **セラミックライト**・**OLED オブシディアン**・**チタニウム** の 3 テーマに対応（擬似 3D 多面体シグナル `js/signal.js`・EQ 連動）。デスクトップ Classic（`> 900px`）と Desk OS で `Ctrl+K` パレットや音響ドロワーのスキンを完全分離。Desk OS は 4 種の幾何ポリゴン SVG アプリアイコン（コバルト / スチールスレート動的切替）とメタデータ除去済 WebP 壁紙 4 種を搭載。 |
+| **3 テーマ＆デュアルスキン完全分離** | **セラミックライト**・**蛍炭（Volt：マット `#070809/#0E1012`＋ライム `#B8FF3B` 主 CTA＋微細グリッド）**・**無彩色（Mono：純 `R=G=B` `#090909/#111111`＋純白 `#FFFFFF` 主 CTA＋縦キャリブレーション線）** に対応し、旧 `localStorage` 設定（`obsidian → volt`、`titanium → mono`）を自動移行。ダーク 2 種は `backdrop-filter: none` で安っぽい半透明ぼかしを排しつつ、立ち絵・アバター・ロゴは自然なフルカラーを維持し、4 系統セマンティック色（エメラルド／シアン／インディゴ／アンバー）と 2 層配色の 3D 多面体（`js/signal.js`）を備えます。Desk OS はテーマ連動の幾何 SVG アプリアイコン（ライトはコバルト、ダークは機能別 4 色：`app-*-volt.svg` / `app-*-mono.svg`）とメタデータ除去済 WebP 壁紙を搭載。 |
 | **厳格 CSP（インライン全面禁止）** | `default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'` を全ページで強制。 |
 | **HTML 無害化＆安全な DOM 構築** | Markdown 描画はローカル固定の `DOMPurify 3.4.17`（`ALLOW_DATA_ATTR: false`・`SANITIZE_NAMED_PROPS: true`）を経由。`js/desk.js` は `innerHTML` ゼロで DOM 構築し、他モジュールも厳格エスケープと同一オリジン検証、および `localStorage` スキーマ検証を実施。`js/link-policy.js`（`MutationObserver`）が外部リンクへ `noopener noreferrer` を付与し非 HTTP(S) スキームを無効化。 |
 | **ローカルフォント＆SHA-256 固定** | `Anime.js 4.5.0`・`DOMPurify 3.4.17`・`Marked 15.0.12`・`Sveltia CMS` および 3 書体（`IBM Plex Sans`・`JetBrains Mono`・224 分割 `MiSans`）をすべてリポジトリ内に格納し、[VENDORING.md](./VENDORING.md) で SHA-256 ハッシュを管理。 |
@@ -189,8 +228,9 @@ StarsofDeduce.github.io/
 ├── assets/
 │   ├── audio/                  # Interface Drift オリジナル 3 曲（MP3 + WAV）
 │   ├── fonts/                  # IBM Plex Sans / JetBrains Mono / MiSans 分割フォント
-│   └── visuals/                # 立ち絵・記事ビジュアル
-│       ├── icons/              # 8 枚の 2 テーマ対応 SVG アイコン（コバルト / スチール）
+│   └── visuals/                # 立ち絵・記事ビジュアル・README プレビュー画像
+│       ├── icons/              # 16 枚のテーマ別幾何 SVG アプリアイコン（コバルト / Volt / Mono 機能別 4 色）
+│       ├── readme/             # 6 枚のメタデータ除去済 WebP プレビュー画像
 │       └── wallpapers/         # 明暗 2 版メタデータ除去済 WebP 壁紙＆サムネイル
 ├── tools/
 │   └── generate_original_bgm.py # オリジナル BGM 生成スクリプト
