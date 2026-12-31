@@ -59,8 +59,8 @@
   body.classic-page:not(.desk-page) #system-drawer::backdrop {
     background: radial-gradient(ellipse at 50% 36%, rgb(5 11 26 / 22%), rgb(2 6 18 / 60%));
     backdrop-filter: blur(6px) saturate(75%);
-    transition: opacity 150ms ease-out;
-    transition: opacity 150ms ease-out, display 150ms allow-discrete, overlay 150ms allow-discrete;
+    transition: opacity 120ms ease-out;
+    transition: opacity 120ms ease-out, display 120ms allow-discrete, overlay 120ms allow-discrete;
   }
 
   :root[data-theme="dark"] body.classic-page:not(.desk-page) #cmd-palette::backdrop,
@@ -185,7 +185,7 @@
     border-bottom-color: var(--hud-rule);
     border-radius: 2px;
     box-shadow: none;
-    transition: background 140ms, border-color 140ms, transform 140ms;
+    transition: transform 140ms var(--sd-ease);
   }
 
   body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item::before,
@@ -563,7 +563,7 @@
     background: var(--hud-tint);
     color: var(--hud-ink);
     box-shadow: none;
-    transition: background-color 140ms, color 140ms, border-color 140ms;
+    transition: transform 140ms var(--sd-ease), scale var(--sd-feedback) var(--sd-ease);
   }
 
   body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-primary,

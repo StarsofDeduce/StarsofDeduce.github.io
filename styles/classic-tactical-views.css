@@ -229,7 +229,7 @@
   }
   body.classic-page #intel #archive-tags.is-expanded { max-height: none; }
   body.classic-page #intel #archive-tags::-webkit-scrollbar { display: block; }
-  body.classic-page #intel #archive-tags::before { content: none; }
+  body.classic-page #intel #archive-tags > .sd-glide-pill { display: none; }
   body.classic-page #intel #archive-tags .filter-pill {
     display: flex;
     align-items: center;
@@ -324,7 +324,7 @@
     right: 18px;
     translate: 0 -50%;
     color: var(--muted);
-    transition: translate 160ms, color 160ms;
+    transition: translate 150ms var(--sd-ease);
   }
   body.classic-page #intel .forum-row:is(:hover, :focus-visible) .forum-index::after {
     color: var(--signal);
@@ -443,7 +443,7 @@
     border-radius: 3px;
     background: var(--plate);
     box-shadow: 0 0 0 4px var(--wash-signal), 0 0 18px var(--trace);
-    transition: scale 160ms, box-shadow 160ms;
+    transition: scale 150ms var(--sd-ease);
   }
   body.classic-page #systems .topology-node::after {
     inset: 17px;

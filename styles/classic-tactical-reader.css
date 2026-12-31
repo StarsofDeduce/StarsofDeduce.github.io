@@ -34,7 +34,7 @@
   @media (min-width: 921px), (min-height: 541px) {
     body.classic-page.article-page {
       --reader-ease: cubic-bezier(.22, 1, .36, 1);
-      --reader-motion: 260ms var(--reader-ease);
+      --reader-motion: 180ms var(--reader-ease);
       --reader-gap: clamp(24px, 2.7vw, 40px);
       --reader-inset: clamp(30px, 5vh, 54px);
       --reader-plate: var(--sd-surface-solid);
@@ -51,7 +51,6 @@
       padding-top: var(--reader-inset);
     }
     body.classic-page.article-page .article-document { grid-column: 2; grid-row: 1; }
-    body.classic-page.article-page .article-stage[aria-busy] .article-foot { visibility: hidden; }
     body.classic-page.article-page .article-rail {
       grid-column: 1;
       margin-right: var(--reader-gap);
@@ -405,7 +404,6 @@
       body.classic-page.article-page .article-stage {
         width: min(100% - 64px, 1050px);
         grid-template-columns: minmax(0, 2fr) 72% minmax(0, 0fr);
-        transition: grid-template-columns var(--reader-motion);
       }
       body.classic-page.article-page.is-focus-mode .article-stage {
         width: min(100% - 64px, 1050px);

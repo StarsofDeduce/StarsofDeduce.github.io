@@ -15,7 +15,7 @@ tags: [Python, PySide6, Windows, Win32]
 
 **Aplomb · 从容** 就从这个细节出发。它是一款面向 Windows 10 / 11 的轻量窗口居中工具，常驻系统托盘，用三个全局快捷键完成当前窗口、指定窗口或全部窗口的整理。
 
-![Aplomb 深色设置界面](./assets/visuals/posts/aplomb-general-dark.png)
+![Aplomb 深色设置界面](./assets/visuals/posts/aplomb-general-dark.webp)
 
 项目名 Aplomb 在法语中有“沉稳自若”的含义，在建筑语境中也指向铅垂与对中。这个名字恰好概括了它的目标：不改变工作流，只在需要时把窗口摆正。
 
@@ -46,7 +46,7 @@ Aplomb 不只使用 `GetWindowRect`，还会通过 `DwmGetWindowAttribute` 读�
 
 选择器采用类似 Alt-Tab 的缩略图布局，可以按窗口标题或进程名过滤，也支持方向键、Enter、Esc 和 `Ctrl + 点击` 多选。缩略图尚未准备好时，界面会先显示程序图标，不让图像抓取阻塞主要操作。
 
-![Aplomb 窗口选择器](./assets/visuals/posts/aplomb-picker-dark.png)
+![Aplomb 窗口选择器](./assets/visuals/posts/aplomb-picker-dark.webp)
 
 全局快捷键由 Win32 `RegisterHotKey` 驱动，并使用 `MOD_NOREPEAT` 抑制按住按键时的重复触发。Qt 原生事件过滤器只处理目标 Windows 消息，并按消息标识与时间去重；因此工具不需要持续轮询窗口列表。
 

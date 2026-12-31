@@ -85,6 +85,7 @@
   function change(reason) {
     if (reduced()) {
       resetPointers();
+      finishView?.();
       // A suspended page cannot paint another frame. Complete only the current
       // requests, just like calls made with reduced motion already enabled.
       for (const keyed of [...runs.values()]) {
@@ -96,8 +97,49 @@
     }));
   }
 
-  const adapter = animation => ({ stop: () => animation.cancel(), finished: animation.then(() => undefined) });
+  const playback = animation => ({ stop: () => animation.cancel(), finished: animation.finished });
   const pills = new WeakMap();
+  const glideDuration = 220, steps = 48;
+  const curves = new Map();
+  // Anime's ease spans the entire decay tail. Sample its visible portion once
+  // and hand the curve to the compositor with an explicit wall-clock duration.
+  function spring(duration, bounce) {
+    const key = duration + ':' + bounce;
+    if (!curves.has(key)) {
+      const { ease } = window.anime.spring({ duration, bounce });
+      const samples = Array.from({ length: steps + 1 }, (_, i) =>
+        i === steps ? 1 : +ease(.65 * i / steps).toFixed(6));
+      curves.set(key, { samples, easing: `linear(${samples})` });
+    }
+    return curves.get(key);
+  }
+
+  // Read the compositor clock only on retarget. Interpolate the exact segment
+  // on screen to recover position and velocity in px/ms for all four axes.
+  function glideFrames({ target: start, path, animation }, target) {
+    let from = start;
+    const speed = [0, 0, 0, 0];
+    if (animation) {
+      const t = Math.min(steps, (animation.currentTime || 0) * steps / glideDuration);
+      const i = Math.min(steps - 1, Math.floor(t));
+      from = path[i].map((v, axis) => {
+        const delta = path[i + 1][axis] - v;
+        speed[axis] = delta * steps / glideDuration;
+        return v + (t - i) * delta;
+      });
+    }
+    return spring(glideDuration, .12).samples.map((progress, i) => {
+      const t = i / steps;
+      // Preserve the exact first segment slope after sampling. The incoming
+      // speed then decays quickly enough to handle a full reversal.
+      const carry = glideDuration * t * (1 - t) ** 8;
+      return from.map((v, axis) => {
+        const value = i === 1 && animation ? v + speed[axis] * glideDuration / steps :
+          v + (target[axis] - v) * progress + speed[axis] * carry;
+        return axis < 2 ? value : Math.max(1, value);
+      });
+    });
+  }
 
   function glidePill(container, activeEl, pillEl = container?.querySelector(':scope > .sd-glide-pill')) {
     if (!container) return;
@@ -116,34 +158,33 @@
     }
     const box = container.getBoundingClientRect();
     // Work in the scroll container's padding box, including fractional tab widths.
-    const target = {
-      x: rect.left - box.left + container.scrollLeft - container.clientLeft,
-      y: rect.top - box.top + container.scrollTop - container.clientTop,
-      width: rect.width, height: rect.height
-    };
+    const target = [
+      rect.left - box.left + container.scrollLeft - container.clientLeft,
+      rect.top - box.top + container.scrollTop - container.clientTop,
+      rect.width, rect.height
+    ];
     const previous = pills.get(pillEl);
-    if (previous?.target && !pillEl.hidden && !reduced() &&
-        Object.keys(target).every(k => previous.target[k] === target[k])) return;
-    // The animated object is also the source of truth for the next retarget.
-    const position = previous?.position ?? { ...target };
-    const paint = () => {
-      pillEl.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
-      pillEl.style.width = `${position.width}px`;
-      pillEl.style.height = `${position.height}px`;
-    };
-    const settle = () => {
-      Object.assign(position, target);
-      pills.set(pillEl, { position, target });
-      paint();
-    };
+    if (previous && !pillEl.hidden && !reduced() &&
+        target.every((value, i) => previous.target[i] === value)) return;
+    const path = previous && !reduced() && window.anime?.spring && pillEl.animate &&
+      glideFrames(previous, target);
+    cancel('glide', pillEl);
     pillEl.hidden = false;
-    if (!previous) return settle();
-    return play('glide', pillEl, anime => {
-      pills.set(pillEl, { position, target });
-      return adapter(anime.animate(position, {
-        ...target, duration: 360, ease: anime.spring({ duration: 360, bounce: .14 }).ease, onUpdate: paint
-      }));
-    }, settle, () => pills.set(pillEl, { position }));
+    // Commit the destination box once. The inverse transform restores the
+    // current pose, so every subsequent frame, including landing, is layout-free.
+    const [x, y, width, height] = target;
+    if (previous?.target[2] !== width) pillEl.style.width = width + 'px';
+    if (previous?.target[3] !== height) pillEl.style.height = height + 'px';
+    pillEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    const settle = () => pills.set(pillEl, { target });
+    if (!path) return settle();
+    return play('glide', pillEl, () => {
+      const animation = pillEl.animate(path.map(([left, top, w, h]) => ({
+        transform: `translate3d(${left}px, ${top}px, 0) scale(${w / width}, ${h / height})`
+      })), { duration: glideDuration, easing: 'linear' });
+      pills.set(pillEl, { target, path, animation });
+      return playback(animation);
+    }, settle, settle);
   }
 
   function finishReveal(el, transform = '', opacity = '') {
@@ -153,41 +194,32 @@
     el.style.removeProperty('--sd-arrival');
   }
 
-  // Anime interpolates matching numeric components. Keep the browser's whole
-  // matrix on handoff, including any rotation or non-uniform scale.
-  function pose(x, y, scale, source = '') {
-    if (source.startsWith('matrix3d(')) {
-      return `matrix3d(${scale},0,0,0,0,${scale},0,0,0,0,1,0,${x},${y},0,1)`;
-    }
-    if (source.startsWith('matrix(')) return `matrix(${scale},0,0,${scale},${x},${y})`;
-    return `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
-  }
+  const pose = (x, y, scale) => `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
 
-  // Entrances, exits and staggered items share a slot. The marker survives a
-  // cancellation so even a separate cancelWithin() followed by a reversal can
-  // start at the rendered pose. Only a fresh entrance needs priming.
-  function fade(el, { x = 0, y = 0, scale = 1, duration, delay = 0, bounce, ease, out = false }) {
+  // Keep the current frame only on a reversal. A new entrance, an interrupted
+  // exit and a delayed card all use the same cancellable slot.
+  function fade(el, { x = 0, y = 0, scale = 1, duration, delay = 0, bounce = .1, out = false }) {
     let stop;
     const finished = new Promise(resolve => {
-      stop = play('reveal', el, anime => {
+      stop = play('reveal', el, () => {
         const live = out || el.classList.contains('sd-revealing');
         const style = live && getComputedStyle(el);
-        const state = {
-          pose: live ? (style.transform === 'none' ? pose(0, 0, 1) : style.transform) : pose(x, y, scale),
-          alpha: live ? Number(style.opacity) : 0
-        };
-        const paint = () => {
-          el.style.transform = state.pose;
-          el.style.opacity = String(Math.max(0, Math.min(1, state.alpha)));
-        };
+        const start = live ? { transform: style.transform, opacity: style.opacity } :
+          { transform: pose(x, y, scale), opacity: 0 };
+        const end = { transform: out ? pose(x, y, scale) : pose(0, 0, 1), opacity: out ? 0 : 1 };
         el.style.setProperty('--sd-arrival', '0px');
         el.classList.add('sd-revealing');
-        paint();
-        return adapter(anime.animate(state, {
-          pose: out ? pose(x, y, scale, state.pose) : pose(0, 0, 1, state.pose),
-          alpha: out ? 0 : 1, duration, delay,
-          ease: ease ?? anime.spring?.({ duration, bounce }).ease ?? 'outExpo', onUpdate: paint
-        }));
+        const animation = el.animate([start, end], {
+          duration, delay, fill: 'backwards',
+          easing: out ? 'cubic-bezier(.32,0,.67,0)' : spring(duration, bounce).easing
+        });
+        return {
+          finished: animation.finished,
+          stop() {
+            try { if (el.isConnected && !reduced()) animation.commitStyles(); }
+            finally { animation.cancel(); }
+          }
+        };
       }, () => {
         if (out) finishReveal(el, pose(x, y, scale), '0');
         else finishReveal(el);
@@ -197,63 +229,51 @@
     return { stop, finished };
   }
 
-  function animateIn(el, { x = 0, y = 14, scale = .985, duration = 280, delay = 0, bounce = .12 } = {}) {
+  function animateIn(el, { x = 0, y = 8, scale = .98, duration = 190, delay = 0, bounce = .1 } = {}) {
     if (!el?.style) return Promise.resolve(false);
     return fade(el, { x, y, scale, duration, delay, bounce }).finished;
   }
 
-  function animateOut(el, { x = 0, y = -8, scale = .985, duration = 150 } = {}) {
+  function animateOut(el, { x = 0, y = -6, scale = .98, duration = 120 } = {}) {
     if (!el?.style) return Promise.resolve(false);
-    return fade(el, { x, y, scale, duration, ease: 'outCubic', out: true }).finished;
+    return fade(el, { x, y, scale, duration, out: true }).finished;
   }
 
   function revealStagger(elements, {
-    distance = 12, x = 0, y = distance, duration = 280, stagger = 36, delay = 0, scale = 1
+    distance = 8, x = 0, y = distance, duration = 180, stagger = 16, delay = 0, scale = 1
   } = {}) {
     const items = Array.from(elements).filter(el => el?.style);
     const effects = items.map((el, i) => fade(el, {
-      x, y, scale, duration, delay: delay + stagger * i, ease: 'outExpo'
+      x, y, scale, duration, delay: delay + Math.min(80, stagger * i)
     }));
     return () => effects.forEach(effect => effect.stop());
   }
 
-  function countTo(el, targetValue, { duration = 420, pad = 0 } = {}) {
+  function countTo(el, targetValue, { duration = 160, pad = 0 } = {}) {
     if (!el || !Number.isFinite(Number(targetValue))) return;
     const target = Math.round(Number(targetValue));
-    const state = { value: parseInt(el.textContent.replace(/,/g, ''), 10) || 0 };
-    const write = value => {
-      const n = Math.round(value);
-      const text = (n < 0 ? '-' : '') + String(Math.abs(n)).padStart(pad, '0');
-      if (el.textContent !== text) el.textContent = text;
-    };
-    if (state.value === target) {
-      cancel('count', el);
-      return write(target);
-    }
-    return play('count', el, anime => {
-      write(state.value);
-      return adapter(anime.animate(state, {
-        value: target, duration, ease: 'outExpo', onUpdate: () => write(state.value)
-      }));
-    }, () => write(target));
+    const text = (target < 0 ? '-' : '') + String(Math.abs(target)).padStart(pad, '0');
+    if (el.textContent === text) return;
+    // Switch the channel number once. Rolling the label avoids reshaping the
+    // text and laying out the entire top bar on every intermediate integer.
+    const y = target < parseInt(el.textContent, 10) ? -5 : 5;
+    el.textContent = text;
+    return play('count', el, () => {
+      const animation = el.animate([
+        { transform: pose(0, y, 1), opacity: .35 }, { transform: pose(0, 0, 1), opacity: 1 }
+      ], { duration: Math.min(duration, 160), easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return playback(animation);
+    });
   }
 
   function sweep(el) {
-    const clear = () => {
-      el.style.transform = '';
-      el.style.opacity = '';
-    };
-    return play('scan', el, anime => {
-      const state = { progress: 0 };
-      const paint = () => {
-        el.style.transform = `scaleX(${state.progress})`;
-        el.style.opacity = String(.65 * Math.sin(Math.PI * state.progress));
-      };
-      paint();
-      return adapter(anime.animate(state, {
-        progress: 1, duration: 350, ease: 'outQuad', onUpdate: paint
-      }));
-    }, clear, clear);
+    return play('scan', el, () => {
+      const animation = el.animate([
+        { transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(.55)', opacity: .65 },
+        { transform: 'scaleX(1)', opacity: 0 }
+      ], { duration: 260, easing: 'ease-out' });
+      return playback(animation);
+    });
   }
 
   const panelItems = '[data-spotlight-card], .dossier-band > *, .system-card, .intel-item, .identity-card';
@@ -299,7 +319,7 @@
     try {
       if (scanEl) job.stopScan = sweep(scanEl);
       if (fromEl !== toEl) {
-        job.effect = fade(fromEl, { out: true, x: -14 * direction, duration: 130, ease: 'outCubic' });
+        job.effect = fade(fromEl, { out: true, x: -8 * direction, duration: 80 });
         if (!await job.effect.finished || token !== panelToken) return false;
       }
       job.visible = toEl;
@@ -317,8 +337,8 @@
           if (children.length === 8) break;
         }
       }
-      job.effect = fade(toEl, { x: 16 * direction, duration: 240, ease: 'outQuint' });
-      revealStagger(children, { distance: 10, duration: 260, stagger: 28, delay: 30 });
+      job.effect = fade(toEl, { x: 10 * direction, duration: 180 });
+      revealStagger(children);
       return await job.effect.finished && token === panelToken;
     } finally {
       // A later navigation owns its own cleanup, even on a reentrant midpoint.
@@ -336,9 +356,11 @@
     const root = document.documentElement;
     const previous = new Map();
     const classes = className.split(/\s+/).filter(name => name && !root.classList.contains(name));
+    let transition;
     const cleanup = () => {
       if (finishView !== cleanup) return;
       finishView = null;
+      transition?.skipTransition();
       if (classes.length) root.classList.remove(...classes);
       for (const [name, value] of previous) root.style.setProperty(name, value);
     };
@@ -356,7 +378,7 @@
         root.style.setProperty(name, `${value}px`);
       }
       if (classes.length) root.classList.add(...classes);
-      const transition = document.startViewTransition(mutate);
+      transition = document.startViewTransition(mutate);
       // Skipping a snapshot rejects ready, including when a second click wins.
       transition.ready?.catch(() => {});
       transition.updateCallbackDone?.catch(() => {});
@@ -381,6 +403,30 @@
   const parallaxStages = new WeakMap();
   const displaced = new Set();
 
+  // A single delegated scroll listener also covers nested scrollers. Each
+  // effect observes only its hovered element and frees it on leave or teardown.
+  let viewportRevision = 0;
+  const invalidate = () => { viewportRevision++; };
+  document.addEventListener('scroll', invalidate, { capture: true, passive: true });
+  window.addEventListener('resize', invalidate, { passive: true });
+  function pointerBounds() {
+    let target, rect, revision;
+    const resize = window.ResizeObserver && new ResizeObserver(() => { rect = null; });
+    return el => {
+      if (el !== target) {
+        resize?.disconnect();
+        target = el;
+        rect = null;
+        if (el) resize?.observe(el);
+      }
+      if (el && (!rect || revision !== viewportRevision)) {
+        rect = el.getBoundingClientRect();
+        revision = viewportRevision;
+      }
+      return rect;
+    };
+  }
+
   function bindParallax(stageEl, layers = []) {
     if (!stageEl?.addEventListener) return () => {};
     parallaxStages.get(stageEl)?.();
@@ -388,7 +434,8 @@
       el, depthX, depthY, x: 0, y: 0
     }));
     if (!items.length) return () => {};
-    let frame = 0, targetX = 0, targetY = 0, pointer;
+    const bounds = pointerBounds();
+    let frame = 0, targetX = 0, targetY = 0, pointer, lastTime;
     // A stage may be removed while the pointer is resting off-center.
     const handle = typeof WeakRef === 'function' ? new WeakRef(reset) : { deref: () => reset };
     const enabled = () => wide.matches && canTrack() && stageEl.isConnected;
@@ -399,6 +446,8 @@
       if (root && !within(root, stageEl)) return;
       if (frame) cancelAnimationFrame(frame);
       frame = targetX = targetY = 0;
+      bounds();
+      lastTime = null;
       pointer = null;
       if (!displaced.delete(handle)) return;
       for (const item of items) {
@@ -407,11 +456,11 @@
         item.inline = undefined;
       }
     }
-    function draw() {
+    function draw(now) {
       frame = 0;
       if (!enabled()) return reset();
       if (pointer) {
-        const rect = stageEl.getBoundingClientRect();
+        const rect = bounds(stageEl);
         if (!rect.width || !rect.height) return reset();
         const axis = fraction => Math.max(-1, Math.min(1, 2 * fraction - 1));
         targetX = axis((pointer.clientX - rect.left) / rect.width);
@@ -426,16 +475,18 @@
           item.base = transform === 'none' ? '' : transform;
         }
       }
+      const damping = 1 - Math.exp(-(lastTime ? Math.min(now - lastTime, 50) : 16) / 68);
       let moving = false;
       for (const item of items) {
         const dx = targetX * item.depthX - item.x;
         const dy = targetY * item.depthY - item.y;
         const settled = Math.abs(dx) < .05 && Math.abs(dy) < .05;
-        item.x += dx * (settled ? 1 : .11);
-        item.y += dy * (settled ? 1 : .11);
+        item.x += dx * (settled ? 1 : damping);
+        item.y += dy * (settled ? 1 : damping);
         moving ||= !settled;
         item.el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) ${item.base}`;
       }
+      lastTime = moving ? now : null;
       if (moving) schedule();
       else if (!targetX && !targetY) reset();
     }
@@ -446,6 +497,7 @@
       schedule();
     }
     function leave() {
+      bounds();
       if (!displaced.has(handle)) return;
       pointer = null;
       targetX = targetY = 0;
@@ -453,12 +505,14 @@
     }
     function cleanup() {
       reset();
+      stageEl.removeEventListener('pointerenter', move);
       stageEl.removeEventListener('pointermove', move);
       stageEl.removeEventListener('pointerleave', leave);
       stageEl.removeEventListener('pointercancel', leave);
       if (parallaxStages.get(stageEl) === cleanup) parallaxStages.delete(stageEl);
     }
     parallaxStages.set(stageEl, cleanup);
+    stageEl.addEventListener('pointerenter', move, { passive: true });
     stageEl.addEventListener('pointermove', move, { passive: true });
     stageEl.addEventListener('pointerleave', leave, { passive: true });
     stageEl.addEventListener('pointercancel', leave, { passive: true });
@@ -467,7 +521,10 @@
 
   const pulls = new WeakMap();
   function pull(el, x, y) {
-    pulls.set(el, { x, y });
+    let offset = pulls.get(el);
+    if (!offset) pulls.set(el, offset = {});
+    offset.x = x;
+    offset.y = y;
     el.style.setProperty('--sd-pull-x', `${x}px`);
     el.style.setProperty('--sd-pull-y', `${y}px`);
   }
@@ -480,28 +537,32 @@
       el.style.removeProperty('--sd-pull-y');
     };
     if (instant || !canTrack()) return clear();
-    play('magnet', el, anime => adapter(anime.animate(offset, {
-      x: 0, y: 0, duration: 420, ease: anime.spring({ duration: 420, bounce: .26 }).ease,
-      onUpdate: () => pull(el, offset.x, offset.y)
-    })), clear, () => { if (!canTrack() || closing.size) clear(); });
+    play('magnet', el, () => {
+      const animation = el.animate([
+        { translate: offset.x + 'px ' + offset.y + 'px' }, { translate: '0px 0px' }
+      ], { duration: 210, easing: spring(210, .12).easing });
+      return playback(animation);
+    }, clear, () => { if (!canTrack() || closing.size) clear(); });
   }
 
-  // Delegation covers new cards after swaps and filter changes. Keep at most
-  // one layout read per frame per effect, even when callers bind a subtree again.
+  // Track one delegated target per effect. The hot path only writes the newest
+  // pointer coordinates, even on high polling-rate devices.
   function pointerEffect(selector, move, leave) {
     const roots = new WeakSet();
+    const bounds = pointerBounds();
     let current, x, y, frame;
     function stop(root, instant = true) {
       if (!current || (root && !within(root, current))) return;
       cancelAnimationFrame(frame);
       frame = 0;
+      bounds();
       leave(current, instant);
       current = null;
     }
     function paint() {
       frame = 0;
       if (!current?.isConnected || !canTrack()) return stop();
-      const rect = current.getBoundingClientRect();
+      const rect = bounds(current);
       if (!rect.width || !rect.height) return stop();
       move(current, x - rect.left, y - rect.top, rect);
     }
@@ -521,6 +582,7 @@
     function bind(root = document) {
       if (!root?.addEventListener || roots.has(root) || roots.has(root.getRootNode?.())) return;
       roots.add(root);
+      root.addEventListener('pointerover', track, { passive: true });
       root.addEventListener('pointermove', track, { passive: true });
       root.addEventListener('pointerout', out, { passive: true });
       root.addEventListener('pointerleave', event => {
@@ -531,7 +593,7 @@
     bind();
     return { bind, stop };
   }
-  const spots = pointerEffect('.sd-spotlight, [data-spotlight-card]', (el, x, y) => {
+  const spots = pointerEffect(':root:not([data-theme="dark"]) :is(.sd-spotlight, [data-spotlight-card])', (el, x, y) => {
     el.style.setProperty('--mx', `${x}px`);
     el.style.setProperty('--my', `${y}px`);
     if (!el.classList.contains('sd-lit')) el.classList.add('sd-lit');
@@ -553,6 +615,37 @@
   wide.addEventListener('change', () => resetPointers());
   fine.addEventListener('change', () => resetPointers());
   window.addEventListener('blur', () => resetPointers());
+
+  // Intersection changes and document visibility are independent. Observe
+  // each decoration only while mounted, including newly rendered audio rows.
+  const decorations = '.sd-beam-pill, .feature-card.flagship, .status-pulse, .audio-track';
+  const root = document.documentElement;
+  function pauseDecorations() {
+    root.classList.toggle('sd-paused', document.hidden || suspended);
+  }
+  pauseDecorations();
+  document.addEventListener('sod:motionchange', pauseDecorations);
+  document.addEventListener('sod:themechange', () => spots.stop());
+  if (window.IntersectionObserver) {
+    const visibility = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        target.classList.toggle('sd-offscreen', !isIntersecting);
+      }
+    });
+    const update = el => el.isConnected ? visibility.observe(el) : visibility.unobserve(el);
+    const observe = node => {
+      if (node.nodeType !== 1) return;
+      if (node.matches(decorations)) update(node);
+      if (node.firstElementChild) node.querySelectorAll(decorations).forEach(update);
+    };
+    observe(root);
+    new MutationObserver(records => {
+      for (const { addedNodes, removedNodes } of records) {
+        for (const node of removedNodes) observe(node);
+        for (const node of addedNodes) observe(node);
+      }
+    }).observe(root, { childList: true, subtree: true });
+  }
 
   window.SDMotion = {
     reduced, play, cancel, cancelWithin, glidePill, revealStagger, animateIn, animateOut,

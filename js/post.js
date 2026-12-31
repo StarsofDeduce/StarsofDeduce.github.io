@@ -97,9 +97,10 @@
 
   const entranceTargets = [content, metaBox, toc];
   function revealArticle() {
-    if (!desktopReader.matches || reducedMotion.matches) return;
+    // The shared route spring already moves the whole stage on a fast response.
+    if (!desktopReader.matches || reducedMotion.matches || stage.classList.contains('sd-revealing')) return;
     for (const target of entranceTargets) {
-      window.SDMotion?.animateIn?.(target, { y: 10, scale: 1, duration: 240, bounce: 0 });
+      window.SDMotion?.animateIn?.(target, { y: 6, scale: 1, duration: 180, bounce: .1 });
     }
   }
 
@@ -192,8 +193,22 @@
   });
 
   function setFocus(enabled) {
+    const animate = desktopReader.matches && innerWidth <= 1200 && !reducedMotion.matches &&
+      document.body.classList.contains('is-content-ready');
+    const article = content.parentElement;
+    const left = animate && article.getBoundingClientRect().left;
     let focused;
     preserveAnchor(() => { focused = document.body.classList.toggle('is-focus-mode', Boolean(enabled)); });
+    if (animate) {
+      window.SDMotion?.cancel('reader-focus', article);
+      const dx = left - article.getBoundingClientRect().left;
+      if (dx) window.SDMotion?.play('reader-focus', article, () => {
+        const shift = article.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'none' }], {
+          duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)'
+        });
+        return { stop: () => shift.cancel(), finished: shift.finished };
+      });
+    }
     focusButtons.forEach(button => {
       button.setAttribute('aria-pressed', String(focused));
       if (button.id === 'focus-toggle') button.querySelector('span').textContent = focused ? '退出专注' : '专注';
@@ -221,7 +236,7 @@
     // Interpolate ink only. Animating font-size would rewrap the page on every frame.
     if (changing && !reducedMotion.matches) {
       window.SDMotion?.play?.('reader-type', content, () => {
-        const fade = content.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        const fade = content.animate([{ opacity: .78 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(.2,.8,.2,1)' });
         return { stop: () => fade.cancel(), finished: fade.finished };
       }, () => {});
     }
@@ -229,7 +244,7 @@
   }
 
   window.SodPost = {
-    get origin() { return origin; }, loadArticle, closeArticle,
+    get origin() { return origin; }, prepareArticle, cancelPreparation, loadArticle, closeArticle,
     toggleFocus, setFocus, setFontSize, getFontSize: () => fontSize
   };
   fontButtons.forEach(button => button.addEventListener('click', () => setFontSize(button.dataset.fontSize)));
@@ -356,8 +371,7 @@
       const y = item.offsetTop;
       list.style.setProperty('--toc-center', (y + height / 2) + 'px');
       list.style.setProperty('--toc-y', y + 'px');
-      list.style.setProperty('--toc-height', height + 'px');
-      if (list === toc && desktopReader.matches) list.style.setProperty('--toc-span', String(height));
+      list.style.setProperty('--toc-span', String(height));
     }
   }
 
@@ -600,6 +614,7 @@
   }
 
   function showError(error) {
+    nextArticle.hidden = true;
     const box = element('div', null, 'article-error');
     const link = element('a', '返回档案目录');
     link.href = './#intel';
@@ -661,11 +676,10 @@
     if (siteMenu.open) siteMenu.close();
     document.body.classList.remove('is-content-ready', 'is-focus-mode', 'is-font-sm', 'is-font-md', 'is-font-lg');
     for (const node of [content, toc, mobileToc, related, pager, metaBox]) node.replaceChildren();
-    toc.style.removeProperty('--toc-span');
     for (const list of [toc, mobileToc]) {
       list.style.removeProperty('--toc-center');
       list.style.removeProperty('--toc-y');
-      list.style.removeProperty('--toc-height');
+      list.style.removeProperty('--toc-span');
     }
     progress.style.transform = 'scaleX(0)';
     state.textContent = 'SCROLL / 000%';
@@ -677,11 +691,32 @@
     if (notify && closed) emitReader('closed', closed);
   }
 
+  // Fetch on navigation intent, while the outgoing panel is still visible.
+  // The winning midpoint takes ownership of the request and the abort signal.
+  let preparation;
+  function cancelPreparation() {
+    preparation?.controller.abort();
+    preparation = null;
+  }
+  function prepareArticle(id) {
+    if (preparation?.id === id) return;
+    cancelPreparation();
+    if (!validId(id)) return;
+    const controller = new AbortController();
+    const markdown = get('./posts/' + id + '.md', controller.signal).then(response => response.text());
+    markdown.catch(() => {}); // A superseded route has no awaiting reader.
+    preparation = { id, controller, markdown };
+  }
+
   async function loadArticle(id, from) {
     if (request) closeArticle(false);
-    const controller = new AbortController();
+    prepareArticle(id);
+    const prepared = preparation;
+    preparation = null;
+    const controller = prepared?.controller ?? new AbortController();
     request = controller;
     stage.setAttribute('aria-busy', 'true');
+    nextArticle.hidden = false;
     origin = getOrigin(from);
     articleId = id;
     backLinks.forEach(link => {
@@ -707,7 +742,7 @@
     try {
       if (!validId(id)) throw new Error('档案编号无效');
       const [index, markdown] = await Promise.all([
-        loadIndex(), get(`./posts/${id}.md`, controller.signal).then(response => response.text()),
+        loadIndex(), prepared.markdown,
         loadScript('./js/vendor/purify-3.4.17.min.js', 'DOMPurify'), loadScript('./js/marked.min.js', 'marked')
       ]);
       if (request !== controller) return;
@@ -719,14 +754,27 @@
       // Keep raw Markdown HTML as text. Chromium can report inline styles even
       // while parsing a detached document, before the sanitizer strips them.
       renderer.html = ({ text }) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-      content.replaceChildren(DOMPurify.sanitize(marked.parse(body, { renderer }), {
+      const fragment = DOMPurify.sanitize(marked.parse(body, { renderer }), {
         USE_PROFILES: { html: true },
         FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'meta', 'link', 'base', 'dialog'],
         FORBID_ATTR: ['style', 'srcdoc', 'autofocus'],
         ALLOW_DATA_ATTR: false,
         SANITIZE_NAMED_PROPS: true,
         RETURN_DOM_FRAGMENT: true
-      }));
+      });
+      for (const image of fragment.querySelectorAll('img')) {
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        const path = image.getAttribute('src');
+        if (path === './assets/visuals/posts/aplomb-general-dark.webp') {
+          image.width = 860;
+          image.height = 664;
+        } else if (path === './assets/visuals/posts/aplomb-picker-dark.webp') {
+          image.width = 925;
+          image.height = 473;
+        }
+      }
+      content.replaceChildren(fragment);
       window.applyLinkPolicy?.(content);
       renderMetadata(current);
       enhanceCodeBlocks();

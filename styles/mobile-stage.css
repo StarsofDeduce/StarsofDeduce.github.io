@@ -24,7 +24,10 @@ body.stage-page {
   background: radial-gradient(ellipse 64% 92% at 64% 28%, var(--stage-highlight), transparent 78%), var(--stage-bg);
 }
 .stage-page :focus-visible { outline: 2px solid var(--stage-pin); outline-offset: 2px; }
-.stage-page :is(button, a) { transition: background-color .16s, color .16s, box-shadow .16s; }
+@media (prefers-reduced-motion: no-preference) {
+  .stage-page :is(button, a) { transition: scale 150ms var(--sd-ease); }
+  .stage-page :is(button, a):active { scale: .975; transition-duration: 90ms; }
+}
 .stage-page svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .stage-console {
   position: relative; z-index: 1; min-height: 0; align-self: center; max-height: 100%; overflow: auto;
@@ -133,8 +136,6 @@ body.stage-page {
   z-index: -1; left: 50%; bottom: -14px; transform: translateX(-50%); width: min(74%, calc(var(--frame-w) * 1.65)); height: 32px;
   background: radial-gradient(ellipse closest-side, var(--stage-cast), transparent); filter: blur(7px);
 }
-#stage-bay.is-registering::before { animation: register 160ms ease-out; }
-@keyframes register { from { opacity: 1; } }
 .stage-chassis {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(var(--frame-scale, 1));
   width: max-content; height: max-content; padding: 23px 14px 14px; border-radius: 39px;
@@ -267,5 +268,5 @@ body.stage-page {
   .stage-notice { display: block; margin: 20px 0; color: var(--stage-muted); font: 400 15px/1.7 var(--sans); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage-page :is(a, button), #stage-bay.is-registering::before { transition: none; animation: none; }
+  .stage-page :is(a, button) { transition: none; animation: none; }
 }

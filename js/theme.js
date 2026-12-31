@@ -135,19 +135,37 @@
   const toggle = () => set(get() === 'dark' ? 'light' : 'dark');
   window.SodTheme = { get, set, toggle, getVariant, setVariant, cycleVariant, subscribe };
 
-  // Keep initial markup and later-mounted controls in sync, even on pages
-  // where the motion bundle loads at the end of the body.
-  const controls = `${preset}, [data-theme-toggle], .dark-sampler button[data-dark-variant]`;
-  const watchControls = new MutationObserver(records => {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls))) return syncButtons();
+  // Keep the four first-paint subsets in site.css last in the font cascade.
+  // The broad fallback faces must not override those narrower unicode ranges.
+  function loadExtendedFonts() {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = './assets/fonts/misans.css';
+    document.head.insertBefore(link, document.querySelector('link[href="./styles/site.css"]'));
+  }
+  if (window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
+    const paint = new PerformanceObserver(() => {
+      paint.disconnect();
+      loadExtendedFonts();
+    });
+    paint.observe({ type: 'paint', buffered: true });
+  } else {
+    requestAnimationFrame(() => requestAnimationFrame(loadExtendedFonts));
+  }
+
+  // Sync once after parsing, then watch just the controls mounted at runtime.
+  // Measuring a partial button group while the parser runs forces early layout.
+  document.addEventListener('DOMContentLoaded', () => {
+    syncButtons();
+    const controls = preset + ', [data-theme-toggle], .dark-sampler button[data-dark-variant]';
+    new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls))) return syncButtons();
+        }
       }
-    }
-  });
-  watchControls.observe(root, { childList: true, subtree: true });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncButtons, { once: true });
-  else syncButtons();
+    }).observe(root, { childList: true, subtree: true });
+  }, { once: true });
 
   function switchFrom(button, change) {
     if (!window.SDMotion?.withViewTransition || window.SDMotion?.reduced?.() ||

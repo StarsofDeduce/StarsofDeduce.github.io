@@ -225,7 +225,7 @@
     cancelLayerReveal();
     if (!motion.matches && panel.classList.contains('is-active')) {
       stopReveal = window.SDMotion?.revealStagger?.(grid.querySelectorAll('.system-card:not([hidden])'), {
-        distance: 10, duration: 220, stagger: 28
+        distance: 7, duration: 180, stagger: 16
       });
     }
   }
@@ -328,78 +328,57 @@
   }
 
   let drawerOrigin, returned, returnTimer, restoreOnClose = true;
-  function moveDrawer(closing, from) {
-    const settle = () => {
-      drawer.style.removeProperty('transform');
-      drawer.style.removeProperty('opacity');
-      // Reopening revokes the pending close before cancelling its animation.
-      if (closing && drawer.classList.contains('is-closing')) {
-        drawer.classList.remove('is-closing');
-        if (drawer.open) drawer.close();
-      }
-    };
-    if (!window.SDMotion?.play || motion.matches) return settle();
-    window.SDMotion.play('drawer-reveal', drawer, anime => {
-      const run = anime.animate(drawer, {
-        translateX: [from.x, closing ? 24 : 0], opacity: [from.opacity, closing ? 0 : 1],
-        duration: closing ? 155 : 240, ease: closing ? 'outCubic' : 'outQuint'
-      });
-      return { stop: () => run.cancel(), finished: run.then(() => undefined) };
-    }, settle, settle);
-  }
-
-  function drawerPosition() {
-    const style = getComputedStyle(drawer);
-    const x = style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).m41;
-    return { x, opacity: Number(style.opacity) };
+  let drawerRevision = 0;
+  function clearDrawerMotion() {
+    drawer.classList.remove('sd-revealing', 'is-closing');
+    drawer.style.removeProperty('--sd-arrival');
+    drawer.style.removeProperty('transform');
+    drawer.style.removeProperty('opacity');
   }
 
   function openDrawer(id, trigger = document.activeElement) {
     const project = projects.get(id);
     if (!project) return;
     const desktopView = classicDesktop();
-    const from = desktopView && drawer.open ? drawerPosition() : { x: 28, opacity: 0 };
+    const entering = !drawer.open || drawer.classList.contains('is-closing');
+    ++drawerRevision;
     drawer.classList.remove('is-closing');
-    if (desktopView) window.SDMotion?.cancel?.('drawer-reveal', drawer);
     returned?.classList.remove('is-returned');
-    if (!desktopView || !drawer.contains(trigger)) drawerOrigin = trigger;
+    if (!drawer.contains(trigger)) drawerOrigin = trigger;
     restoreOnClose = true;
     highlight(id, focused !== id);
     populateDrawer(project);
     if (!drawer.open) drawer.showModal();
     drawer.scrollTop = 0;
-    if (desktopView) {
-      moveDrawer(false, from);
-      return true;
-    }
-    const settle = () => { drawer.style.transform = 'none'; drawer.style.opacity = '1'; };
-    if (window.SDMotion) window.SDMotion.play('drawer-reveal', drawer, anime => {
-      const run = anime.animate(drawer, { translateX: [12, 0], opacity: [.6, 1], duration: 200, ease: 'outQuad' });
-      return { stop: () => run.pause(), finished: run.then(() => undefined) };
-    }, settle);
-    else settle();
+    if (entering) window.SDMotion?.animateIn(drawer, {
+      x: desktopView ? 22 : 12, y: 0, scale: 1, duration: 190, bounce: .10
+    });
     return true;
   }
 
   function closeDrawer(animate = true) {
-    if (!drawer.open) return;
+    if (!drawer.open || (animate && drawer.classList.contains('is-closing'))) return;
     restoreOnClose = animate !== false;
-    if (animate && classicDesktop() && !motion.matches) {
-      if (drawer.classList.contains('is-closing')) return;
-      const from = drawerPosition();
-      drawer.classList.add('is-closing');
-      moveDrawer(true, from);
-      return;
-    }
-    drawer.classList.remove('is-closing');
-    window.SDMotion?.cancelWithin(drawer);
-    if (drawer.open) drawer.close();
+    const revision = ++drawerRevision;
+    const finish = () => {
+      if (revision !== drawerRevision) return;
+      window.SDMotion?.cancelWithin(drawer);
+      clearDrawerMotion();
+      if (drawer.open) drawer.close();
+    };
+    if (!animate || motion.matches || document.hidden || !window.SDMotion?.animateOut) return finish();
+    drawer.classList.add('is-closing');
+    window.SDMotion.animateOut(drawer, {
+      x: classicDesktop() ? 18 : 10, y: 0, scale: 1, duration: 120
+    }).then(finish, finish);
   }
 
   desktop.addEventListener('change', () => {
-    if (!desktop.matches) {
-      cancelLayerReveal();
-      window.SDMotion?.cancel?.('drawer-reveal', drawer);
+    if (!desktop.matches) cancelLayerReveal();
+    if (drawer.classList.contains('is-closing')) closeDrawer(false);
+    else if (drawer.open) {
+      window.SDMotion?.cancel('reveal', drawer);
+      clearDrawerMotion();
     }
   });
 
@@ -411,13 +390,13 @@
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDrawer();
   });
   drawer.addEventListener('cancel', event => {
-    if (!classicDesktop()) return window.SDMotion?.cancelWithin(drawer);
     event.preventDefault();
     closeDrawer();
   });
   drawer.addEventListener('close', () => {
     if (drawer.open) return;
     window.SDMotion?.cancelWithin(drawer);
+    clearDrawerMotion();
     if (restoreOnClose && drawerOrigin?.isConnected && drawerOrigin.getClientRects().length) {
       const source = drawerOrigin;
       source.focus({ preventScroll: true });
@@ -481,7 +460,7 @@
   }
 
   function resizeTopology() {
-    if (!topology || !ctx) return;
+    if (!topology || !ctx || !panel.classList.contains('is-active')) return;
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
@@ -523,13 +502,13 @@
   }
 
   function requestDraw() {
-    if (frame || !routes.length || !width || !height || document.hidden) return;
+    if (frame || !visible || !routes.length || !width || !height || document.hidden || !panel.classList.contains('is-active')) return;
     frame = requestAnimationFrame(draw);
   }
 
   function draw(now) {
     frame = 0;
-    if (!width || !height || document.hidden) return;
+    if (!visible || !width || !height || document.hidden || !panel.classList.contains('is-active')) return;
     const { action, edge: wire, pin, ink, paper, border, text } = palette;
     const tracing = traceStart > 0 && now - traceStart < 320 && !motion.matches && visible;
     const pulse = tracing && routes.find(edge => edge.connected);
@@ -578,7 +557,8 @@
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      requestDraw();
+      if (visible) requestDraw();
+      else { cancelAnimationFrame(frame); frame = traceStart = 0; }
     }).observe(canvas);
   }
   if ('ResizeObserver' in window) new ResizeObserver(resizeTopology).observe(map);

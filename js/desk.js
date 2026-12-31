@@ -313,9 +313,90 @@
   window.addEventListener('beforeunload', saveLayout);
   // Full-stage presentation does not change the saved MRU ordering.
   const layerOf = win => win.maximized && win.id === activeId ? 130 : win.z;
+  // Commit the final layout immediately and animate only its inverse transform.
+  // Each command can replace the current motion at its visible pose.
+  const closingWindows = new Map();
+  const springCurves = new Map();
+  function springCurve(duration) {
+    if (!window.anime?.spring || !CSS.supports('animation-timing-function', 'linear(0, 1)')) return 'cubic-bezier(.2,.8,.2,1)';
+    if (!springCurves.has(duration)) {
+      const { ease } = window.anime.spring({ duration, bounce: duration === 240 ? .12 : .10 });
+      const samples = Array.from({ length: 41 }, (_, i) => ease(i / 40).toFixed(5));
+      springCurves.set(duration, 'linear(' + samples.join(',') + ')');
+    }
+    return springCurves.get(duration);
+  }
+  function visualFrame(win) {
+    if (!win.flight) return win.bounds;
+    // Read the interpolated pose only on interruption, never while gliding.
+    const style = getComputedStyle(win.el);
+    if (style.transform === 'none') return win.bounds;
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    const { x, y, w, h } = win.bounds;
+    return { x: x + matrix.e, y: y + matrix.f, w: w * matrix.a, h: h * matrix.d, opacity: +style.opacity };
+  }
+  function stopFlight(win) {
+    win.flight?.cancel();
+    win.flight = null;
+    if (win.minimized) win.el.hidden = true;
+    if (closingWindows.get(win.id) !== win) return;
+    closingWindows.delete(win.id);
+    if (win.app === 'studio' && studio) byId('studio-host')?.append(studio);
+    win.el.remove();
+  }
+  function fly(win, from, to = win.bounds, duration = 240) {
+    const { x, y, w, h } = win.bounds;
+    win.flight?.cancel();
+    if (compact.matches || reducedMotion.matches || document.hidden || !win.el.animate || !w || !h ||
+        (from.x === to.x && from.y === to.y && from.w === to.w && from.h === to.h && from.opacity === to.opacity)) {
+      return stopFlight(win);
+    }
+    const pose = frame => ({
+      transform: `translate3d(${frame.x - x}px, ${frame.y - y}px, 0) scale(${frame.w / w}, ${frame.h / h})`,
+      opacity: frame.opacity ?? 1
+    });
+    const flight = win.flight = win.el.animate([pose(from), pose(to)], {
+      duration, fill: 'both', easing: duration === 120 ? 'cubic-bezier(.4,0,.6,1)' : springCurve(duration)
+    });
+    flight.onfinish = () => { if (win.flight === flight) stopFlight(win); };
+  }
+  function insetFrame({ x, y, w, h }) {
+    return { x: x + w * .01, y: y + h * .01 + 8, w: w * .98, h: h * .98, opacity: 0 };
+  }
+  function dockTarget(win) {
+    const item = dock?.querySelector('[data-app="' + win.app + '"]');
+    if (!item || compact.matches || document.hidden || reducedMotion.matches) return insetFrame(win.bounds);
+    // Resolve the dock's open position independently of its current drawer translation.
+    const rect = item.getBoundingClientRect();
+    const origin = stage.getBoundingClientRect();
+    const lift = dockSurface.getBoundingClientRect().top - dockSurface.offsetTop;
+    const scale = Math.min(rect.width / win.bounds.w, rect.height / win.bounds.h);
+    const w = win.bounds.w * scale, h = win.bounds.h * scale;
+    return { x: rect.left - origin.left + (rect.width - w) / 2,
+      y: rect.top - origin.top - lift + (rect.height - h) / 2, w, h, opacity: 0 };
+  }
+  function setMinimized(win, minimize, close = false) {
+    const from = win.minimized && !win.flight ? dockTarget(win) : visualFrame(win);
+    win.minimized = minimize;
+    if (minimize) {
+      stopCentering(win);
+      cancelMotion(win.el);
+      if (close) closingWindows.set(win.id, win);
+      if (win.el.hidden) return stopFlight(win);
+      fly(win, from, close ? insetFrame(win.bounds) : dockTarget(win), close ? 120 : 180);
+    } else fly(win, from, win.bounds, 200);
+  }
+  function finishFlights() {
+    for (const win of windows.values()) if (win.flight) stopFlight(win);
+    for (const win of closingWindows.values()) stopFlight(win);
+  }
+  document.addEventListener('sod:motionchange', event => { if (event.detail.reduced) finishFlights(); });
   function paint(win) {
     stopCentering(win);
     const { x, y, w, h } = frameOf(win);
+    const prior = win.bounds;
+    if (win.flight && (prior.x !== x || prior.y !== y || prior.w !== w || prior.h !== h)) stopFlight(win);
+    win.bounds = { x, y, w, h };
     win.el.style.zIndex = layerOf(win);
     win.el.style.left = `${x}px`;
     win.el.style.top = `${y}px`;
@@ -324,8 +405,7 @@
     const dockOverlapped = pinnedDesktopDock() && y + h > stage.clientHeight - dockClearance - 8;
     win.el.classList.toggle('is-dock-overlapped', dockOverlapped);
   }
-  function constrain(win) {
-    const { w, h } = fullStageArea();
+  function constrain(win, { w, h } = fullStageArea()) {
     win.w = clamp(win.w, minW, w);
     win.h = clamp(win.h, minH, h);
     win.x = clamp(win.x, 0, w - win.w);
@@ -381,13 +461,13 @@
       win.el.style.zIndex = layerOf(win);
       win.el.classList.toggle('is-minimized', win.minimized);
       const hide = win.minimized || (compact.matches && win !== active);
-      if (hide && !win.el.hidden) {
+      if (hide && !win.el.inert) {
         stopCentering(win);
         cancelMotion(win.el);
       }
-      win.el.hidden = hide;
+      win.el.hidden = hide && !(win.minimized && win.flight);
       win.el.querySelector('.win-min')?.setAttribute('aria-pressed', String(win.minimized));
-      win.el.inert = win.el.hidden;
+      win.el.inert = hide;
     }
     for (const item of dock?.querySelectorAll('.dock-item') || []) {
       const app = item.dataset.app;
@@ -420,7 +500,7 @@
     const changed = activeId !== (win?.id ?? null);
     const restored = !!win?.minimized;
     if (win && (changed || restored)) {
-      win.minimized = false;
+      if (restored) setMinimized(win, false);
       win.el.style.zIndex = win.z = ++topZ;
     }
     activeId = win?.id ?? null;
@@ -446,44 +526,39 @@
   }
   function toggleDesktop() {
     if (!windows.size) return;
+    cancelDrag?.();
     const list = [...windows.values()];
     const minimize = visible().length > 0;
     const origin = windows.get(activeId)?.app;
     const changed = list.filter(win => win.minimized !== minimize);
-    for (const win of changed) {
-      if (minimize) cancelMotion(win.el);
-      win.minimized = minimize;
-    }
+    for (const win of changed) setMinimized(win, minimize);
     focusWindow(visible()[0]?.id, true, origin);
     for (const win of changed) deskChange(minimize ? 'minimize' : 'restore', win);
     if (minimize) dockArrival(origin);
   }
   function dismiss(win, close) {
     if (!win) return;
-    stopCentering(win);
+    cancelDrag?.();
     const preview = dock?.querySelector('[data-app="' + win.app + '"]')?.parentElement.querySelector('.dock-preview');
     const transfer = activeId === win.id || win.el.contains(document.activeElement) || preview?.contains(document.activeElement);
-    cancelMotion(win.el);
     if (arrangement?.includes(win.id)) arrangement = null;
     if (close) {
       rememberFrame(win);
       win.dispose?.();
-      // Transfer before removal so the browser never has to choose BODY as a target.
-      win.minimized = true;
-      if (transfer) focusWindow(visible()[0]?.id, true, win.app);
-      if (win.app === 'studio' && studio) byId('studio-host')?.append(studio);
-      win.el.remove();
       windows.delete(win.id);
-    } else {
-      win.minimized = true;
-      if (transfer) focusWindow(visible()[0]?.id, true, win.app);
     }
-    syncWindows();
-    saveLayout();
+    setMinimized(win, true, close);
+    if (transfer) focusWindow(visible()[0]?.id, true, win.app);
+    else { syncWindows(); saveLayout(); }
+    if (close) {
+      win.el.inert = true;
+      win.el.classList.remove('is-focused');
+    }
     deskChange(close ? 'close' : 'minimize', win);
     if (!close) dockArrival(win.app);
   }
   function setMaximized(win, value) {
+    if (win.maximized === value) return paint(win);
     if (value) rememberFrame(win);
     win.maximized = value;
     win.el.classList.toggle('is-maximized', value);
@@ -500,7 +575,9 @@
     if (compact.matches) return;
     arrangement = null;
     const restore = win.maximized;
+    const from = visualFrame(win);
     setMaximized(win, !restore);
+    fly(win, from);
     saveLayout();
     updateAplomb();
     deskChange(restore ? 'restore' : 'snap', win);
@@ -517,20 +594,64 @@
       setText(byId('snap-preview-label'), snapLabels[zone]);
     } else delete preview.dataset.snap;
   }
-  function snapWindow(win, zone) {
+  function snapWindow(win, zone, from) {
     if (zone === 'max') setMaximized(win, true);
     else {
-      const { w, h } = fullStageArea();
+      const area = fullStageArea();
+      const { w, h } = area;
       const half = Math.floor((w - 36) / 2);
-      setMaximized(win, false);
       Object.assign(win, { x: zone === 'left' ? 12 : half + 24, y: 12, w: half, h: Math.max(minH, h - 24) });
-      constrain(win);
+      constrain(win, area);
       rememberFrame(win);
-      paint(win);
+      setMaximized(win, false);
     }
+    fly(win, from);
     updateAplomb();
     saveLayout();
     deskChange('snap', win);
+  }
+  // Cache both coordinate systems at pickup. The minimap tracks the same
+  // displacement, while labels and persistent geometry are committed on drop.
+  function dragBounds(win) {
+    const { w, h } = workArea();
+    const controller = windows.get('aplomb');
+    const block = controller && !controller.el.hidden && controller.el.querySelector('.minimap-win[data-target="' + win.id + '"]');
+    const map = block && block.parentElement.getBoundingClientRect();
+    return { w, h, x: win.x, y: win.y, block, base: win.bounds,
+      mapX: map && map.width / w, mapY: map && map.height / h };
+  }
+  function translateDrag(win, start, x, y) {
+    start.left = clamp(x, 0, Math.max(0, start.w - win.w));
+    start.top = clamp(y, 0, Math.max(0, start.h - win.h));
+    win.el.style.transform = `translate3d(${start.left - win.x}px, ${start.top - win.y}px, 0)`;
+    if (start.block) {
+      const dx = (start.left - start.base.x) * start.mapX;
+      const dy = (start.top - start.base.y) * start.mapY;
+      start.block.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    }
+  }
+  function finishMove(win, start, commit) {
+    win.el.classList.remove('is-dragging');
+    if (start.left == null) return;
+    win.el.style.transform = '';
+    if (start.block) start.block.style.transform = '';
+    if (!commit) {
+      if (start.restored) setMaximized(win, true);
+      return;
+    }
+    arrangement = null;
+    win.autoPlaced = false;
+    win.x = start.left;
+    win.y = start.top;
+    if (start.zone && !compact.matches) {
+      snapWindow(win, start.zone, { ...win.bounds, x: win.x, y: win.y });
+      return;
+    }
+    rememberFrame(win);
+    paint(win);
+    updateAplomb();
+    saveLayout();
+    if (start.restored) deskChange('restore', win);
   }
   function bindWindow(win) {
     const { el, id } = win;
@@ -554,47 +675,40 @@
     bindDrag(titlebar, event => {
       if (compact.matches || event.target.closest('.win-controls')) return;
       event.preventDefault();
-      el.classList.add('is-dragging');
       const rect = titlebar.getBoundingClientRect();
-      return { x: win.x, y: win.y, grabX: (event.clientX - rect.left) / (rect.width || 1), grabY: event.clientY - rect.top };
+      const bounds = dragBounds(win);
+      const origin = stage.getBoundingClientRect();
+      el.classList.add('is-dragging');
+      return { ...bounds, origin, inFlight: !!win.flight,
+        grabX: (event.clientX - rect.left) / (rect.width || 1), grabY: event.clientY - rect.top };
     }, (start, dx, dy, event) => {
       if (compact.matches) return;
-      const { w, h } = workArea();
-      const stageRect = stage.getBoundingClientRect();
-      const relX = event.clientX - stageRect.left;
-      const relY = event.clientY - stageRect.top;
-      if (win.maximized) {
-        if (Math.hypot(dx, dy) <= 8) return;
-        // Restore with the same fractional horizontal grip on the title bar.
+      const relX = event.clientX - start.origin.left;
+      const relY = event.clientY - start.origin.top;
+      if (start.left == null && (win.maximized || start.inFlight)) {
+        if (win.maximized && Math.hypot(dx, dy) <= 8) return;
+        // Restore with the same fractional grip, even during a spring reversal.
         start.x = relX - win.w * start.grabX - dx;
         start.y = relY - start.grabY - dy;
-        setMaximized(win, false);
-        start.restored = true;
+        stopFlight(win);
+        if (win.maximized) {
+          setMaximized(win, false);
+          start.restored = true;
+        }
       }
-      arrangement = null;
-      win.autoPlaced = false;
-      win.x = clamp(start.x + dx, 0, w - win.w);
-      win.y = clamp(start.y + dy, 0, h - win.h);
-      start.zone = relX <= 18 ? 'left' : relX >= w - 18 ? 'right' : relY <= 14 ? 'max' : null;
+      translateDrag(win, start, start.x + dx, start.y + dy);
+      start.zone = relX <= 18 ? 'left' : relX >= start.w - 18 ? 'right' : relY <= 14 ? 'max' : null;
       previewSnap(start.zone);
-      rememberFrame(win);
-      scheduleLayout();
-      paint(win);
-      updateAplomb();
     }, (start, commit) => {
-      el.classList.remove('is-dragging');
       previewSnap(null);
-      if (commit && start.zone && !compact.matches) snapWindow(win, start.zone);
-      else {
-        saveLayout();
-        if (commit && start.restored) deskChange('restore', win);
-      }
+      finishMove(win, start, commit);
     });
     for (const edge of el.querySelectorAll('.win-resize-edge[data-win-resize]')) {
       const dir = edge.dataset.winResize;
       bindDrag(edge, event => {
         if (compact.matches || win.maximized) return;
         event.preventDefault();
+        stopFlight(win);
         el.classList.add('is-resizing');
         return { left: win.x, top: win.y, right: win.x + win.w, bottom: win.y + win.h };
       }, (start, dx, dy) => {
@@ -647,6 +761,9 @@
   function createWindow(app, options, saved) {
     const { code, title, w, h, mount } = apps[app];
     const id = saved?.id ?? (app === 'reader' ? `reader-${++readerNumber}` : app);
+    const prior = closingWindows.get(id);
+    const from = prior && visualFrame(prior);
+    if (prior) stopFlight(prior);
     const el = clone('window');
     const body = el?.querySelector('.win-body');
     const host = byId('desk-windows');
@@ -690,6 +807,7 @@
     if (app === 'terminal') win.exec?.(options?.command || 'criterion check');
     if (saved) return win;
     focusWindow(id);
+    fly(win, from || insetFrame(win.bounds), win.bounds, 200);
     deskChange('open', win);
     return win;
   }
@@ -697,8 +815,6 @@
   // Aplomb operates on the same frames as pointer dragging, never on a mock list.
   function stopCentering(win) {
     if (!win.el.classList.contains('is-centering')) return;
-    win.centerMotion?.cancel();
-    win.centerMotion = null;
     clearTimeout(win.pulse);
     win.el.classList.remove('is-centering');
     byId('dwm-guides')?.classList.remove('is-visible');
@@ -710,25 +826,21 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) settleCenters(); });
   function centerWindow(win) {
     if (!win) return;
+    cancelDrag?.();
     arrangement = null;
     focusWindow(win.id);
+    const from = visualFrame(win);
     const restored = win.maximized;
     settleCenters();
     setMaximized(win, false);
     const { w, h } = workArea();
-    const { x, y } = win;
     if (!compact.matches) {
       win.autoPlaced = false;
       win.x = (w - win.w) / 2;
       win.y = (h - win.h) / 2;
       rememberFrame(win);
       paint(win);
-      if (!reducedMotion.matches && !document.hidden && !restored && (x !== win.x || y !== win.y)) {
-        // Commit coordinates immediately and ease only the visual offset.
-        win.centerMotion = win.el.animate?.([
-          { transform: 'translate(' + (x - win.x) + 'px,' + (y - win.y) + 'px)' }, { transform: 'none' }
-        ], { duration: 210, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      }
+      fly(win, from);
     }
     saveLayout();
     byId('dwm-guides')?.classList.add('is-visible');
@@ -740,8 +852,11 @@
   const centerActive = () => centerWindow(windows.get(activeId));
   function arrange(list, notify = true) {
     if (!list.length || compact.matches || list.some(win => !win)) return;
+    cancelDrag?.();
+    const first = notify && list.map(visualFrame);
     arrangement = list.map(win => win.id);
-    const { w, h } = fullStageArea();
+    const area = fullStageArea();
+    const { w, h } = area;
     const pad = 12;
     const gap = 12;
     const innerW = Math.max(minW, w - pad * 2);
@@ -759,9 +874,21 @@
       const cells = Math.min(cols, count - row * cols);
       const width = (innerW - (cells - 1) * gap) / cells;
       Object.assign(win, { x: pad + (index % cols) * (width + gap), y: padY + row * (height + gap), w: width, h: height });
-      constrain(win);
+      constrain(win, area);
       setMaximized(win, false);
       rememberFrame(win);
+    });
+    if (first) list.forEach((win, index) => {
+      const from = first[index];
+      if (count === 1) return fly(win, from);
+      // Keep grouped panes at native resolution. Settle the focused pane in
+      // place while the others move from their previous centers behind it.
+      const { x, y, w, h } = win.bounds;
+      if (win.id === activeId) {
+        if (from.x !== x || from.y !== y || from.w !== w || from.h !== h) {
+          fly(win, { ...win.bounds, opacity: from.opacity ?? .86 });
+        }
+      } else fly(win, { x: from.x + (from.w - w) / 2, y: from.y + (from.h - h) / 2, w, h, opacity: from.opacity });
     });
     updateAplomb();
     saveLayout();
@@ -776,7 +903,7 @@
       pair.push(reader);
     } else pair.reverse();
     const minimized = [...windows.values()].filter(win => !pair.includes(win) && !win.minimized);
-    for (const win of minimized) { cancelMotion(win.el); win.minimized = true; }
+    for (const win of minimized) setMinimized(win, true);
     syncWindows();
     arrange(pair);
     for (const win of minimized) deskChange('minimize', win);
@@ -820,12 +947,13 @@
       event.preventDefault();
       const rect = map.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const { w, h } = workArea();
+      const bounds = dragBounds(win);
+      const { w, h } = bounds;
       const scaleX = w / rect.width, scaleY = h / rect.height;
       // A maximized proxy fills the map. Restore under the grip on first movement.
       const x = win.maximized ? (event.clientX - rect.left) / rect.width * (w - win.w) : win.x;
       const y = win.maximized ? (event.clientY - rect.top) / rect.height * (h - win.h) : win.y;
-      return { x, y, scaleX, scaleY };
+      return { ...bounds, x, y, scaleX, scaleY };
     }, (start, dx, dy) => {
       if (compact.matches || win.minimized || (!dx && !dy && !start.moved)) return;
       if (!start.moved) {
@@ -835,19 +963,16 @@
         focusWindow(win.id);
         // Keep the map and its live offsets visible until the pointer is released.
         controller.el.style.zIndex = topZ + 1;
-        if (win.maximized) setMaximized(win, false);
-        arrangement = null;
+        stopFlight(win);
+        win.el.classList.add('is-dragging');
+        if (win.maximized) {
+          setMaximized(win, false);
+          start.restored = true;
+        }
       }
-      win.autoPlaced = false;
-      win.x = start.x + dx * start.scaleX;
-      win.y = start.y + dy * start.scaleY;
-      constrain(win);
-      rememberFrame(win);
-      scheduleLayout();
-      paint(win);
-      updateAplomb();
-    }, () => {
-      saveLayout();
+      translateDrag(win, start, start.x + dx * start.scaleX, start.y + dy * start.scaleY);
+    }, (start, commit) => {
+      finishMove(win, start, commit);
       controller.el.style.zIndex = layerOf(controller);
       block.style.cursor = 'grab';
       block.classList.remove('is-dragging');
@@ -916,10 +1041,8 @@
     }
   }
   function resizeStage() {
-    if (compact.matches) {
-      cancelDrag?.();
-      closeSwitcher();
-    }
+    cancelDrag?.();
+    if (compact.matches) closeSwitcher();
     renderIcons();
     document.body.dataset.layoutMode = compact.matches ? 'compact' : 'desktop';
     for (const win of windows.values()) {
@@ -1040,12 +1163,19 @@
         }
       }
     });
-    return window.DOMPurify.sanitize(html, {
+    const fragment = window.DOMPurify.sanitize(html, {
       USE_PROFILES: { html: true },
       FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'meta', 'link', 'base', 'dialog'],
       FORBID_ATTR: ['style', 'srcdoc', 'autofocus'], ALLOW_DATA_ATTR: false,
       SANITIZE_NAMED_PROPS: true, RETURN_DOM_FRAGMENT: true
     });
+    for (const image of fragment.querySelectorAll('img')) {
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      if (image.src.endsWith('/aplomb-general-dark.webp')) { image.width = 860; image.height = 664; }
+      if (image.src.endsWith('/aplomb-picker-dark.webp')) { image.width = 925; image.height = 473; }
+    }
+    return fragment;
   }
   function enhanceArticle(article, toc, id) {
     article.querySelectorAll('pre').forEach(block => {
@@ -1814,9 +1944,10 @@
     chips.addEventListener('scroll', syncChipFade, { passive: true });
     function fitTerminal() {
       const height = app.clientHeight;
+      if (!height) return;
+      syncChipFade();
       app.style.setProperty('--term-client-h', height + 'px');
       app.classList.toggle('is-short', height < 300);
-      syncChipFade();
     }
     function revealChip(chip) {
       if (!chip || chip.parentElement !== chips) return;
@@ -1861,7 +1992,9 @@
   const widgetPlay = byId('widget-audio-play');
   const spectrum = byId('widget-audio-canvas');
   const spectrumCtx = spectrum?.getContext?.('2d');
+  const widgetEnergy = {};
   let spectrumFrame = 0;
+  let spectrumVisible = !window.SodSignal?.observeCanvas;
   let track = 0;
   let playing = false;
   let spectrumAccent;
@@ -1876,11 +2009,17 @@
     }
     spectrumAccent = getComputedStyle(document.body).getPropertyValue('--desk-accent').trim();
   }
+  let lastSpectrum = 0;
   function drawSpectrum(now) {
     spectrumFrame = 0;
-    if (!spectrumCtx || document.hidden || compact.matches) return;
+    if (!spectrumCtx || document.hidden || compact.matches || !spectrumVisible) return;
+    if (lastSpectrum && now - lastSpectrum < 1000 / 60 - 1) {
+      spectrumFrame = requestAnimationFrame(drawSpectrum);
+      return;
+    }
+    lastSpectrum = now;
     const { width, height } = spectrum;
-    const energy = playing && window.SodAudio?.getEnergy?.();
+    const energy = playing && window.SodAudio?.getEnergy?.(widgetEnergy);
     const bars = 36;
     const step = width / bars;
     const bar = Math.max(1, Math.round(step * .64));
@@ -1898,8 +2037,10 @@
   }
   function refreshSpectrum() {
     if (spectrumFrame) cancelAnimationFrame(spectrumFrame);
-    if (spectrum && spectrum.clientWidth && spectrum.clientHeight) {
-      const scale = clamp(window.devicePixelRatio || 1, 2, 3);
+    spectrumFrame = lastSpectrum = 0;
+    if (!spectrum || !spectrumVisible || document.hidden || compact.matches) return;
+    if (spectrum.clientWidth && spectrum.clientHeight) {
+      const scale = clamp(window.devicePixelRatio || 1, 1, 2);
       const w = Math.round(spectrum.clientWidth * scale), h = Math.round(spectrum.clientHeight * scale);
       if (spectrum.width !== w) spectrum.width = w;
       if (spectrum.height !== h) spectrum.height = h;
@@ -1934,6 +2075,10 @@
   window.SodAudio?.subscribe?.(syncAudio);
   document.addEventListener('visibilitychange', refreshSpectrum);
   reducedMotion.addEventListener('change', refreshSpectrum);
+  if (spectrum) window.SodSignal?.observeCanvas?.(spectrum, visible => {
+    spectrumVisible = visible;
+    refreshSpectrum();
+  });
   if (spectrum && window.ResizeObserver) new ResizeObserver(refreshSpectrum).observe(spectrum);
   else window.addEventListener('resize', refreshSpectrum);
   syncAudio();
