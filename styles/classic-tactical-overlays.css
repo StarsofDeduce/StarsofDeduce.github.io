@@ -713,14 +713,14 @@
     #system-drawer #drawer-metrics > div { background: var(--sd-surface-elevated); border-top-color: var(--sd-sem-info); }
     #system-drawer #drawer-metrics dd { color: var(--sd-sem-info); }
     #audio-deck, .audio-module #audio-volume {
-      --hud-accent: var(--sd-sem-amber);
-      --hud-tint: var(--sd-sem-amber-bg);
-      --hud-rim: var(--sd-sem-amber-border);
+      --hud-accent: var(--sd-sem-cyan);
+      --hud-tint: var(--sd-sem-cyan-bg);
+      --hud-rim: var(--sd-sem-cyan-border);
     }
     .audio-module :is(#audio-toggle.is-playing, #audio-deck-toggle[aria-expanded="true"], #audio-level) {
-      color: var(--sd-sem-amber);
+      color: var(--sd-sem-cyan);
     }
-    #audio-deck .audio-mode-btn.is-active { background: var(--sd-sem-amber); color: var(--sd-cta-ink); box-shadow: none; }
+    #audio-deck .audio-mode-btn.is-active { background: var(--sd-sem-cyan); color: var(--sd-cta-ink); box-shadow: none; }
     #audio-deck .audio-track.is-active::before { box-shadow: none; }
     #boot-sequence { background: var(--sd-canvas); }
     #boot-sequence .boot-checklist .is-done { --hud-accent: var(--sd-sem-live); }

@@ -281,10 +281,10 @@
     background: var(--sd-wash); border-color: var(--sd-tint-border); box-shadow: none;
   }
   #audio-deck .audio-track[aria-pressed="true"], #audio-deck .audio-mode-btn.is-active {
-    background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border); box-shadow: none;
+    background: var(--sd-sem-cyan-bg); border-color: var(--sd-sem-cyan-border); box-shadow: none;
   }
-  #audio-deck, #audio-volume, .audio-toggle.is-playing { --sd-action: var(--sd-sem-amber); }
-  #audio-level { color: var(--sd-sem-amber); }
+  #audio-deck, #audio-volume, .audio-toggle.is-playing { --sd-action: var(--sd-sem-cyan); }
+  #audio-level { color: var(--sd-sem-cyan); }
   #cmd-results .cmd-item[aria-selected="true"]::before,
   #audio-deck .audio-track.is-active::after { box-shadow: none; }
   #cmd-palette #cmd-results mark { background: var(--sd-cta-bg); color: var(--sd-cta-ink); }

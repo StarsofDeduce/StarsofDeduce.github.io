@@ -414,9 +414,9 @@ html.is-theme-switching::view-transition-new(root) {
         --chip-border: var(--sd-sem-indigo-border);
       }
       &:nth-child(3n) {
-        --chip-ink: var(--sd-sem-amber);
-        --chip-bg: var(--sd-sem-amber-bg);
-        --chip-border: var(--sd-sem-amber-border);
+        --chip-ink: var(--sd-sem-cyan);
+        --chip-bg: var(--sd-sem-cyan-bg);
+        --chip-border: var(--sd-sem-cyan-border);
       }
     }
 
