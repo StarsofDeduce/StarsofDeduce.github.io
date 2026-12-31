@@ -52,6 +52,8 @@
   let returnFocus;
   let composing = false;
   let closing = null;
+  let selection;
+  preference.addEventListener('change', () => { if (preference.matches) selection?.cancel(); });
 
   // Geometry is local and fixed. Search results only supply escaped text.
   const glyphs = {
@@ -95,7 +97,7 @@
     if (!isOpen()) dialog.showModal();
     if (!isOpen() || closing) return;
     if (reduced() || !window.SDMotion?.animateIn) return clearMotion();
-    window.SDMotion?.animateIn?.(dialog, { y: -8, scale: .96, duration: 210, bounce: .16 })?.catch?.(() => {});
+    window.SDMotion?.animateIn?.(dialog, { y: -6, scale: .98, duration: 190, bounce: .10 })?.catch?.(() => {});
   }
 
   function escapeHTML(value) {
@@ -290,6 +292,7 @@
       if (hints) hints.dataset.count = '00';
       return;
     }
+    selection?.cancel();
     const previous = entries[active]?.option;
     previous?.setAttribute('aria-selected', 'false');
     active = (index + entries.length) % entries.length;
@@ -306,7 +309,7 @@
         // Slide just the selection rail. Text and hit targets stay in place.
         const offset = (previous.getBoundingClientRect().top - row.top) / scale;
         if (Math.abs(offset) < list.height / scale) {
-          option.animate?.([{ translate: `0 ${offset}px` }, { translate: '0 0' }], {
+          selection = option.animate?.([{ translate: `0 ${offset}px` }, { translate: '0 0' }], {
             pseudoElement: '::before', duration: 150, easing: 'cubic-bezier(.22, 1, .36, 1)'
           });
         }
@@ -384,6 +387,8 @@
 
   function finishClose() {
     closing = null;
+    selection?.cancel();
+    selection = null;
     const restore = returnFocus;
     returnFocus = null;
     window.SDMotion?.cancelWithin?.(dialog);
@@ -409,7 +414,7 @@
     window.SDMotion?.cancelWithin?.(dialog);
     dialog.classList.add('is-closing');
     try {
-      const exit = window.SDMotion?.animateOut?.(dialog, { y: -6, scale: .97, duration: 140 });
+      const exit = window.SDMotion?.animateOut?.(dialog, { y: -5, scale: .98, duration: 120 });
       Promise.resolve(exit).then(finish, finish);
     } catch { finish(); }
   }

@@ -60,7 +60,8 @@
   let context, analyser, bins, output;
   let analysisUnavailable = false;
   let suspended = false;
-  let visible = Boolean(ctx) && !('IntersectionObserver' in window);
+  let visible = false;
+  const studio = spectrum?.closest('.studio-app');
   let sampledAt = -Infinity;
   let playRequest = 0;
   let colors;
@@ -135,12 +136,25 @@
     return sum > 0;
   }
 
-  // Cache the vertical reflection at backing resolution. Round caps remain
-  // circular even when a quiet band collapses into a single point.
+  // Preserve the original resting trace. The live analyser uses a layer of
+  // scale-only bars above the same canvas, without resizing the control.
+  const bars = document.createElement('span');
+  bars.className = 'spectrum-bars';
+  bars.hidden = true;
+  bars.setAttribute('aria-hidden', 'true');
+  const bands = Array.from(peaks, () => document.createElement('i'));
+  bars.append(...bands);
+  if (ctx) {
+    const stack = document.createElement('span');
+    stack.className = 'spectrum-stack';
+    spectrum.before(stack);
+    stack.append(spectrum, bars);
+  }
   const rest = [.16, .32, .52, .25, .4, .65, .46, .24, .5, .32, .18, .27];
   let reflection, reflectionHeight;
-  function drawSpectrum(live, elapsed) {
-    if (!ctx) return;
+  function drawRest() {
+    bars.hidden = true;
+    peaks.fill(0);
     const { width, height } = spectrum;
     const step = width / peaks.length;
     const bar = Math.max(1, Math.min(step * .56, height * .15));
@@ -157,22 +171,32 @@
     ctx.lineCap = 'round';
     ctx.lineWidth = bar;
     for (let i = 0; i < peaks.length; i++) {
-      if (live) {
-        let peak = 0;
-        for (let bin = bandEdges[i]; bin < bandEdges[i + 1]; bin++) peak = Math.max(peak, bins[bin]);
-        const target = Math.min(1, peak / 255 * 1.08 + energy.overall * .18);
-        const ease = 1 - Math.exp(-elapsed / (target > peaks[i] ? 32 : 155));
-        peaks[i] += (target - peaks[i]) * ease;
-      } else peaks[i] = 0;
       const x = (i + .5) * step;
-      const half = Math.max(.1, (live ? peaks[i] : rest[i]) * range / 2);
-      ctx.globalAlpha = live ? .58 + peaks[i] * .42 : .74;
+      const half = Math.max(.1, rest[i] * range / 2);
+      ctx.globalAlpha = .74;
       ctx.beginPath();
       ctx.moveTo(x, height / 2 - half);
       ctx.lineTo(x, height / 2 + half);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+
+  function drawLive(elapsed) {
+    if (bars.hidden) {
+      ctx.clearRect(0, 0, spectrum.width, spectrum.height);
+      bars.hidden = false;
+    }
+    for (let i = 0; i < peaks.length; i++) {
+      let peak = 0;
+      for (let bin = bandEdges[i]; bin < bandEdges[i + 1]; bin++) peak = Math.max(peak, bins[bin]);
+      const target = Math.min(1, peak / 255 * 1.08 + energy.overall * .18);
+      const ease = 1 - Math.exp(-elapsed / (target > peaks[i] ? 32 : 155));
+      peaks[i] += (target - peaks[i]) * ease;
+      const style = bands[i].style;
+      style.transform = `scaleY(${(.167 + peaks[i] * .833).toFixed(3)})`;
+      style.opacity = (.58 + peaks[i] * .42).toFixed(3);
+    }
   }
 
   const formatTime = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
@@ -196,19 +220,21 @@
 
   let frameId = 0;
   let lastDraw = 0;
-  const canDraw = () => visible && !document.hidden && !suspended;
+  let closing = null;
+  const deckOpen = () => !deck.hidden && !closing;
+  const canDraw = () => visible && !document.hidden && !suspended && !motion.matches &&
+    (studio ? !studio.closest('[hidden], [inert], .is-minimized, .is-closing') : deckOpen()) &&
+    energy.playing && !audio.paused && !audio.muted && audio.volume > 0 && analyser && context.state === 'running';
   function frame(now) {
     frameId = 0;
-    if (!canDraw()) return;
-    const animate = energy.playing && !motion.matches && !audio.muted && audio.volume > 0;
+    if (!canDraw()) return drawRest();
     const elapsed = lastDraw ? now - lastDraw : 1000 / 60;
-    if (!lastDraw || elapsed >= 1000 / 60 - 1) {
-      const live = animate && sampleEnergy();
-      drawSpectrum(live, elapsed);
+    if (elapsed >= 1000 / 60 - 1) {
+      if (sampleEnergy()) drawLive(elapsed);
+      else if (!bars.hidden) drawRest();
       lastDraw = now;
-      if (animate && !progress.closest('[hidden]')) updateProgress();
     }
-    if (animate && analyser && context.state === 'running') frameId = requestAnimationFrame(frame);
+    frameId = requestAnimationFrame(frame);
   }
   function redraw() {
     cancelAnimationFrame(frameId);
@@ -218,17 +244,21 @@
       energy.bass = energy.mid = energy.overall = 0;
     }
     if (canDraw()) frameId = requestAnimationFrame(frame);
+    else if (ctx && (visible || !bars.hidden)) drawRest();
   }
-  if (ctx && 'IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
-      visible = entries.at(-1).isIntersecting;
+  if (ctx && window.SodSignal?.observeCanvas) {
+    window.SodSignal.observeCanvas(spectrum, onScreen => {
+      visible = onScreen;
       redraw();
-    }).observe(spectrum);
-  }
+    });
+  } else visible = Boolean(ctx);
+  if (studio) document.addEventListener('sod:deskchange', event => {
+    if (event.detail.app === 'studio') redraw();
+  });
   if (ctx && 'ResizeObserver' in window) {
     new ResizeObserver(([{ contentRect }]) => {
       if (!contentRect.width || !contentRect.height) return;
-      const ratio = Math.max(2, Math.min(3, window.devicePixelRatio));
+      const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       spectrum.width = Math.round(contentRect.width * ratio);
       spectrum.height = Math.round(contentRect.height * ratio);
       redraw();
@@ -474,8 +504,6 @@
     redraw();
   }
 
-  let closing = null;
-  const deckOpen = () => !deck.hidden && !closing;
   function clearDeckMotion() {
     deck.classList.remove('sd-revealing');
     deck.style.removeProperty('--sd-arrival');
@@ -499,7 +527,7 @@
       updateProgress();
       if (instant || !window.SDMotion?.animateIn) clearDeckMotion();
       else {
-        window.SDMotion?.animateIn?.(deck, { y: 10, scale: .97, duration: 220, bounce: .16 })?.catch?.(() => {});
+        window.SDMotion?.animateIn?.(deck, { y: 8, scale: .98, duration: 190, bounce: .10 })?.catch?.(() => {});
       }
     } else {
       const finish = () => {
@@ -515,11 +543,12 @@
       else {
         deck.classList.add('is-closing');
         try {
-          const exit = window.SDMotion?.animateOut?.(deck, { y: 8, scale: .975, duration: 145 });
+          const exit = window.SDMotion?.animateOut?.(deck, { y: 6, scale: .98, duration: 120 });
           Promise.resolve(exit).then(finish, finish);
         } catch { finish(); }
       }
     }
+    redraw();
     return open;
   }
   function subscribe(fn) {
@@ -581,8 +610,10 @@
   // or override a deliberate pause from the deck or the command palette.
   document.addEventListener('click', event => {
     if (!enabled || event.target.closest('.audio-module')) return;
-    if (audio.paused) start(true);
-    else prepareAnalysis();
+    // Unlock playback in the gesture. The playing event can connect Web Audio
+    // after the first navigation click has returned to the browser.
+    if (audio.paused) start();
+    else if (context?.state === 'suspended') prepareAnalysis();
   }, { once: true });
   document.addEventListener('visibilitychange', () => {
     audio.muted = document.hidden;
@@ -608,7 +639,7 @@
     nextTrack, prevTrack, setMode, getMode: () => mode, cycleMode,
     getTracks: () => tracks.map(item => ({ ...item })), setVolume,
     // The Desk widget and signal can still sample when Studio is off screen.
-    getEnergy() { sampleEnergy(); return { ...energy }; }, toggleDeck, subscribe
+    getEnergy(target = {}) { sampleEnergy(); return Object.assign(target, energy); }, toggleDeck, subscribe
   };
   restore();
 })();

@@ -1,12 +1,10 @@
-.tactical-scanline, .hero-angle, .hero-identity, .cmd-terminal-icon { display: none; }
-
 html.is-theme-switching::view-transition-old(root),
 html.is-theme-switching::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 html.is-theme-switching::view-transition-new(root) {
-  animation: tactical-curtain 380ms cubic-bezier(.22, 1, .36, 1) both;
+  animation: tactical-curtain 260ms cubic-bezier(.22, 1, .36, 1) both;
 }
 @keyframes tactical-curtain {
   from { clip-path: circle(0 at var(--vt-x, 82%) var(--vt-y, 32px)); }
@@ -54,7 +52,9 @@ html.is-theme-switching::view-transition-new(root) {
   body.classic-page {
     .page-shell { padding-bottom: var(--bar-h); }
     .page-shell::before, .page-shell::after { content: none; }
-    .stage:has(.overview-panel.is-active) { width: 100%; }
+    /* Keep the stage stationary while the full-width overview swaps with a centered panel. */
+    .stage { width: 100%; }
+    .editorial-panel { width: min(100% - 2 * var(--gutter), 1260px); margin-inline: auto; }
     .view-panel { scroll-margin-top: var(--header-h); }
     .topbar, .command-bar {
       width: 100%; max-width: none; margin: 0; padding: 0 var(--hud-inset);
@@ -76,7 +76,7 @@ html.is-theme-switching::view-transition-new(root) {
     }
     &:has(.view-panel.sd-revealing, .article-stage.sd-revealing) .tactical-scanline::after {
       content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 78%, white);
-      animation: tactical-scan 350ms var(--hud-ease) both;
+      animation: tactical-scan 260ms var(--hud-ease) both;
     }
     .topbar .brand { font-size: clamp(17px, 1.46vw, 23px); letter-spacing: -.025em; }
     .topbar .brand-mark { font-size: .77em; }
@@ -226,7 +226,7 @@ html.is-theme-switching::view-transition-new(root) {
     .hero-actions .action-button {
       min-height: 44px; padding-inline: clamp(14px, 1.6vw, 30px); font-size: clamp(14px, 1.02vw, 17px);
       border-radius: 0; clip-path: var(--hud-cut); background: var(--surface); border-color: var(--hud-rule);
-      box-shadow: inset 3px 0 var(--hud-rule); transition: background-color 220ms var(--hud-ease), color 220ms var(--hud-ease);
+      box-shadow: inset 3px 0 var(--hud-rule); transition: transform 150ms var(--sd-ease);
     }
     .hero-actions .action-primary { background: var(--hud-accent); color: var(--hud-inverse); border-color: transparent; box-shadow: none; }
     .hero-actions .action-button:hover { background: var(--ink); color: var(--paper); }
@@ -291,9 +291,9 @@ html.is-theme-switching::view-transition-new(root) {
       background: var(--stroke) left top, var(--stroke) right bottom, var(--stroke) left top, var(--stroke) right bottom;
       background-size: 13px 1px, 13px 1px, 1px 13px, 1px 13px; background-repeat: no-repeat;
       animation: none; pointer-events: none;
-      transition: inset 220ms var(--hud-ease), opacity 220ms var(--hud-ease);
+      transition: transform 150ms var(--sd-ease), opacity 150ms var(--sd-ease);
     }
-    .feature-card:is(:hover,:focus-visible)::after { inset: 9px; opacity: 1; }
+    .feature-card:is(:hover,:focus-visible)::after { transform: scale(.977, .975); opacity: 1; }
     .feature-card .card-caption {
       color: #e2e8f0; min-height: 18px; font-size: clamp(10px, .78vw, 13px); letter-spacing: .09em;
     }
@@ -302,7 +302,7 @@ html.is-theme-switching::view-transition-new(root) {
     .flagship h2 { font-size: clamp(38px, 3.55vw, 66px); line-height: 1; }
     .feature-card img {
       position: absolute; z-index: -1; right: 0; top: 21%; height: 66%; width: 52%; object-fit: contain;
-      transition: transform 380ms var(--hud-ease);
+      transition: transform 160ms var(--sd-ease);
     }
     :where(:root:not([data-theme="dark"])) & .flagship img {
       filter: grayscale(1) brightness(1.45) drop-shadow(4px 15px 16px rgb(0 8 38 / 35%));
@@ -332,7 +332,7 @@ html.is-theme-switching::view-transition-new(root) {
     }
     .dispatch-card {
       background: transparent; border: 0; gap: clamp(6px, .95svh, 13px);
-      padding-block: clamp(10px, 1.65svh, 22px); transition: background-color 220ms var(--hud-ease);
+      padding-block: clamp(10px, 1.65svh, 22px);
     }
     .dispatch-card + .dispatch-card { border-left: 1px solid var(--hud-rule); }
     .dispatch-card .card-caption { min-height: 0; color: var(--muted); font: 500 clamp(10px, .8vw, 13px)/1 var(--mono); flex-wrap: nowrap; }
@@ -342,7 +342,7 @@ html.is-theme-switching::view-transition-new(root) {
     }
     .dispatch-card > strong {
       flex: none; font: 700 clamp(14px, 1.16vw, 21px)/1.42 var(--display); text-wrap: pretty;
-      transition: translate 220ms var(--hud-ease), color 220ms var(--hud-ease);
+      transition: translate 150ms var(--sd-ease);
     }
     .dispatch-excerpt { font-size: clamp(12px, .94vw, 16px); line-height: 1.58; }
     @media (min-height: 870px) {

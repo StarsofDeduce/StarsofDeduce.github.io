@@ -14,17 +14,13 @@
 
   function reveal(target, direction = 0) {
     if (!classicDesktop() || motion.matches || !lab.classList.contains('is-active')) return;
-    const clear = () => {
-      target.style.removeProperty('opacity');
-      if (direction) target.style.removeProperty('transform');
-    };
-    window.SDMotion?.play?.('lab-reveal', target, anime => {
-      const run = anime.animate(target, {
-        ...(direction ? { translateX: [direction * 8, 0] } : {}),
-        opacity: [direction ? 0 : .72, 1], duration: direction ? 220 : 180, ease: 'outCubic'
-      });
-      return { stop: () => run.cancel(), finished: run.then(() => undefined) };
-    }, clear, clear);
+    window.SDMotion?.play('lab-reveal', target, () => {
+      const run = target.animate([
+        { translate: (direction * 7) + 'px 0', opacity: direction ? 0 : .72 },
+        { translate: '0 0', opacity: 1 }
+      ], { duration: direction ? 180 : 140, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return { stop: () => run.cancel(), finished: run.finished };
+    });
   }
 
   function alignPreset(group) {
@@ -132,13 +128,13 @@
     let mode = 'dwm';
     let active = windows[0];
     let width = 0, height = 0;
-    let drag, animation, flashTimer, settleCenter;
+    let drag, flashTimer, settleCenter;
+    const moving = new Map();
 
     function place(win, left, top) {
       win.x = clamp(left, shadow.left, width - win.w - shadow.right);
       win.y = clamp(top, shadow.top, height - win.h - shadow.bottom);
-      win.el.style.left = `${win.x}px`;
-      win.el.style.top = `${win.y}px`;
+      win.el.style.transform = 'translate3d(' + win.x + 'px,' + win.y + 'px,0)';
     }
 
     function target(win, algorithm) {
@@ -174,7 +170,13 @@
     }
 
     function stop() {
-      cancelAnimationFrame(animation);
+      // A pointer can pick a demo window up mid-flight without a jump.
+      for (const [win, run] of moving) {
+        const position = new DOMMatrixReadOnly(getComputedStyle(win.el).transform);
+        run.cancel();
+        place(win, position.m41, position.m42);
+      }
+      moving.clear();
       settleCenter = null;
       aligned(false);
       if (drag && drag.win.el.hasPointerCapture(drag.id)) drag.win.el.releasePointerCapture(drag.id);
@@ -183,6 +185,7 @@
     }
 
     function layout(reset = false) {
+      if (!lab.classList.contains('is-active') || byId('lab-aplomb').hidden) return;
       const rect = monitor.getBoundingClientRect();
       const w = rect.width - 2 * monitor.clientLeft;
       const h = rect.height - 2 * monitor.clientTop;
@@ -197,6 +200,7 @@
         const start = win.initial;
         win.w = Math.min(innerWidth, Math.max(90, Math.round(width * start.width)));
         win.h = Math.max(62, Math.round(height * start.height));
+        win.el.style.left = win.el.style.top = '0';
         win.el.style.width = `${win.w}px`;
         win.el.style.height = `${win.h}px`;
         if (reset || !oldW) {
@@ -220,29 +224,24 @@
         win.centered = null;
         return { win, x, y, fromX: win.x, fromY: win.y };
       });
-      const start = performance.now();
       telemetry.setAttribute('aria-busy', 'true');
-      settleCenter = () => {
-        cancelAnimationFrame(animation);
+      const finish = settleCenter = () => {
+        if (settleCenter !== finish) return;
+        moving.forEach(run => run.cancel());
+        moving.clear();
         moves.forEach(({ win, x, y }) => { place(win, x, y); win.centered = mode; });
         telemetry.removeAttribute('aria-busy');
         aligned(mode === 'dwm'); report(); settleCenter = null;
       };
-      function step(now) {
-        let done = true;
-        moves.forEach(({ win, x, y, fromX, fromY }, i) => {
-          const t = motion.matches ? 1 : clamp((now - start - i * 24) / 248, 0, 1);
-          if (t < 1) done = false;
-          const remaining = (1 - t) ** 3;
-          place(win, x + (fromX - x) * remaining, y + (fromY - y) * remaining);
-        });
-        report();
-        if (!done) animation = requestAnimationFrame(step);
-        else {
-          settleCenter();
-        }
-      }
-      step(start);
+      if (motion.matches || document.hidden || !monitor.animate) return finish();
+      moves.forEach(({ win, x, y, fromX, fromY }, index) => {
+        const run = win.el.animate([
+          { transform: 'translate3d(' + fromX + 'px,' + fromY + 'px,0)' },
+          { transform: 'translate3d(' + x + 'px,' + y + 'px,0)' }
+        ], { duration: 210, delay: index * 16, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+        moving.set(win, run);
+      });
+      Promise.allSettled([...moving.values()].map(run => run.finished)).then(finish);
     }
 
     for (const win of windows) {
@@ -380,21 +379,25 @@
     }));
 
     const fine = matchMedia('(hover: hover) and (pointer: fine)');
-    let tiltFrame = 0, pointerX = 0, pointerY = 0;
+    let tiltFrame = 0, pointerX = 0, pointerY = 0, bounds;
+    const invalidate = () => { bounds = null; };
+    if (window.ResizeObserver) new ResizeObserver(invalidate).observe(scene);
+    document.addEventListener('scroll', invalidate, { passive: true, capture: true });
+    window.addEventListener('resize', invalidate, { passive: true });
     scene.addEventListener('pointermove', event => {
       if (motion.matches || !fine.matches || event.pointerType === 'touch') return flatten();
       pointerX = event.clientX;
       pointerY = event.clientY;
       if (!tiltFrame) tiltFrame = requestAnimationFrame(() => {
         tiltFrame = 0;
-        const rect = scene.getBoundingClientRect();
+        const rect = bounds ??= scene.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const tiltX = clamp(2 - 4 * (pointerY - rect.top) / rect.height, -2, 2);
         const tiltY = clamp(4 * (pointerX - rect.left) / rect.width - 2, -2, 2);
         preview.style.transform = `perspective(760px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
       });
     });
-    const flatten = () => { cancelAnimationFrame(tiltFrame); tiltFrame = 0; preview.style.transform = ''; };
+    const flatten = () => { invalidate(); cancelAnimationFrame(tiltFrame); tiltFrame = 0; preview.style.transform = ''; };
     flattenGlass = flatten;
     scene.addEventListener('pointerleave', flatten);
     scene.addEventListener('pointercancel', flatten);

@@ -183,6 +183,7 @@
       if (!pendingSwap) window.scrollTo({ top, behavior: 'instant' });
       return;
     }
+    window.SodPost.cancelPreparation();
     if (view !== 'systems') window.SodSystems?.closeDrawer(false);
     const initial = !currentView;
     currentView = view;
@@ -195,7 +196,7 @@
         showPage(view, false);
         const masthead = panel.querySelector('.editorial-head');
         if (masthead && !desktop.matches) play('masthead', masthead, anime => adapter(anime.animate(masthead, {
-          opacity: [.6, 1], duration: 200, ease: 'outQuad'
+          opacity: [.6, 1], duration: 150, ease: 'outQuad'
         })), () => masthead.style.removeProperty('opacity'));
         if (view === 'identity' && !window.IntersectionObserver) drawPublishingChain();
       } else syncMotion();
@@ -227,6 +228,7 @@
     try { sessionStorage.setItem('sod-last-view', origin); } catch { /* The URL also carries the origin. */ }
     currentView = origin;
     requestedPost = id;
+    window.SodPost.prepareArticle(id);
     return transitionPage(reader, () => {
       showPage(origin, true);
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -323,7 +325,8 @@
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const motionBlocked = () => !reader.hidden || currentView !== 'overview' || document.hidden || reducedMotion.matches;
   const overlayOpen = () => document.querySelector('dialog[open], #boot-sequence:not([hidden])');
-  let activeHero = 0, elapsed = 0, duration = 5200, lastTick = 0, autoplayFrame = 0;
+  let activeHero = 0, duration = 5200, progress, fallbackTimer;
+  let heroVisible = true, mobileBounds;
   let controlsHovered = false, heroFocused = false, userPaused = false, wheelUnlock = 0;
   let explicitPlay = false;
   let px = 0, py = 0, targetX = 0, targetY = 0, pointerFrame = 0;
@@ -334,7 +337,7 @@
     const nextVal = desktop.matches ? 2410 + views.indexOf(view) * 100 + offset : 2410;
     meter.setAttribute('aria-label', '系统索引 ' + nextVal + ' · 在线');
     if (desktop.matches && window.SDMotion?.countTo) {
-      window.SDMotion?.countTo?.(systemIndex, nextVal, { duration: 480 });
+      window.SDMotion?.countTo?.(systemIndex, nextVal, { duration: 160 });
     } else {
       window.SDMotion?.cancel?.('count', systemIndex);
       systemIndex.textContent = String(nextVal);
@@ -379,8 +382,8 @@
         distance + 'px ' + (layer.matches('.hero-copy') ? '-50%' : '0') };
       const start = live ? live[i] : entering ? displaced : rest;
       return layer.animate([start, entering ? rest : displaced], {
-        duration: entering ? 390 : i === 0 ? 320 : 185,
-        delay: entering && !live ? i * 45 : 0,
+        duration: entering ? 215 : i === 0 ? 180 : 120,
+        delay: entering && !live ? i * 16 : 0,
         easing: entering ? 'cubic-bezier(.22, 1, .36, 1)' : 'cubic-bezier(.4, 0, .6, 1)', fill: 'both'
       });
     });
@@ -422,9 +425,8 @@
     });
     byId('hero-current').textContent = pad(activeHero + 1);
     duration = manual ? 9000 : 5200;
-    elapsed = 0;
-    lastTick = performance.now();
-    sequence.style.setProperty('--hero-progress', '0');
+    resetProgress();
+    syncMotion();
     if (desktop.matches && changed) {
       if (currentView === 'overview' && reader.hidden) updateIndex(currentView, false);
       if (!motionBlocked() && hero.animate) {
@@ -436,30 +438,51 @@
     if (changed) {
       const phrases = slides[activeHero].querySelectorAll('.hero-copy .micro-label, .hero-copy h1, .hero-lead');
       phrases.forEach((phrase, i) => play('hero-phrase', phrase, anime => adapter(anime.animate(phrase, {
-        opacity: [0, 1], translateY: [8, 0], delay: i * 35, duration: 160, ease: 'outQuad'
+        opacity: [0, 1], translateY: [8, 0], delay: i * 16, duration: 160, ease: 'outQuad'
       })), () => { phrase.style.opacity = '1'; phrase.style.transform = 'none'; }));
       const art = slides[activeHero].querySelector('.hero-character');
       const portrait = art.parentElement;
       const reveal = () => {
         if (revision !== slideRevision || motionBlocked()) return;
         play('hero-art', portrait, anime => adapter(anime.animate(portrait, {
-          opacity: [.38, 1], duration: 220, ease: 'outQuad'
+          opacity: [.38, 1], duration: 170, ease: 'outQuad'
         })), () => { portrait.style.opacity = ''; });
       };
       if (!motionBlocked()) art.decode().then(reveal).catch(() => {});
     }
   }
 
-  function advance(now) {
-    if (motionBlocked() || overlayOpen() || heroFocused || userPaused) {
-      autoplayFrame = 0;
+  // Put the timer on the active indicator itself. Pausing its compositor
+  // animation preserves elapsed time without updating inherited styles each frame.
+  function resetProgress() {
+    progress?.cancel();
+    progress = null;
+    clearTimeout(fallbackTimer);
+    fallbackTimer = 0;
+  }
+  function syncProgress(paused) {
+    if (reducedMotion.matches) return resetProgress();
+    if (paused) {
+      if (progress?.playState === 'running') progress.pause();
+      clearTimeout(fallbackTimer);
+      fallbackTimer = 0;
       return;
     }
-    elapsed += Math.max(0, now - lastTick);
-    lastTick = now;
-    if (elapsed >= duration) setHero(activeHero + 1, false);
-    else sequence.style.setProperty('--hero-progress', (elapsed / duration).toFixed(5));
-    autoplayFrame = requestAnimationFrame(advance);
+    if (progress) {
+      if (progress.playState === 'paused') progress.play();
+      return;
+    }
+    if (!window.KeyframeEffect || !('pseudoElement' in KeyframeEffect.prototype)) {
+      fallbackTimer ||= setTimeout(() => setHero(activeHero + 1, false), duration);
+      return;
+    }
+    const initial = desktop.matches ? .06 : 0;
+    const timer = progress = dots[activeHero].animate([
+      { transform: 'scaleX(' + initial + ')' },
+      { transform: 'scaleX(' + initial + ')', offset: initial },
+      { transform: 'scaleX(1)' }
+    ], { duration, pseudoElement: '::after' });
+    timer.onfinish = () => { if (progress === timer) setHero(activeHero + 1, false); };
   }
 
   function translate(x, y) {
@@ -478,7 +501,7 @@
   }
 
   function syncMotion() {
-    const blocked = motionBlocked() || overlayOpen();
+    const blocked = !heroVisible || motionBlocked() || overlayOpen();
     if (blocked) {
       heroRuns.forEach((_, slide) => finishLayeredSlide(slide));
       cancelAnimationFrame(pointerFrame);
@@ -489,18 +512,20 @@
     heroFocused = hero.contains(document.activeElement);
     if (document.activeElement !== playback) explicitPlay = false;
     if (explicitPlay) heroFocused = false;
-    if (blocked || (controlsHovered && !explicitPlay) || heroFocused || userPaused) {
-      cancelAnimationFrame(autoplayFrame);
-      autoplayFrame = 0;
-    } else if (!autoplayFrame) {
-      lastTick = performance.now();
-      autoplayFrame = requestAnimationFrame(advance);
-    }
+    syncProgress(blocked || (controlsHovered && !explicitPlay) || heroFocused || userPaused);
   }
 
+  if (window.IntersectionObserver) new IntersectionObserver(([entry]) => {
+    heroVisible = entry.isIntersecting;
+    syncMotion();
+  }).observe(hero);
+  const invalidateHero = () => { mobileBounds = null; };
+  if (window.ResizeObserver) new ResizeObserver(invalidateHero).observe(hero);
+  document.addEventListener('scroll', invalidateHero, { capture: true, passive: true });
+  window.addEventListener('resize', invalidateHero, { passive: true });
   hero.addEventListener('pointermove', event => {
     if (unbindParallax || motionBlocked() || !finePointer.matches || event.pointerType === 'touch' || overlayOpen()) return;
-    const rect = hero.getBoundingClientRect();
+    const rect = mobileBounds ??= hero.getBoundingClientRect();
     const clamp = n => Math.max(-1, Math.min(1, n));
     targetX = clamp(2 * (event.clientX - rect.left) / rect.width - 1);
     targetY = clamp(2 * (event.clientY - rect.top) / rect.height - 1);
@@ -519,6 +544,7 @@
     });
   });
   hero.addEventListener('pointerleave', () => {
+    invalidateHero();
     targetX = targetY = 0;
     if (!pointerFrame && (px || py)) pointerFrame = requestAnimationFrame(easePointer);
   });
@@ -564,7 +590,7 @@
   document.addEventListener('visibilitychange', syncMotion);
   reducedMotion.addEventListener('change', syncMotion);
   document.addEventListener('sod:motionchange', syncMotion);
-  window.addEventListener('pagehide', () => { cancelAnimationFrame(autoplayFrame); cancelAnimationFrame(pointerFrame); autoplayFrame = pointerFrame = 0; });
+  window.addEventListener('pagehide', () => { syncProgress(true); cancelAnimationFrame(pointerFrame); pointerFrame = 0; });
   window.addEventListener('pageshow', syncMotion);
   setHero(0, false);
   setView(location.hash.slice(1));
@@ -711,15 +737,8 @@
     tagGroup.classList.add('is-measured');
     tagRail.classList.toggle('is-overflowing', !expanded && outside > 0);
     tagRail.style.setProperty('--rail-size', `${Math.min(capacity, size).toFixed(2)}px`);
-    // Paint the glider outside the set of measured children. Its dimensions
-    // never contribute to the whole-chip run or the selected pivot index.
-    const active = tagRail.querySelector('.is-active');
-    if (active) {
-      tagRail.style.setProperty('--chip-x', active.offsetLeft + 'px');
-      tagRail.style.setProperty('--chip-y', active.offsetTop + 'px');
-      tagRail.style.setProperty('--chip-w', active.offsetWidth + 'px');
-      tagRail.style.setProperty('--chip-h', active.offsetHeight + 'px');
-    }
+    // An absolutely positioned thumb stays out of the measured chip run.
+    if (!desktop.matches) window.SDMotion?.glidePill(tagRail, tagRail.querySelector('.is-active'));
     revealRun(expanded ? 0 : starts[start], !expanded && (tagPivot != null || tagScrolling));
     tagStart = start; tagEnd = end; tagPivot = null; tagScrolling = false;
   }

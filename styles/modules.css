@@ -1,3 +1,6 @@
+.tactical-scanline, .hero-angle, .hero-identity, .cmd-terminal-icon { display: none; }
+.avatar-frame img { height: auto; }
+
 /* Construction sequence: the live page keeps loading under this layer. */
 #boot-sequence {
   position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden;
@@ -104,6 +107,18 @@ dialog::backdrop { background: #02132470; backdrop-filter: blur(8px); }
 #audio-deck-toggle::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateY(2px) rotate(-45deg); }
 #audio-deck-toggle[aria-expanded="true"]::after { transform: translateY(-2px) rotate(135deg); }
 .audio-spectrum { display: block; flex: none; width: 60px; height: 20px; image-rendering: pixelated; }
+/* The canvas keeps its resting artwork and dimensions. Only live bars move. */
+.spectrum-stack { position: relative; min-width: 0; flex: none; }
+.spectrum-bars:not([hidden]) {
+  position: absolute; inset: 5% 0; pointer-events: none;
+  display: flex; justify-content: space-around;
+}
+.studio-spectrum + .spectrum-bars { inset: 5px 6px; }
+.spectrum-bars > i {
+  width: min(4.667%, 3px); border-radius: 999px;
+  background: linear-gradient(to top, var(--sd-edge), var(--sd-action) 65%, var(--sd-pin));
+}
+.studio-spectrum + .spectrum-bars > i { width: min(4.667%, 5.7px); }
 #audio-volume { width: clamp(65px, 6vw, 96px); height: 30px; margin: 0; appearance: none; background: transparent; }
 #audio-volume::-webkit-slider-runnable-track { height: 2px; background: var(--line-strong); }
 #audio-volume::-webkit-slider-thumb { width: 4px; height: 14px; margin-top: -6px; appearance: none; background: var(--blue-dark); }
@@ -172,7 +187,8 @@ dialog::backdrop { background: #02132470; backdrop-filter: blur(8px); }
 pre > .copy-code { position: absolute; right: 10px; top: 10px; }
 .copy-code:is(:hover,.is-copied) { color: var(--sd-pin, var(--blue-dark)); border-color: currentColor; }
 .copy-code.is-error { color: var(--sd-warning, #a9e6ff); }
-.markdown-body img { max-height: 74svh; width: auto; height: auto; margin: 25px auto; border: 1px solid var(--line); object-fit: contain; }
+.markdown-body img { max-height: 74svh; height: auto; margin: 25px auto; border: 1px solid var(--line); object-fit: contain; }
+.markdown-body img:not([width][height]) { width: auto; }
 .markdown-body table { display: block; width: 100%; border-collapse: collapse; overflow-x: auto; }
 .markdown-body th, .markdown-body td { border: 1px solid var(--line); padding: 10px; text-align: left; }
 .markdown-body th { background: var(--paper-blue); }
@@ -211,6 +227,27 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
   .segmented button { padding-inline: 14px; min-height: 34px; }
   .segmented button:focus-visible { outline-offset: 0; }
   :is(.forum-row,.dispatch-card,.feature-card,.system-card):is(:hover,:focus-visible,.is-returned) { border-color: var(--line-strong); }
+  /* Intrinsic block sizes are the measured content boxes. Reuse each card's
+     own height after its first visit. Keep a paint margin for focus and rims. */
+  :is(.forum-row, .system-card) {
+    contain: layout style paint;
+    content-visibility: auto;
+    overflow-clip-margin: 8px;
+    contain-intrinsic-block-size: auto 62px;
+  }
+  .is-grid .forum-row { contain-intrinsic-block-size: auto 225px; }
+  .system-card { contain-intrinsic-block-size: auto 295px; }
+  .view-panel:not(.is-active) { contain: layout style; }
+  @media (max-width: 900px) {
+    .forum-row { contain-intrinsic-block-size: auto 50px; }
+    .is-grid .forum-row { contain-intrinsic-block-size: auto 250px; }
+    .system-card { contain-intrinsic-block-size: auto 354px; }
+  }
+  @media (max-width: 640px) {
+    .forum-row { contain-intrinsic-block-size: auto 116px; }
+    .system-card { contain-intrinsic-block-size: auto 361.15px; }
+  }
+
   /* Archive search and whole-chip viewport. Padding and gaps match syncTagRail. */
   .archive-toolbar { display: flex; gap: 12px; align-items: center; }
   .archive-search, #archive-sort { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--card); border-radius: 15px; }
@@ -227,9 +264,8 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
   .archive-tags-group:not(.is-measured) { visibility: hidden; }
   .archive-tags-group { display: flex; flex: 1; min-width: 0; gap: 9px; align-items: flex-start; }
   #archive-tags { position: relative; isolation: isolate; overflow-x: auto; min-width: 0; flex: 0 0 auto; width: var(--rail-size, calc(100% - 113px)); max-width: calc(100% - 113px); padding: 4px; scrollbar-width: none; overscroll-behavior-x: contain; overflow-anchor: none; }
-  #archive-tags::before {
-    content: ''; position: absolute; left: 0; top: 0; z-index: -1; width: var(--chip-w,0px); height: var(--chip-h,0px);
-    translate: var(--chip-x,0px) var(--chip-y,0px); transition: translate .24s var(--ease),width .24s var(--ease);
+  #archive-tags > .sd-glide-pill {
+    border: none;
     background: var(--sd-glass-accent-bg); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--sd-glass-accent-border),var(--rim);
   }
   #archive-tags .filter-pill.is-active { background: transparent; border-color: transparent; box-shadow: none; }
@@ -572,7 +608,7 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
       color: var(--sd-sem-live); background: var(--sd-sem-live-bg); border-color: var(--sd-sem-live-border);
     }
     .filter-pill.is-active { color: var(--sd-cta-ink); background: var(--sd-cta-bg); border-color: var(--sd-cta-bg); }
-    #archive-tags::before { background: var(--sd-cta-bg); box-shadow: none; }
+    #archive-tags > .sd-glide-pill { background: var(--sd-cta-bg); box-shadow: none; }
     #archive-tags .filter-pill.is-active { color: var(--sd-cta-ink); }
   }
 }
@@ -587,6 +623,12 @@ body.classic-page.article-page {
   .reading-progress { position: fixed; inset: 0 0 auto; height: 2px; background: var(--sd-edge); z-index: 40; transform-origin: left; transform: scaleX(0); }
   .article-stage { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,3.2fr) minmax(0,1.1fr); gap: clamp(22px,3vw,48px); padding-top: 46px; align-items: start; }
   .article-stage:focus, .article-document:focus { outline: none; }
+  /* Reserve the tag row and a page of reading space during the first fetch. */
+  &:not(.is-content-ready) {
+    .article-meta-box { min-height: 24px; }
+    .markdown-body { min-height: 100svh; }
+    .article-foot, .related-list, #reader-next { visibility: hidden; }
+  }
   .article-rail, .related-panel { position: sticky; top: 112px; max-height: calc(100dvh - 212px); overflow-y: auto; scrollbar-width: thin; }
   .article-rail { padding: 4px; }
   .back-link { display: inline-flex; align-items: center; min-height: 38px; padding-inline: 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 30px; font: 600 14px/1.4 var(--sans); box-shadow: var(--card); }
@@ -595,8 +637,8 @@ body.classic-page.article-page {
   .article-rail .toc-box { margin-top: 28px; }
   .toc-box > strong { font: 500 12px var(--mono); color: var(--muted); letter-spacing: .085em; }
   .toc-box ol { position: relative; margin: 16px 0 0 5px; padding: 0; list-style: none; background: linear-gradient(var(--line-strong) 0 0) left center / 1px 100% no-repeat; }
-  .toc-box ol::before, .toc-box ol::after { content: ''; position: absolute; left: -1px; top: var(--toc-y,0); width: 3px; border-radius: 8px; height: var(--toc-height,0); background: var(--sd-edge); transition: top .3s var(--ease), height .28s var(--ease); }
-  .toc-box ol::after { width: 7px; height: 7px; top: var(--toc-center,0); margin-top: -3.5px; left: -3px; background: var(--sd-action); box-shadow: 0 0 0 4px var(--glow),0 0 14px var(--sd-spotlight-border); }
+  .toc-box ol::before, .toc-box ol::after { content: ''; position: absolute; left: -1px; top: 0; width: 3px; border-radius: 8px; height: 1px; background: var(--sd-edge); transform-origin: top; transform: translateY(var(--toc-y,0px)) scaleY(var(--toc-span,0)); transition: transform 170ms var(--sd-ease); }
+  .toc-box ol::after { width: 7px; height: 7px; transform: translateY(var(--toc-center,0px)); margin-top: -3.5px; left: -3px; background: var(--sd-action); box-shadow: 0 0 0 4px var(--glow),0 0 14px var(--sd-spotlight-border); }
   .toc-box a { display: block; text-wrap: balance; padding: 9px 8px 9px 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; outline-offset: -2px; }
   .toc-box .toc-h3 a { font-size: 13px; padding-left: 30px; }
   .toc-box .is-current a, .toc-box a:hover { color: var(--sd-action); }

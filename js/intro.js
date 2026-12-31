@@ -9,6 +9,8 @@
   const reduced = () => preference.matches || document.hidden || window.SDMotion?.reduced?.();
   const steps = [...boot.querySelectorAll('[data-boot-step]')];
   const groups = [...boot.querySelectorAll('[data-build]')];
+  const track = boot.querySelector('.boot-track');
+  const scan = boot.querySelector('.boot-scan');
   const counter = document.getElementById('boot-percent');
   const phaseName = document.getElementById('boot-phase');
   const skipButton = document.getElementById('boot-skip');
@@ -31,7 +33,8 @@
     const restore = document.activeElement === skipButton && returnFocus?.isConnected;
     boot.hidden = true;
     boot.classList.remove('is-revealing');
-    boot.style.removeProperty('--boot-progress');
+    track?.style.removeProperty('--boot-progress');
+    scan?.style.removeProperty('--boot-progress');
     boot.style.removeProperty('opacity');
     boot.style.removeProperty('transform');
     boot.style.removeProperty('transition-property');
@@ -92,7 +95,8 @@
     const token = generation;
     const buildTime = 820;
     const boundaries = [0, 160, 340, 560];
-    let start;
+    let lastFrame;
+    let elapsed = 0;
     boot.hidden = false;
     delete boot.dataset.phase;
     if (counter) counter.textContent = '000%';
@@ -102,10 +106,13 @@
     function draw(now) {
       if (token !== generation || boot.hidden) return;
       if (reduced()) return skip();
-      const elapsed = Math.max(0, now - start);
+      // Count at most 50 ms per frame so even the shortest phase gets several paints.
+      elapsed += Math.min(50, Math.max(0, now - lastFrame));
+      lastFrame = Math.max(lastFrame, now);
       const fraction = Math.min(1, elapsed / buildTime);
       const progress = Math.sin(fraction * Math.PI / 2);
-      const phase = boundaries.filter(time => elapsed >= time).length;
+      let phase = 1;
+      while (phase < boundaries.length && elapsed >= boundaries[phase]) phase++;
       if (Number(boot.dataset.phase) !== phase) {
         boot.dataset.phase = String(phase);
         if (phaseName) phaseName.textContent = steps[phase - 1]?.textContent.trim() || '';
@@ -120,7 +127,9 @@
           if (step === phase && progress < 1) stroke(part, (boundaries[step] ?? buildTime) - boundaries[step - 1]);
         });
       }
-      boot.style.setProperty('--boot-progress', String(progress));
+      const value = String(progress);
+      track?.style.setProperty('--boot-progress', value);
+      scan?.style.setProperty('--boot-progress', value);
       const percent = `${String(Math.floor(progress * 100)).padStart(3, '0')}%`;
       if (counter && counter.textContent !== percent) counter.textContent = percent;
       if (fraction < 1) frame = requestAnimationFrame(draw);
@@ -131,23 +140,32 @@
       }
     }
     function begin() {
-      if (token !== generation || boot.hidden || start !== undefined) return;
+      if (token !== generation || boot.hidden || lastFrame !== undefined) return;
       clearTimeout(timer);
       paintObserver?.disconnect();
       paintObserver = null;
       if (reduced()) return skip();
-      start = performance.now();
-      draw(start);
+      lastFrame = performance.now();
+      draw(lastFrame);
     }
+    // The plate is visible immediately. Defer its first stroke until paint and
+    // the deferred motion bundle are both ready, with one bounded fallback.
+    function painted() {
+      if (token !== generation || boot.hidden) return;
+      paintObserver?.disconnect();
+      paintObserver = null;
+      if (window.SDMotion || document.readyState === 'complete') begin();
+      else document.addEventListener('DOMContentLoaded', begin, { once: true });
+    }
+    timer = setTimeout(begin, 1000);
     // A cold compositor can spend several phases on the very first paint.
     // The plate and skip controls are available immediately. Bound the wait
     // for browsers which advertise paint timing but never deliver an entry.
     if (!explicit && window.PerformanceObserver?.supportedEntryTypes?.includes('paint') &&
         !performance.getEntriesByType('paint').length) {
-      paintObserver = new PerformanceObserver(begin);
+      paintObserver = new PerformanceObserver(painted);
       paintObserver.observe({ type: 'paint', buffered: true });
-      timer = setTimeout(begin, 1000);
-    } else begin();
+    } else painted();
   }
 
   const replay = () => run(true);

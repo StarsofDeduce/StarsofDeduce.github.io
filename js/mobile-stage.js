@@ -36,7 +36,7 @@
   let observer = null;
   let childCleanup = () => {};
   let syncingTheme = false;
-  let cueTimer;
+  let cue;
   let lastScale = 0;
 
   function mark(buttons, property, active) {
@@ -50,12 +50,12 @@
     history.replaceState(history.state, '', url);
   }
   function registrationCue() {
-    clearTimeout(cueTimer);
-    bay.classList.remove('is-registering');
-    if (reduced.matches || !frame || document.hidden) return;
-    void bay.offsetWidth;
-    bay.classList.add('is-registering');
-    cueTimer = setTimeout(() => bay.classList.remove('is-registering'), 160);
+    cue?.cancel();
+    if (reduced.matches || !frame || document.hidden || !window.KeyframeEffect ||
+        !('pseudoElement' in KeyframeEffect.prototype)) return;
+    cue = bay.animate([{ opacity: 1 }, { opacity: .5 }], {
+      pseudoElement: '::before', duration: 150, easing: 'cubic-bezier(.2,.8,.2,1)'
+    });
   }
   function fitFrame() {
     if (!frame || !bay.clientWidth || !bay.clientHeight) return;
@@ -192,8 +192,8 @@
       frame.remove();
       frame = null;
     }
-    clearTimeout(cueTimer);
-    bay.classList.remove('is-registering');
+    cue?.cancel();
+    cue = null;
     byId('stage-scale').textContent = 'PREVIEW SUSPENDED';
   }
   deviceButtons.forEach(button => button.addEventListener('click', () => {
@@ -226,8 +226,8 @@
   window.SodTheme?.subscribe(() => syncTheme(window.SodTheme));
   narrow.addEventListener('change', () => narrow.matches ? unmount() : mount());
   reduced.addEventListener('change', () => {
-    clearTimeout(cueTimer);
-    bay.classList.remove('is-registering');
+    cue?.cancel();
+    cue = null;
   });
   window.addEventListener('pagehide', unmount);
   window.addEventListener('pageshow', mount);

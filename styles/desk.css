@@ -334,19 +334,22 @@ canvas.desk-polyhedron {
 .snap-preview[data-snap="max"] { inset: 0; border-style: solid; }
 .os-window {
   position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0;
-  border-radius: 16px; pointer-events: auto; background: var(--desk-glass);
+  transform-origin: 0 0; border-radius: 16px; pointer-events: auto; background: var(--desk-glass);
   backdrop-filter: blur(26px) saturate(150%); box-shadow: var(--glass-shadow);
 }
 .os-window:not(.is-focused) { background: color-mix(in srgb, var(--desk-glass) 85%, transparent); }
 .os-window.is-focused { box-shadow: var(--win-shadow-active); }
 .os-window.is-maximized { border-radius: 0; background: var(--win-bg); backdrop-filter: none; }
 .desk-shell:has(.os-window.is-maximized.is-focused) .desk-wallpaper { visibility: hidden; opacity: 0; }
-.os-window.is-minimized {
-  pointer-events: none; visibility: hidden;
-}
-.os-window.is-centering { animation: desk-center-pulse .55s var(--ease); }
-@keyframes desk-center-pulse {
-  45% { box-shadow: 0 8px 40px var(--desk-depth), var(--win-shadow-active); }
+.os-window.is-minimized { pointer-events: none; }
+.os-window.is-minimized:not([hidden]) { z-index: 131 !important; }
+.os-window.is-dragging { will-change: transform; }
+@media (prefers-reduced-motion: no-preference) {
+  .os-window.is-centering::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: 0 8px 40px var(--desk-depth); opacity: 0; animation: desk-center-pulse .35s var(--ease);
+  }
+  @keyframes desk-center-pulse { 45% { opacity: 1; } }
 }
 .os-window:is(.is-dragging, .is-resizing) { transition: none; user-select: none; }
 .os-window:is(.is-dragging, .is-resizing) :is(.win-body, .win-body *) { user-select: none; }
@@ -376,7 +379,7 @@ canvas.desk-polyhedron {
 .win-btn.win-close:is(:hover, :focus-visible) { color: var(--win-bg); background: var(--ink); }
 .win-body {
   flex: 1; min-width: 0; min-height: 0; overflow: auto; user-select: text; overscroll-behavior: contain;
-  container: desk-window / inline-size; border-radius: 0 0 16px 16px;
+  container: desk-window / inline-size; contain: layout style; border-radius: 0 0 16px 16px;
 }
 .is-maximized .win-body { border-radius: 0; }
 /* Straddle the frame so the inside portion doesn't cover the scroll track. */
@@ -472,7 +475,7 @@ body.desk-page:has(.dock-item-wrap.is-previewing) .desk-hotkey-hint { opacity: 0
 .dock-item.is-running::after {
   content: ""; position: absolute; left: 50%; right: auto; transform: translateX(-50%); bottom: 5px;
   width: 5px; height: 3px; border-radius: 999px; background: var(--muted);
-  transition: width var(--sd-feedback) var(--sd-ease), background-color var(--sd-feedback);
+  transition: background-color var(--sd-feedback);
 }
 .dock-item.is-focused, .dock-launcher-btn[aria-expanded="true"] {
   background: var(--desk-tint); color: var(--blue-dark); box-shadow: inset 0 1px var(--desk-sheen);
@@ -826,6 +829,8 @@ input.term-input::placeholder { color: var(--muted); }
 .reader-topbar button:is(:hover, :focus-visible), .reader-pager button:enabled:is(:hover, :focus-visible), .reader-retry {
   background: var(--sys-tray); color: var(--ink);
 }
+/* Docking a pane flips both ARIA states at once. Avoid repainting the toolbar mid-flight. */
+.desk-page .reader-topbar :is(.reader-nav-toggle, .reader-toc-toggle) { transition-property: transform, scale; }
 .reader-topbar button:is([aria-pressed="true"], [aria-expanded="true"]) {
   background: var(--desk-tint); color: var(--blue-dark);
 }
@@ -1130,6 +1135,8 @@ input.term-input::placeholder { color: var(--muted); }
   font: 700 var(--fs-sm)/1.3 var(--display); box-shadow: var(--desk-elevation);
 }
 .studio-chamber-audio :focus-visible { outline: 2px solid var(--studio-audio-accent); outline-offset: 2px; }
+/* Composite the live bars independently only while the analyser is visible. */
+.studio-spectrum + .spectrum-bars:not([hidden]) > i { will-change: transform, opacity; }
 canvas.studio-spectrum {
   min-width: 0; width: 100%; height: 44px; border-radius: 3px; padding: 3px 6px;
   background: linear-gradient(var(--desk-line) 1px, transparent 1px) center / 100% 10px,
@@ -1404,7 +1411,15 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
 .desk-page :is(.win-code, .minimap-win, .dock-glyph, .tarv-tile-icon, .alt-tab-code) > img {
   filter: brightness(var(--icon-light)) drop-shadow(0 1px 1px var(--win-hairline));
 }
-.desk-page .win-btn { border-radius: 6px; transition: background-color var(--sd-press), color var(--sd-press), box-shadow var(--sd-press); }
+.desk-page .win-btn { border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .desk-page :is(.win-btn, .widget-mini-btn, .dock-preview-btn) {
+    transition: scale var(--sd-feedback) var(--sd-ease);
+  }
+  .desk-page :is(.win-btn, .widget-mini-btn, .dock-preview-btn):active {
+    scale: .975; transition-duration: var(--sd-press); transition-timing-function: cubic-bezier(.2,0,.4,1);
+  }
+}
 .desk-page :is(.win-btn, .widget-mini-btn):active {
   box-shadow: inset 0 2px 3px var(--sd-cast, var(--desk-cast)), inset 0 -1px var(--sd-sheen, var(--desk-sheen));
 }
@@ -1503,7 +1518,6 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
 }
 
 .desk-page .tarv-tile-icon > .win-control-glyph { width: 32px; height: 32px; }
-.desk-page .os-window { transition: box-shadow var(--sd-enter, 220ms) var(--sd-ease, ease-out), background-color var(--sd-enter, 220ms); }
 .desk-page .desk-wallpaper > div { transition-duration: var(--sd-route, 300ms); }
 .desk-page .tarv-dock.is-proximity-reset .dock-glyph,
 .desk-page .tarv-dock.is-proximity-reset .dock-launcher-btn > img { transition: none; }
@@ -1570,7 +1584,7 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
     background: var(--sd-sem-cyan-bg); border-color: var(--sd-sem-cyan-border); color: var(--sd-sem-cyan);
   }
 
-  .os-window { background: var(--win-bg); transition-property: box-shadow; }
+  .os-window { background: var(--win-bg); }
   .os-window:not(.is-focused) { background: var(--win-bg-inactive); box-shadow: var(--desk-elevation); }
   .win-titlebar { background: var(--win-bg-inactive); box-shadow: none; }
   .is-focused .win-titlebar { background: var(--desk-panel); }

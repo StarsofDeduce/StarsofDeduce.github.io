@@ -1,5 +1,4 @@
 /* MiSans by Xiaomi. Load the less common ranges separately from these first-paint faces. */
-@import url("../assets/fonts/misans.css");
 
 @font-face {
   font-family: "IBM Plex Sans";
