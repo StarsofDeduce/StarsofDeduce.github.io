@@ -155,16 +155,16 @@
   --sd-sem-live: #34D399;
   --sd-sem-info: #38BDF8;
   --sd-sem-indigo: #818CF8;
-  --sd-sem-amber: #F59E0B;
+  --sd-sem-cyan: #22D3EE;
   --sd-sem-live-bg: color-mix(in srgb, var(--sd-sem-live) 10%, transparent);
   --sd-sem-info-bg: color-mix(in srgb, var(--sd-sem-info) 10%, transparent);
   --sd-sem-indigo-bg: color-mix(in srgb, var(--sd-sem-indigo) 10%, transparent);
-  --sd-sem-amber-bg: color-mix(in srgb, var(--sd-sem-amber) 10%, transparent);
+  --sd-sem-cyan-bg: color-mix(in srgb, var(--sd-sem-cyan) 10%, transparent);
   --sd-sem-live-border: color-mix(in srgb, var(--sd-sem-live) 38%, transparent);
   --sd-sem-info-border: color-mix(in srgb, var(--sd-sem-info) 34%, transparent);
   --sd-sem-indigo-border: color-mix(in srgb, var(--sd-sem-indigo) 34%, transparent);
-  --sd-sem-amber-border: color-mix(in srgb, var(--sd-sem-amber) 36%, transparent);
-  --sd-warning: var(--sd-sem-amber);
+  --sd-sem-cyan-border: color-mix(in srgb, var(--sd-sem-cyan) 38%, transparent);
+  --sd-warning: var(--sd-sem-cyan);
   --sd-spotlight: var(--sd-glass-accent-bg);
   --sd-spotlight-border: var(--sd-accent-border);
   --sd-specular: transparent;
@@ -198,7 +198,7 @@
   --sd-sem-live: #2DD4BF;
   --sd-sem-info: #73C4E8;
   --sd-sem-indigo: #989FE3;
-  --sd-sem-amber: #E8B658;
+  --sd-sem-cyan: #67C6D8;
   --sd-pin: #FFFFFF;
   --sd-cta-bg: #FFFFFF;
   --sd-cta-hover: #E5E5E5;
@@ -683,7 +683,7 @@ body.classic-page {
         color: var(--sd-sem-indigo); background: var(--sd-sem-indigo-bg); border-color: var(--sd-sem-indigo-border);
       }
       &:nth-child(3n), &:is(.flagship .spec-chip) {
-        color: var(--sd-sem-amber); background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border);
+        color: var(--sd-sem-cyan); background: var(--sd-sem-cyan-bg); border-color: var(--sd-sem-cyan-border);
       }
     }
   }

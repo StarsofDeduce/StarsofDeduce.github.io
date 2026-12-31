@@ -970,9 +970,9 @@
       padding: 2px 6px;
     }
     #intel .forum-status.is-new, #systems .system-card[data-layer="kernel"] .system-status {
-      border-color: var(--sd-sem-amber-border);
-      background: var(--sd-sem-amber-bg);
-      color: var(--sd-sem-amber);
+      border-color: var(--sd-sem-cyan-border);
+      background: var(--sd-sem-cyan-bg);
+      color: var(--sd-sem-cyan);
     }
     #intel .forum-status.is-new::before, #systems .system-status::before {
       background: currentColor;
@@ -980,8 +980,8 @@
       box-shadow: none;
     }
     #intel .forum-legend i.legend-solid {
-      background: var(--sd-sem-amber);
-      border-color: var(--sd-sem-amber);
+      background: var(--sd-sem-cyan);
+      border-color: var(--sd-sem-cyan);
     }
     #systems :is(.system-card, .topology-node) {
       --system-ink: var(--sd-sem-info);
@@ -1014,7 +1014,7 @@
       .lab-controls { background: var(--plate); }
       .instrument-label span, .slider-row output { color: var(--sd-sem-info); }
       .slider-row { --signal: var(--sd-sem-indigo); }
-      .telemetry { color: var(--sd-sem-amber); border-left-color: currentColor; }
+      .telemetry { color: var(--sd-sem-cyan); border-left-color: currentColor; }
       :is(.virtual-monitor, .glass-scene, .signal-stage, .mock-window) { box-shadow: none; }
       .mock-window.is-active span, :is(.lab-tabs, .segmented) .sd-glide-pill,
       :is(.lab-tabs, .segmented):not(:has(> .sd-glide-pill:not([hidden]))) > .is-active {

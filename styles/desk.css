@@ -40,7 +40,7 @@ body.desk-page {
   --win-bg: var(--desk-glass); --win-bg-inactive: #101216; --win-max-title: var(--sd-plate);
   --ink: var(--sd-ink); --muted: var(--sd-ink-muted); --desk-accent: var(--sd-action); --blue-dark: var(--sd-pin);
   --desk-action: var(--sd-cta-bg); --action-ink: var(--sd-cta-ink);
-  --term-success: var(--sd-sem-live); --term-warning: var(--sd-sem-amber);
+  --term-success: var(--sd-sem-live); --term-warning: var(--sd-sem-cyan);
   --desk-tint: var(--sd-glass-accent-bg); --win-border-active: var(--sd-accent-border);
   --win-hairline: var(--sd-hairline); --win-border: var(--sd-hairline-strong);
   --desk-line: var(--grid-line); --desk-tick: var(--sd-datum); --sky: var(--desk-bg);
@@ -1554,8 +1554,8 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   .widget-online, #desk-signal-state { padding: 2px 6px; }
   #desk-signal-state { border: 1px solid var(--win-hairline); border-radius: 4px; }
   .widget-online i, .term-banner .term-ok::before { box-shadow: 0 0 0 2px var(--sd-sem-live-bg); }
-  .widget-signal:has(#widget-audio-play[aria-pressed="true"]) #widget-audio-track { color: var(--sd-sem-amber); }
-  #widget-audio-mode:is([data-mode="single"], [data-mode="shuffle"]) { color: var(--sd-sem-amber); background: var(--sd-sem-amber-bg); }
+  .widget-signal:has(#widget-audio-play[aria-pressed="true"]) #widget-audio-track { color: var(--sd-sem-cyan); }
+  #widget-audio-mode:is([data-mode="single"], [data-mode="shuffle"]) { color: var(--sd-sem-cyan); background: var(--sd-sem-cyan-bg); }
 
   /* Count tags and skill rows independently of the date and command headers. */
   .capsule-telemetry, .term-skill-domain, .reader-tag, .desk-sys-stack span {
@@ -1567,7 +1567,7 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   }
   .term-skill-row:nth-child(3n of .term-skill-row) .term-skill-domain,
   .reader-tag:nth-child(3n of .reader-tag), .desk-sys-stack span:nth-child(3n) {
-    background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border); color: var(--sd-sem-amber);
+    background: var(--sd-sem-cyan-bg); border-color: var(--sd-sem-cyan-border); color: var(--sd-sem-cyan);
   }
 
   .os-window { background: var(--win-bg); transition-property: box-shadow; }
@@ -1587,7 +1587,7 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   .term-output pre { padding: 10px 12px; }
   .term-output pre, .reader-article pre { background: var(--sd-code-bg); }
   .reader-article .code-header { background: var(--desk-panel); border-color: var(--win-hairline); }
-  .reader-article .code-lang { color: var(--sd-sem-amber); }
+  .reader-article .code-lang { color: var(--sd-sem-cyan); }
   .reader-article a, .term-system-row .term-accent { color: var(--sd-sem-info); }
   .reader-article :not(pre) > code { color: var(--sd-sem-info); background: var(--sd-sem-info-bg); border-radius: 3px; }
   .reader-article blockquote { border-left-color: var(--sd-sem-indigo); background: var(--sd-sem-indigo-bg); }
@@ -1609,12 +1609,12 @@ body.desk-page[data-layout-mode="compact"] .desk-shell { container: desk-compact
   [data-system-id] { --sys-accent: var(--sd-sem-indigo); --sys-accent-soft: var(--sd-sem-indigo-bg); }
   .sys-code { color: var(--sys-ink); }
   .desk-sys-metrics, .sys-inspector-summary { background: var(--sys-tray); box-shadow: var(--desk-elevation); }
-  .studio-chamber-audio { --studio-audio-accent: var(--sd-sem-amber); --studio-ruler: var(--sd-sem-amber-border); }
+  .studio-chamber-audio { --studio-audio-accent: var(--sd-sem-cyan); --studio-ruler: var(--sd-sem-cyan-border); }
   .studio-chamber-theme { border-bottom: 1px solid var(--win-hairline); }
   .studio-mode-pills { background: var(--sd-plate); box-shadow: none; }
   .studio-mode-btn:is(:hover, :focus-visible) { background: var(--desk-panel); }
   .studio-track.is-active, .studio-mode-btn.is-active {
-    color: var(--studio-audio-accent); background: var(--sd-sem-amber-bg); border-color: var(--sd-sem-amber-border); box-shadow: none;
+    color: var(--studio-audio-accent); background: var(--sd-sem-cyan-bg); border-color: var(--sd-sem-cyan-border); box-shadow: none;
   }
   .studio-card > span, canvas.studio-spectrum { box-shadow: var(--desk-elevation); }
   .studio-card[aria-pressed="true"] > span { box-shadow: 0 0 0 1px var(--desk-accent); }

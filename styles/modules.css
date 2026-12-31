@@ -562,7 +562,7 @@ pre > .copy-code { position: absolute; right: 10px; top: 10px; }
     .topology-node::before { border-color: currentColor; box-shadow: none; }
     .topology-node::after { border-color: currentColor; background: currentColor; box-shadow: none; }
     .system-status, .personnel-status { color: var(--sd-sem-live); }
-    .system-card[data-layer="kernel"] .system-status, .forum-status.is-new, .telemetry { color: var(--sd-sem-amber); }
+    .system-card[data-layer="kernel"] .system-status, .forum-status.is-new, .telemetry { color: var(--sd-sem-cyan); }
     .forum-status.is-new::before { background: currentColor; border-color: currentColor; }
     .slider-row { --sd-action: var(--sd-sem-indigo); }
     .head-stat, .personnel-dossier-meta > span {
@@ -700,7 +700,7 @@ body.classic-page.article-page {
   .markdown-body blockquote { border-left-color: var(--sd-sem-indigo); background: var(--sd-sem-indigo-bg); }
   .markdown-body :not(pre) > code { color: var(--sd-sem-info); background: var(--sd-sem-info-bg); }
   .markdown-body a { color: var(--sd-sem-info); }
-  .code-lang { color: var(--sd-sem-amber); }
+  .code-lang { color: var(--sd-sem-cyan); }
   .code-header, .markdown-body th { background: var(--surface); color: var(--sd-ink-muted); }
   .copy-code { background: var(--raised); border-color: var(--sd-hairline-strong); color: var(--sd-ink); }
   .copy-code:is(:hover, .is-copied) { color: var(--sd-action); border-color: var(--sd-accent-border); }
