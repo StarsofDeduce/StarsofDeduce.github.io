@@ -663,7 +663,7 @@
       url, image: shareImage,
       author: { '@type': 'Person', name: 'StarsofDeduce', url: siteUrl + '/' },
       keywords: tagsOf(post)
-    }).replace(/</g, '\u003c');
+    }).replace(/</g, '\\u003c');
     // Use the same index count as Desk. The cached index uses zero for missing counts.
     const chars = Number.isSafeInteger(post.chars) && post.chars > 0
       ? post.chars

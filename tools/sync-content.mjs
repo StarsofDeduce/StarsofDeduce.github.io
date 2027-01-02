@@ -133,13 +133,33 @@ function decodeEntities(text) {
   });
 }
 
+function stripHtmlComments(text) {
+  let result = text;
+  for (let start = result.indexOf('<!--'); start !== -1; start = result.indexOf('<!--')) {
+    const end = result.indexOf('-->', start + 4);
+    result = end === -1 ? result.slice(0, start) : result.slice(0, start) + result.slice(end + 3);
+  }
+  return result;
+}
+
+function stripHtmlTags(text) {
+  let result = text;
+  for (;;) {
+    const start = result.indexOf('<');
+    if (start === -1) break;
+    const end = result.indexOf('>', start + 1);
+    if (end === -1) break;
+    result = result.slice(0, start) + result.slice(end + 1);
+  }
+  return result;
+}
+
 export function markdownText(markdown) {
-  return decodeEntities(markdown
-    .replace(/<!--[\s\S]*?-->/g, '')
+  const withoutLinks = stripHtmlComments(markdown)
     .replace(/!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])/g, '')
     .replace(/\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1')
-    .replace(/<(https?:\/\/[^>]+)>/g, '$1')
-    .replace(/<[^>]+>/g, '')
+    .replace(/<(https?:\/\/[^>]+)>/g, '$1');
+  return decodeEntities(stripHtmlTags(withoutLinks)
     .replace(/^\s{0,3}\[[^\]]+\]:.*$/gm, '')
     .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-+*]\s+|\d+[.)]\s+)/gm, '')
     .replace(/\\([\\`*{}\[\]()#+\-.!_>~])/g, '$1')
@@ -148,7 +168,7 @@ export function markdownText(markdown) {
 }
 
 export function firstParagraph(body) {
-  const prose = withoutCode(body).replace(/<!--[\s\S]*?-->/g, '');
+  const prose = stripHtmlComments(withoutCode(body));
   const paragraph = [];
   for (const line of [...prose.split('\n'), '']) {
     const structural = /^\s*(?:#{1,6}\s|[-*_]{3,}\s*$|[-+*]\s|\d+[.)]\s|[|>]|!\[|<|\[[^\]]+\]:|(?:=+|-+)\s*$)/.test(line);
@@ -256,7 +276,7 @@ export function pathLeak(text) {
 export function cspErrors(html) {
   const errors = [];
   const policies = [];
-  for (const [tag] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of stripHtmlComments(html).matchAll(/<meta\b[^>]*>/gi)) {
     const attributes = {};
     for (const attribute of tag.matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
       const name = attribute[1].toLowerCase();
