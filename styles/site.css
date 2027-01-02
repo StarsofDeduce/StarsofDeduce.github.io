@@ -339,7 +339,12 @@ body.is-warping::after {
 /* Unknown route */
 .error-page { display: grid; place-items: center; min-height: 100svh; padding: 24px; }
 .error-stage { width: min(100%, 780px); padding: clamp(22px, 5vw, 68px); border: 1px solid var(--line); border-left: 5px solid var(--blue); background: var(--grid-pattern), var(--surface); background-size: 44px 44px; box-shadow: var(--shadow); }
-.error-stage header { display: flex; align-items: center; justify-content: space-between; }
+.error-stage header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.error-stage .theme-segmented { display: inline-flex; flex: none; padding: 4px; border-radius: 999px; background: var(--sd-plate, var(--tint)); box-shadow: inset 0 0 0 1px var(--line); }
+.error-stage .theme-segmented button { min-height: 36px; padding: 0 11px; border-radius: inherit; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.error-stage .theme-segmented button:is(:hover, .is-active) { color: var(--ink); }
+.error-stage .theme-segmented .is-active { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.error-stage .hero-actions { flex-wrap: wrap; }
 .error-code { margin-block: 38px 12px; color: var(--blue-dark); font: 700 var(--fs-hero-h1)/1 var(--display); letter-spacing: -.06em; }
 .error-stage h1 { font-size: var(--fs-article-h1); line-height: 1.35; text-wrap: balance; margin: 22px 0 12px; }
 .error-stage > p:not(.micro-label), .error-coordinate { color: var(--muted); }

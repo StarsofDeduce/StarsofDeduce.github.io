@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>StarsofDeduce · 文章档案</title>
+    <link>https://starsofdeduce.github.io/</link>
+    <description>StarsofDeduce 的开发记录：Windows、交互设计与独立开发。</description>
+    <language>zh-CN</language>
+    <atom:link href="https://starsofdeduce.github.io/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>SKILL 技能库实践：25 个跨端 AI Agent 能力域的分类与工程化沉淀</title>
+      <link>https://starsofdeduce.github.io/post.html?id=ai-agent-skills-library</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=ai-agent-skills-library</guid>
+      <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+      <description>如何把日常高频使用的 25 个 AI Agent Skill 按 7 大功能域梳理成跨 Antigravity、Claude Code 与 Codex 的可复用工程资产。</description>
+      <category>Python</category>
+      <category>AI Agent</category>
+      <category>Skills</category>
+      <category>工作流</category>
+    </item>
+    <item>
+      <title>Project Criterion：用 0-Token 轻核与多壳架构治理 AI 辅助开发</title>
+      <link>https://starsofdeduce.github.io/post.html?id=project-criterion-engine</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=project-criterion-engine</guid>
+      <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+      <description>从个人自律到团队 Git 原生治理，解析如何用本地 &lt;50ms 快路径、Hooks、Micro-Skills 与策略下限锁构建不烧 Token 的工程规范引擎。</description>
+      <category>TypeScript</category>
+      <category>AI Agent</category>
+      <category>工程规范</category>
+      <category>MCP</category>
+    </item>
+    <item>
+      <title>Aplomb：把 Windows 窗口真正摆到正中</title>
+      <link>https://starsofdeduce.github.io/post.html?id=aplomb-window-centering</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=aplomb-window-centering</guid>
+      <pubDate>Tue, 20 Oct 2026 00:00:00 GMT</pubDate>
+      <description>从 DWM 可见边框、全局热键到无阻塞窗口枚举，记录一款克制的 Windows 窗口居中工具如何把小问题做扎实。</description>
+      <category>Python</category>
+      <category>PySide6</category>
+      <category>Windows</category>
+      <category>Win32</category>
+    </item>
+    <item>
+      <title>Tar V 架构与设计：打造 Windows 毛玻璃拟物风启动面板</title>
+      <link>https://starsofdeduce.github.io/post.html?id=tar-v-design</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=tar-v-design</guid>
+      <pubDate>Sat, 10 Oct 2026 00:00:00 GMT</pubDate>
+      <description>探索如何利用 Electron 进程分离架构，结合原生 Win32 图标并发提取与深度调教的毛玻璃拟物美学。</description>
+      <category>Electron</category>
+      <category>Windows</category>
+      <category>毛玻璃拟物</category>
+      <category>交互设计</category>
+    </item>
+    <item>
+      <title>深入 WindHawk：用 C++ 重塑 Windows 11 交互体验</title>
+      <link>https://starsofdeduce.github.io/post.html?id=windhawk-mods</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=windhawk-mods</guid>
+      <pubDate>Mon, 05 Oct 2026 00:00:00 GMT</pubDate>
+      <description>解析 Windows 运行时动态注入与窗口消息循环拦截机制，用代码解决系统原生交互痛点。</description>
+      <category>C++</category>
+      <category>WindHawk</category>
+      <category>Windows 11</category>
+      <category>系统底层</category>
+    </item>
+    <item>
+      <title>探索极客美学：从毛玻璃拟物到 Bento Grid 现代化主页</title>
+      <link>https://starsofdeduce.github.io/post.html?id=glassmorphism-web</link>
+      <guid isPermaLink="true">https://starsofdeduce.github.io/post.html?id=glassmorphism-web</guid>
+      <pubDate>Thu, 01 Oct 2026 00:00:00 GMT</pubDate>
+      <description>告别千篇一律的模板化博客，如何用纯原生 CSS 与现代设计系统打造令人眼前一亮的独立门户。</description>
+      <category>Web 前端</category>
+      <category>设计系统</category>
+      <category>Bento Grid</category>
+      <category>极客文化</category>
+    </item>
+  </channel>
+</rss>

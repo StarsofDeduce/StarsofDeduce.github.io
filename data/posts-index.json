@@ -10,7 +10,7 @@
       "Skills",
       "工作流"
     ],
-    "chars": 981,
+    "chars": 1029,
     "readingMinutes": 4,
     "featured": true,
     "excerpt": "把一个 Skill 搬到另一台电脑，说明还在，配色检索却用不了。整理技能库时，按什么找和按什么搬，是两个不同的问题。"
@@ -26,7 +26,7 @@
       "工程规范",
       "MCP"
     ],
-    "chars": 1268,
+    "chars": 1308,
     "readingMinutes": 5,
     "featured": true,
     "excerpt": "打开项目时发现分支落后，提醒一句就够了。准备推送时分支仍然落后，同一条规则就该拦下这次操作。"
@@ -42,7 +42,7 @@
       "Windows",
       "Win32"
     ],
-    "chars": 1396,
+    "chars": 1454,
     "readingMinutes": 5,
     "featured": true,
     "excerpt": "把窗口移到屏幕中央，听起来只需要几行坐标计算。但 Windows 的窗口矩形并不总等于人眼看到的边界。"
@@ -58,7 +58,7 @@
       "毛玻璃拟物",
       "交互设计"
     ],
-    "chars": 517,
+    "chars": 533,
     "readingMinutes": 2,
     "featured": true,
     "excerpt": "在日常使用 Windows 时，杂乱的桌面图标和庞杂的“开始菜单”常常打断沉浸式的工作流。"
@@ -74,7 +74,7 @@
       "Windows 11",
       "系统底层"
     ],
-    "chars": 367,
+    "chars": 356,
     "readingMinutes": 2,
     "featured": false,
     "excerpt": "在我的开源仓库中，我主要针对以下痛点进行了定制探索：任务栏右键与快捷呼出优化、资源管理器标签页微调、多显示器交互增强。"
@@ -90,7 +90,7 @@
       "Bento Grid",
       "极客文化"
     ],
-    "chars": 300,
+    "chars": 291,
     "readingMinutes": 1,
     "featured": false,
     "excerpt": "在打造属于自己的个人主页时，纯粹的扁平化早已让人审美疲劳。通过适度引入毛玻璃与高光，可以让卡片呈现出类似悬浮玻璃板的高级质感。"
