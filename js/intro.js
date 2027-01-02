@@ -14,7 +14,10 @@
   const counter = document.getElementById('boot-percent');
   const phaseName = document.getElementById('boot-phase');
   const skipButton = document.getElementById('boot-skip');
-  const revealTime = 240;
+  const buildTime = 1650;
+  const boundaries = [0, 340, 740, 1240];
+  const lockTime = 90;
+  const shutterTime = 360;
   const isRunning = () => !boot.hidden;
   let frame = 0;
   let timer = 0;
@@ -32,19 +35,22 @@
     window.SDMotion?.cancelWithin?.(boot);
     const restore = document.activeElement === skipButton && returnFocus?.isConnected;
     boot.hidden = true;
-    boot.classList.remove('is-revealing');
+    boot.classList.remove('is-locked', 'is-revealing');
+    delete boot.dataset.phase;
+    groups.forEach(group => {
+      group.classList.remove('is-built');
+      if (!group.classList.length) group.removeAttribute('class');
+    });
+    steps.forEach(step => step.classList.remove('is-active', 'is-done'));
     track?.style.removeProperty('--boot-progress');
     scan?.style.removeProperty('--boot-progress');
-    boot.style.removeProperty('opacity');
-    boot.style.removeProperty('transform');
-    boot.style.removeProperty('transition-property');
     if (restore) returnFocus.focus({ preventScroll: true });
     returnFocus = null;
   }
 
-  // Draw the pill and card outlines along with the portrait. Keep dashed guides intact.
+  // The group fade handles dashed datums and solid registration dots.
   function stroke(group, duration) {
-    const paths = [...group.querySelectorAll(':is(path, circle, rect):not([stroke-dasharray])')];
+    const paths = [...group.querySelectorAll(':is(path, circle, rect, polygon, line):not([stroke-dasharray]):not(.wire-nodraw)')];
     const motion = window.SDMotion;
     if (!paths.length || !motion?.play || !window.anime?.svg?.createDrawable) return;
     const attributes = ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset'];
@@ -56,7 +62,7 @@
         else path.setAttribute(name, value);
       }));
     }
-    motion?.play?.('boot-stroke', group, anime => {
+    motion.play('boot-stroke', group, anime => {
       const drawable = anime.svg.createDrawable(paths);
       // Dense groups still get most of the phase to draw their longest paths.
       const stagger = Math.min(12, duration * .28 / Math.max(1, paths.length - 1));
@@ -68,23 +74,19 @@
     }, restorePaths, restorePaths);
   }
 
-  function reveal(token) {
-    const finish = () => { if (token === generation) skip(); };
-    if (!window.SDMotion?.play || !window.anime) {
+  function lock(token) {
+    // Settle any delayed strokes before holding the complete drawing at 100%.
+    window.SDMotion?.cancelWithin?.(boot);
+    steps.forEach(step => {
+      step.classList.remove('is-active');
+      step.classList.add('is-done');
+    });
+    boot.classList.add('is-locked');
+    timer = setTimeout(() => {
+      if (token !== generation) return;
       boot.classList.add('is-revealing');
-      timer = setTimeout(finish, revealTime);
-      return;
-    }
-    // Disable the CSS fallback so opacity and scale follow a single clock.
-    boot.style.transitionProperty = 'none';
-    boot.style.opacity = '1';
-    boot.classList.add('is-revealing');
-    window.SDMotion?.play?.('boot-veil', boot, anime => {
-      const instance = anime.animate(boot, {
-        opacity: [1, 0], scale: [1, 1.015], duration: revealTime, ease: 'outCubic'
-      });
-      return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
-    }, finish, finish);
+      timer = setTimeout(() => { if (token === generation) skip(); }, shutterTime);
+    }, lockTime);
   }
 
   function run(explicit) {
@@ -93,24 +95,19 @@
     try { sessionStorage.setItem(key, '1'); } catch { /* The overlay never depends on storage. */ }
     returnFocus = document.activeElement;
     const token = generation;
-    const buildTime = 820;
-    const boundaries = [0, 160, 340, 560];
-    let lastFrame;
+    let startedAt;
     let elapsed = 0;
     boot.hidden = false;
-    delete boot.dataset.phase;
     if (counter) counter.textContent = '000%';
-    groups.forEach(part => part.classList.remove('is-built'));
-    steps.forEach(step => step.classList.remove('is-active', 'is-done'));
 
     function draw(now) {
       if (token !== generation || boot.hidden) return;
       if (reduced()) return skip();
-      // Count at most 50 ms per frame so even the shortest phase gets several paints.
-      elapsed += Math.min(50, Math.max(0, now - lastFrame));
-      lastFrame = Math.max(lastFrame, now);
+      // Catch up to the build clock after stalls, but never jump over a phase.
+      elapsed = Math.max(elapsed, Math.min(now - startedAt, elapsed + 50));
       const fraction = Math.min(1, elapsed / buildTime);
-      const progress = Math.sin(fraction * Math.PI / 2);
+      // Blend smoothstep with a steady sweep so both ends keep moving.
+      const progress = fraction * (.55 + .45 * fraction * (3 - 2 * fraction));
       let phase = 1;
       while (phase < boundaries.length && elapsed >= boundaries[phase]) phase++;
       if (Number(boot.dataset.phase) !== phase) {
@@ -124,7 +121,7 @@
           const step = Number(part.dataset.build);
           if (step > phase || part.classList.contains('is-built')) return;
           part.classList.add('is-built');
-          if (step === phase && progress < 1) stroke(part, (boundaries[step] ?? buildTime) - boundaries[step - 1]);
+          if (step === phase && progress < 1) stroke(part, (boundaries[step] ?? buildTime) - elapsed);
         });
       }
       const value = String(progress);
@@ -135,18 +132,17 @@
       if (fraction < 1) frame = requestAnimationFrame(draw);
       else {
         frame = 0;
-        steps.forEach(step => step.classList.add('is-done'));
-        reveal(token);
+        lock(token);
       }
     }
     function begin() {
-      if (token !== generation || boot.hidden || lastFrame !== undefined) return;
+      if (token !== generation || boot.hidden || startedAt !== undefined) return;
       clearTimeout(timer);
       paintObserver?.disconnect();
       paintObserver = null;
       if (reduced()) return skip();
-      lastFrame = performance.now();
-      draw(lastFrame);
+      startedAt = performance.now();
+      draw(startedAt);
     }
     // The plate is visible immediately. Defer its first stroke until paint and
     // the deferred motion bundle are both ready, with one bounded fallback.
