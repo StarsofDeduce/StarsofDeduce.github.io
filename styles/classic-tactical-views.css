@@ -57,6 +57,9 @@
     padding: 3px 15px 3px 8px;
     background: var(--signal);
     color: var(--on-signal);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
     clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     font: 700 11px/1.35 var(--mono);
     letter-spacing: .09em;
@@ -112,6 +115,8 @@
   }
   body.classic-page :is(#intel, #systems, #identity) [data-spotlight-card] {
     --tick: var(--rule);
+    border-left: 3px solid var(--rule);
+    border-radius: 0;
     background-image: linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0);
     background-size: 9px 1px, 1px 9px;
     background-position: right 6px top 6px;
@@ -121,7 +126,8 @@
   body.classic-page :is(#intel, #systems, #identity) [data-spotlight-card]:is(:hover, :focus-within, .is-highlighted, .is-returned) {
     --tick: var(--signal);
     border-color: var(--trace);
-    box-shadow: inset 2px 0 var(--signal), 0 0 12px var(--sd-spotlight);
+    border-left-color: var(--signal);
+    box-shadow: 0 0 12px var(--sd-spotlight);
   }
   body.classic-page :is(#intel, #systems, #lab, #identity) .action-button {
     min-height: 38px;
@@ -196,7 +202,7 @@
     border-radius: 4px;
     box-shadow: none;
   }
-  body.classic-page #intel .archive-search { grid-column: 1 / -1; padding: 0 10px; gap: 8px; }
+  body.classic-page #intel .archive-search { grid-column: 1 / -1; padding: 0 10px; gap: 8px; border-radius: 0; }
   body.classic-page #intel .archive-search:focus-within {
     border-color: var(--signal);
     box-shadow: inset 2px 0 var(--signal), 0 0 0 2px var(--wash-signal);
@@ -234,14 +240,16 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 9px;
+    padding: 5px 9px 5px 6px;
     min-height: 34px;
     text-align: left;
     white-space: normal;
     overflow-wrap: anywhere;
     font-size: 14px;
     border: 0;
-    border-radius: 2px;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    box-shadow: none;
     background: none;
     color: var(--muted);
   }
@@ -268,7 +276,7 @@
   }
   body.classic-page #intel #archive-tags .filter-pill.is-active {
     font-weight: 700;
-    box-shadow: inset 3px 0 currentColor;
+    border-left-color: currentColor;
   }
   body.classic-page #intel #archive-tags .is-active::before,
   body.classic-page #intel #archive-tags .is-active::after {
@@ -508,9 +516,10 @@
     gap: 8px;
     min-height: 36px;
     width: 100%;
-    padding: 6px 9px;
+    padding: 6px 9px 6px 6px;
     border: 0;
-    border-radius: 2px;
+    border-left: 3px solid transparent;
+    border-radius: 0;
     background: none;
     color: var(--muted);
     text-align: left;
@@ -542,7 +551,7 @@
   }
   body.classic-page #systems .filter-pill.is-active {
     font-weight: 700;
-    box-shadow: inset 3px 0 currentColor;
+    border-left-color: currentColor;
   }
   body.classic-page #systems .filter-pill.is-active::before,
   body.classic-page #systems .filter-pill.is-active::after {
@@ -632,10 +641,11 @@
   body.classic-page #lab :is(.lab-tabs, .segmented) button:is(:hover, .is-active) { color: var(--signal); }
   body.classic-page #lab .sd-glide-pill,
   body.classic-page #lab :is(.lab-tabs, .segmented):not(:has(> .sd-glide-pill:not([hidden]))) > .is-active {
-    border-radius: 2px;
-    border: none;
+    border-radius: 0;
+    border: 1px solid var(--trace);
+    border-bottom: 2px solid var(--signal);
     background: var(--wash-signal);
-    box-shadow: inset 0 -2px var(--signal), inset 0 0 0 1px var(--trace);
+    box-shadow: none;
   }
   body.classic-page #lab .lab-panel { padding: 0; }
   body.classic-page #lab .lab-workspace {
@@ -695,13 +705,17 @@
     background: none;
   }
   body.classic-page #lab .bounds-options .is-active::before { background: currentColor; box-shadow: inset 0 0 0 2px var(--wash-signal); }
-  body.classic-page #lab .bounds-options .sd-glide-pill { box-shadow: inset 2px 0 var(--signal), inset 0 0 0 1px var(--trace); }
+  body.classic-page #lab .bounds-options .sd-glide-pill,
+  body.classic-page #lab .bounds-options:not(:has(> .sd-glide-pill:not([hidden]))) > .is-active {
+    border-bottom: 1px solid var(--trace);
+    border-left: 3px solid var(--signal);
+  }
   body.classic-page #lab .telemetry {
     margin: 0;
     padding: 11px 13px;
     border: 1px solid var(--rule);
     border-left: 2px solid var(--signal);
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--field);
     color: var(--ink);
     box-shadow: none;

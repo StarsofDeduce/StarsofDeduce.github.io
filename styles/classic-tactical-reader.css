@@ -39,7 +39,6 @@
       --reader-inset: clamp(30px, 5vh, 54px);
       --reader-plate: var(--sd-surface-solid);
       --reader-frame: 1px solid var(--sd-hairline-strong);
-      --reader-cut: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
     }
 
     /* Keep the same line breaks in Focus. Only the space beside the page changes. */
@@ -86,11 +85,10 @@
       justify-content: center;
       min-height: 42px;
       border: var(--reader-frame);
-      border-radius: 3px;
-      clip-path: var(--reader-cut);
-      background: linear-gradient(45deg, transparent calc(100% - 6px), var(--sd-edge) 0),
-        var(--sd-key), var(--reader-plate);
-      box-shadow: inset 3px 0 var(--sd-edge), var(--rim);
+      border-left: 3px solid var(--sd-edge);
+      border-radius: 0;
+      background: var(--reader-plate);
+      box-shadow: none;
       transition: color var(--sd-feedback), border-color var(--sd-feedback), background-color var(--sd-feedback);
     }
     body.classic-page.article-page .article-rail .back-link:is(:hover, :focus-visible) {
@@ -117,8 +115,7 @@
       background: repeating-linear-gradient(115deg, var(--line-strong) 0 2px, transparent 2px 5px);
     }
     body.classic-page.article-page #toc-list { margin: 12px 0 2px 4px; }
-    body.classic-page.article-page #toc-list::before,
-    body.classic-page.article-page #toc-list::after {
+    body.classic-page.article-page #toc-list::before {
       top: 0;
       height: 1px;
       border-radius: 0;
@@ -127,15 +124,6 @@
       transition: transform var(--reader-motion);
       pointer-events: none;
     }
-    body.classic-page.article-page #toc-list::after {
-      left: -3px;
-      margin-top: -3px;
-      height: 7px;
-      border: 1px solid var(--paper);
-      box-shadow: 0 0 0 2px var(--sd-spotlight);
-      transform: translateY(var(--toc-center, 0px));
-    }
-    body.classic-page.article-page #toc-list:not(:has(.is-current))::after { visibility: hidden; }
     body.classic-page.article-page #toc-list a {
       padding: 10px 8px 10px 16px;
       border-radius: 0 3px 3px 0;
@@ -151,6 +139,7 @@
 
     /* Header and metadata share one frame, with a reserved row for dockable controls. */
     body.classic-page.article-page .article-header {
+      position: relative;
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
@@ -158,9 +147,19 @@
       min-height: 76px;
       padding: 14px 16px;
       border: var(--reader-frame);
-      border-radius: 4px 4px 0 0;
-      background: linear-gradient(var(--sd-edge) 0 0) 0 0 / 28px 2px no-repeat, var(--reader-plate);
-      box-shadow: var(--rim);
+      border-radius: 0;
+      background: var(--reader-plate);
+      box-shadow: none;
+    }
+    /* Paint across the frame so no inset highlight can split the accent. */
+    body.classic-page.article-page .article-header::before {
+      content: '';
+      position: absolute;
+      inset: -1px auto auto -1px;
+      width: 28px;
+      height: 3px;
+      background: var(--sd-edge);
+      pointer-events: none;
     }
     body.classic-page.article-page .document-author { gap: 10px; }
     body.classic-page.article-page .document-author img {
@@ -231,13 +230,14 @@
       font: 700 14px/1 var(--mono);
     }
     body.classic-page.article-page .reading-controls .sd-glide-pill,
-    body.classic-page.article-page .reading-controls .segmented:not(:has(.sd-glide-pill)) .is-active {
+    body.classic-page.article-page .reading-controls .segmented:not(:has(.sd-glide-pill:not([hidden]))) .is-active {
       border: 1px solid var(--sd-glass-accent-border);
-      border-radius: 2px;
+      border-bottom: 2px solid var(--hud-accent);
+      border-radius: 0;
       background: var(--sd-wash);
-      box-shadow: inset 0 -2px var(--hud-accent), var(--rim);
+      box-shadow: none;
     }
-    body.classic-page.article-page .reading-controls .segmented:has(.sd-glide-pill) .is-active {
+    body.classic-page.article-page .reading-controls .segmented:has(.sd-glide-pill:not([hidden])) .is-active {
       color: var(--sd-glass-accent-ink);
       background: transparent;
       box-shadow: none;
@@ -246,13 +246,12 @@
       width: 94px;
       padding: 0;
       color: var(--ink);
-      background: var(--sd-key), var(--reader-plate);
-      clip-path: var(--reader-cut);
+      background: var(--reader-plate);
       border: var(--reader-frame);
-      box-shadow: var(--rim);
+      box-shadow: none;
       outline-offset: -3px;
     }
-    body.classic-page.article-page .reading-controls [data-focus-toggle]:is(:hover, [aria-pressed="true"]) {
+    body.classic-page.article-page .reading-controls [data-focus-toggle]:is(:hover, :focus-visible, [aria-pressed="true"]) {
       color: var(--sd-glass-accent-ink);
       background-color: var(--sd-wash);
       border-color: var(--sd-glass-accent-border);
@@ -269,6 +268,7 @@
     }
     body.classic-page.article-page .markdown-body blockquote {
       border-left: 3px solid var(--sd-edge);
+      border-radius: 0;
       background: var(--sd-grid);
     }
     body.classic-page.article-page .markdown-body :not(pre) > code {
@@ -362,13 +362,13 @@
         border-color: var(--sd-secondary-border);
         box-shadow: none;
       }
-      .article-rail .back-link:is(:hover, :focus-visible), .reading-controls [data-focus-toggle]:hover {
+      .article-rail .back-link { border-left-color: var(--sd-edge); }
+      .article-rail .back-link:is(:hover, :focus-visible), .reading-controls [data-focus-toggle]:is(:hover, :focus-visible) {
         background: var(--sd-surface-elevated);
         color: var(--sd-action);
         border-color: var(--sd-accent-border);
       }
       #toc-list .is-current a { background: var(--sd-glass-accent-bg); color: var(--sd-action); }
-      #toc-list::after { box-shadow: 0 0 0 2px var(--sd-status-bg); }
       .meta-tag { border-color: var(--chip-border); color: var(--chip-ink); background: var(--chip-bg); }
       .article-header .reading-controls { box-shadow: none; }
       .reading-controls {

@@ -34,7 +34,6 @@
   }
 
   /* The module qualifiers outrank motion.css's dark-variant deck rule. */
-  body.classic-page:not(.desk-page) #cmd-palette,
   body.classic-page:not(.desk-page) .hud-player .audio-module #audio-deck,
   body.classic-page:not(.desk-page) #system-drawer {
     color: var(--hud-ink);
@@ -83,53 +82,39 @@
     body.classic-page:not(.desk-page) #system-drawer[open]::backdrop { opacity: 0; }
   }
 
-  /* Command dispatch. The strip occupies a separate intrinsic grid row. */
+  /* Command dispatch: v2 chamfered card adapted to the current palettes. */
   body.classic-page:not(.desk-page) #cmd-palette {
-    width: min(704px, 88vw);
-    margin: min(11svh, 120px) auto auto;
-    max-height: min(82svh, calc(100dvh - 24px));
+    width: min(660px, 88vw);
+    margin: min(14svh, 136px) auto auto;
+    max-height: min(80svh, calc(100dvh - 24px));
     overflow: hidden;
+    color: var(--hud-ink);
+    border: 0;
+    border-top: 3px solid var(--hud-accent);
+    border-radius: 0;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+    background: var(--hud-glass);
+    backdrop-filter: blur(22px) saturate(112%);
+    box-shadow: none;
+    /* The card clip also clips a filter shadow; keep WAAPI on transform/opacity. */
+    filter: none;
   }
 
   body.classic-page:not(.desk-page) #cmd-palette[open] {
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     animation: none;
-  }
-
-  body.classic-page:not(.desk-page) #cmd-palette::before {
-    content: "CMD // S-DEDUCE TACTICAL DISPATCH";
-    padding: 11px 94px 10px 40px;
-    font: 700 12px/1.5 var(--mono);
-    letter-spacing: .11em;
-    color: var(--hud-accent);
-    border-bottom: 1px solid var(--hud-rule);
-    background: linear-gradient(currentColor 0 0) 21px center / 8px 8px no-repeat,
-      var(--hud-stripe) right 20px center / 52px 10px no-repeat,
-      var(--hud-grid), var(--hud-plate);
-  }
-
-  body.classic-page:not(.desk-page) #cmd-palette::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    pointer-events: none;
-    --tick: linear-gradient(var(--hud-accent) 0 0);
-    background: var(--tick) left top, var(--tick) right top, var(--tick) right bottom, var(--tick) left bottom,
-      var(--tick) left top, var(--tick) right top, var(--tick) right bottom, var(--tick) left bottom;
-    background-size: 18px 2px, 18px 2px, 18px 2px, 18px 2px, 2px 14px, 2px 14px, 2px 14px, 2px 14px;
-    background-repeat: no-repeat;
   }
 
   body.classic-page:not(.desk-page) #cmd-palette .cmd-prompt {
     gap: 14px;
-    padding: 10px 20px;
-    border-color: var(--hud-rule);
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--hud-rule);
     background: var(--hud-plate);
+    transition: border-bottom-color 140ms var(--sd-ease), box-shadow 140ms var(--sd-ease);
   }
 
   body.classic-page:not(.desk-page) #cmd-palette .cmd-prompt:focus-within {
-    border-color: var(--hud-accent);
+    border-bottom-color: var(--hud-accent);
     box-shadow: inset 0 -1px var(--hud-accent);
   }
 
@@ -138,7 +123,7 @@
     width: auto;
     height: auto;
     border: 0;
-    font: 700 20px/1 var(--mono);
+    font: 700 19px/1 var(--mono);
     color: var(--hud-accent);
   }
 
@@ -150,23 +135,19 @@
   body.classic-page:not(.desk-page) #cmd-palette #cmd-results {
     min-height: 0;
     max-height: min(55svh, 508px);
-    padding: 2px 12px 12px;
+    padding: 6px 10px 10px;
     mask-image: none;
     scrollbar-color: var(--hud-muted) transparent;
   }
 
   body.classic-page:not(.desk-page) #cmd-results .cmd-group-title {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 15px 10px 7px;
-    font: 700 12px/1.5 var(--mono);
-    letter-spacing: .1em;
+    margin: 11px 12px 6px;
+    font: 700 11.5px/1.35 var(--mono);
+    letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--hud-muted);
   }
 
-  body.classic-page:not(.desk-page) #cmd-results .cmd-group-title::after,
   body.classic-page:not(.desk-page) #system-drawer #drawer-content h3::after {
     content: "";
     flex: 1;
@@ -174,7 +155,40 @@
     background: linear-gradient(to right, var(--hud-rule) calc(100% - 20px), var(--hud-edge) 0);
   }
 
-  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item,
+  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item {
+    position: relative;
+    min-height: 42px;
+    padding: 9px 13px;
+    color: var(--hud-ink);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transition: transform 140ms var(--sd-ease), background-color 140ms var(--sd-ease), color 140ms var(--sd-ease);
+  }
+
+  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    border-radius: 0;
+    background: var(--hud-accent);
+    box-shadow: none;
+    opacity: 0;
+    transition: opacity 140ms;
+  }
+
+  body.classic-page:not(.desk-page) #cmd-results .cmd-item:hover { transform: translateX(2px); }
+
+  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item:is([aria-selected="true"], :hover) {
+    color: var(--hud-ink);
+    background: var(--hud-tint);
+    box-shadow: none;
+  }
+
+  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item:is([aria-selected="true"], :hover)::before { opacity: 1; }
+
   body.classic-page:not(.desk-page) #audio-deck .audio-track {
     position: relative;
     min-height: 46px;
@@ -188,7 +202,6 @@
     transition: transform 140ms var(--sd-ease);
   }
 
-  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item::before,
   body.classic-page:not(.desk-page) #audio-deck .audio-track::before {
     content: "";
     position: absolute;
@@ -201,7 +214,6 @@
     transition: opacity 140ms;
   }
 
-  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item:is([aria-selected="true"], :hover),
   body.classic-page:not(.desk-page) #audio-deck .audio-track:is([aria-pressed="true"], :hover, :focus-visible) {
     color: var(--hud-ink);
     background: var(--hud-tint);
@@ -209,9 +221,7 @@
     box-shadow: none;
   }
 
-  body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item:is([aria-selected="true"], :hover)::before,
   body.classic-page:not(.desk-page) #audio-deck .audio-track[aria-pressed="true"]::before { opacity: 1; }
-  body.classic-page:not(.desk-page) #cmd-results .cmd-item:hover { transform: translateX(2px); }
   body.classic-page:not(.desk-page) #cmd-results .cmd-item[aria-selected="true"] > span { font-weight: 600; }
   body.classic-page:not(.desk-page) #cmd-results .cmd-item .cmd-glyph,
   body.classic-page:not(.desk-page) #cmd-results .cmd-item > small,
@@ -228,23 +238,30 @@
   }
 
   body.classic-page:not(.desk-page) #cmd-palette .cmd-hints {
-    padding: 12px 20px;
+    padding: 11px 20px;
     color: var(--hud-muted);
-    background: var(--hud-plate);
-    border-color: var(--hud-rule);
+    background: var(--sd-plate, var(--paper));
+    border-top: 1px solid var(--hud-rule);
     box-shadow: none;
   }
 
   body.classic-page:not(.desk-page) #cmd-palette .cmd-hints::after {
-    content: attr(data-count);
-    margin-left: auto;
-    font: 700 13px/1 var(--mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: .06em;
-    color: var(--hud-accent);
+    content: none;
   }
 
-  body.classic-page:not(.desk-page) #cmd-palette :is(.cmd-hints, #cmd-close) kbd,
+  body.classic-page:not(.desk-page) #cmd-palette :is(.cmd-hints, #cmd-close) kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 3px 6px;
+    font: 500 11.5px/1.2 var(--mono);
+    text-align: center;
+    color: var(--hud-muted);
+    background: var(--sd-plate, var(--paper));
+    border: 1px solid var(--hud-rule);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   body.classic-page:not(.desk-page) #system-drawer #drawer-close kbd,
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip kbd {
     display: inline-block;
@@ -556,8 +573,10 @@
   body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-button,
   body.classic-page:not(.desk-page) #system-drawer #drawer-close,
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip {
+    --hud-button-rim: var(--hud-rim);
+    position: relative;
     min-height: 44px;
-    border: 1px solid var(--hud-rim);
+    border: 1px solid transparent;
     border-radius: 0;
     clip-path: var(--hud-cut);
     background: var(--hud-tint);
@@ -566,17 +585,33 @@
     transition: transform 140ms var(--sd-ease), scale var(--sd-feedback) var(--sd-ease);
   }
 
+  /* Trace the entire cut perimeter, including both diagonals. The inner cut is
+     offset by sqrt(2)px so its diagonal rim is the same 1px as its straight rim. */
+  body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-button::before,
+  body.classic-page:not(.desk-page) #system-drawer #drawer-close::before,
+  body.classic-page:not(.desk-page) #boot-sequence #boot-skip::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background: var(--hud-button-rim);
+    clip-path: polygon(evenodd,
+      0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 0,
+      1px 1px, 1px calc(100% - 8.414214px), 8.414214px calc(100% - 1px),
+      calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 8.414214px, calc(100% - 8.414214px) 1px, 1px 1px);
+  }
+
   body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-primary,
   body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-button:hover,
   body.classic-page:not(.desk-page) #system-drawer #drawer-close:hover,
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip:hover {
-    border-color: var(--hud-accent);
+    --hud-button-rim: var(--hud-accent);
     background: var(--hud-accent);
     color: var(--hud-plate);
   }
 
   body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-primary:hover {
-    border-color: var(--hud-ink);
+    --hud-button-rim: var(--hud-ink);
     background: var(--hud-ink);
   }
 
@@ -633,39 +668,32 @@
   }
 
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip {
-    position: relative;
-    clip-path: none;
     font: 700 13px/1.4 var(--mono);
     letter-spacing: .06em;
-    @media (hover: hover) {
-      &::before, &::after {
-        content: "";
-        position: absolute;
-        width: 8px;
-        height: 8px;
-        border: solid var(--hud-accent);
-        pointer-events: none;
-      }
-      &::before { top: -1px; right: -1px; border-width: 1px 1px 0 0; }
-      &::after { bottom: -1px; left: -1px; border-width: 0 0 1px 1px; }
-    }
     @media (hover: none) {
-      border-radius: 2px;
       kbd { display: none; }
     }
   }
 
   :root[data-theme="dark"] body.classic-page:not(.desk-page) {
-    #cmd-palette, .hud-player .audio-module #audio-deck, #system-drawer {
+    #cmd-palette {
+      background: var(--hud-plate);
+      border: 0;
+      border-top: 3px solid var(--hud-accent);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .hud-player .audio-module #audio-deck, #system-drawer {
       background: var(--hud-plate);
       border-color: var(--sd-hairline-strong);
       box-shadow: 0 12px 32px -12px var(--hud-shadow);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
-    #cmd-palette .cmd-prompt { background: var(--sd-plate); }
+    #cmd-palette .cmd-prompt { background: var(--sd-surface-elevated); }
     #cmd-palette .cmd-prompt:focus-within { box-shadow: none; }
-    #cmd-palette .cmd-hints { background: var(--sd-surface-elevated); }
+    #cmd-palette .cmd-hints { background: var(--sd-plate); }
     #cmd-palette #cmd-results mark,
     #system-drawer #drawer-actions .action-primary,
     #system-drawer #drawer-actions .action-button:hover,
@@ -674,11 +702,17 @@
       background: var(--sd-cta-bg);
       box-shadow: none;
     }
-    #system-drawer #drawer-actions .action-primary:hover { background: var(--sd-cta-hover); }
+    #system-drawer #drawer-actions .action-primary,
+    #system-drawer #drawer-actions .action-button:hover,
+    #system-drawer #drawer-close:hover, #boot-sequence #boot-skip:hover { --hud-button-rim: var(--sd-cta-bg); }
+    #system-drawer #drawer-actions .action-primary:hover {
+      --hud-button-rim: var(--sd-cta-hover);
+      background: var(--sd-cta-hover);
+    }
     #system-drawer #drawer-actions .action-button:not(.action-primary, :hover),
     #system-drawer #drawer-close:not(:hover), #boot-sequence #boot-skip:not(:hover) {
       background: var(--hud-plate);
-      border-color: var(--sd-secondary-border);
+      --hud-button-rim: var(--sd-secondary-border);
       color: var(--sd-secondary-ink);
     }
     #system-drawer #drawer-stack > span {
@@ -737,14 +771,20 @@
   }
 
   @media (forced-colors: active) {
-    body.classic-page:not(.desk-page) :is(#cmd-palette, #system-drawer, #boot-sequence),
-    body.classic-page:not(.desk-page) .hud-player .audio-module #audio-deck,
-    body.classic-page:not(.desk-page) #boot-sequence .boot-plot {
+    :root[data-theme] body.classic-page:not(.desk-page) :is(#cmd-palette, #system-drawer, #boot-sequence),
+    :root[data-theme] body.classic-page:not(.desk-page) .hud-player .audio-module #audio-deck,
+    :root[data-theme] body.classic-page:not(.desk-page) #boot-sequence .boot-plot {
       background: Canvas;
       color: CanvasText;
       border-color: CanvasText;
       box-shadow: none;
       backdrop-filter: none;
+    }
+    :root[data-theme] body.classic-page:not(.desk-page) #cmd-palette {
+      border: 1px solid CanvasText;
+      border-top: 3px solid Highlight;
+      clip-path: none;
+      filter: none;
     }
     body.classic-page:not(.desk-page) #cmd-palette::backdrop,
     body.classic-page:not(.desk-page) #system-drawer::backdrop { backdrop-filter: none; }
@@ -754,7 +794,10 @@
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
-    body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item:is([aria-selected="true"], :hover),
+    body.classic-page:not(.desk-page) #cmd-palette #cmd-results .cmd-item::before {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
     body.classic-page:not(.desk-page) #audio-deck .audio-track[aria-pressed="true"] { border-left: 3px solid Highlight; }
     body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-button,
     body.classic-page:not(.desk-page) #system-drawer #drawer-close,
@@ -762,6 +805,9 @@
       border-color: ButtonText;
       clip-path: none;
     }
+    body.classic-page:not(.desk-page) #system-drawer #drawer-actions .action-button::before,
+    body.classic-page:not(.desk-page) #system-drawer #drawer-close::before,
+    body.classic-page:not(.desk-page) #boot-sequence #boot-skip::before { content: none; }
     body.classic-page:not(.desk-page) #audio-deck.is-playing .audio-track.is-active span::before,
     body.classic-page:not(.desk-page) #audio-deck.is-playing .audio-track.is-active span::after,
     body.classic-page:not(.desk-page) #audio-deck.is-playing .audio-track.is-active::after { border-left: 3px solid ButtonText; }

@@ -105,6 +105,7 @@ flowchart LR
     B --> C3["モバイル＆直リンク閲覧<br/>900px 隔離下部タブ · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>ローカル固定資産"] --> E["CF Worker OAuth<br/>public_repo · CSRF 検証"]
     E --> F["posts/*.md &amp; data/*.json<br/>YAML Frontmatter 更新"]
+    F --> G["GitHub Actions (sync-content.mjs)<br/>索引・sitemap.xml・feed.xml 自動同期＆CSP 検証"]
 ```
 
 ---
@@ -119,7 +120,7 @@ flowchart LR
 
 | ショートカット | 対象 | 機能 |
 | :--- | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | 全ページ | グローバルコマンドパレットを開く（ビュー遷移・記事＆システム検索） |
+| `Ctrl + K` / `Cmd + K` | 全ページ | グローバルコマンドパレットを開く（ビュー遷移・記事／システム／25 スキル検索・RSS） |
 | `Alt + V` | Desk OS | **Tar V** ランチャーを開閉（ドラッグ並び替え・フォーカスアウト自動収納） |
 | `Alt + C` | Desk OS | アクティブウィンドウを **Aplomb** 0px 可視枠基準で中央配置 |
 | `Alt + D` | Desk OS | 2 ペイン左右分割レイアウト |
@@ -146,8 +147,8 @@ flowchart LR
 
 ## 記事公開と CMS 運用
 
-1. **Web 管理画面（`/admin/`）**：Cloudflare Worker OAuth 経由で GitHub ログインし、**Sveltia CMS** から `posts/*.md` を編集して `main` へ直接コミットできます。
-2. **手動追加**：`posts/<slug>.md` を `admin/config.yml` の Frontmatter 形式に沿って作成し、`data/posts-index.json` に追記します：
+1. **Web 管理画面（`/admin/`）**：Cloudflare Worker OAuth 経由で GitHub ログインし、**Sveltia CMS** から `posts/*.md` を編集して `main` へ直接コミットできます。プッシュ後は `.github/workflows/sync-content.yml` が `tools/sync-content.mjs` を自動実行し、`data/posts-index.json`・`sitemap.xml`・RSS 2.0（`feed.xml`）を再生成し、Worker テストと CSP/JSON 検証を実施します。
+2. **手動追加**：`posts/<slug>.md` を `admin/config.yml` の Frontmatter 形式に沿って作成し、ローカルで `node tools/sync-content.mjs` を実行（または `main` へプッシュして CI 自動同期）します：
 
 ```markdown
 ---
@@ -188,11 +189,15 @@ python -m http.server 8080
 
 ```text
 StarsofDeduce.github.io/
-├── index.html                  # Classic 5 パネル主サイト（0ms PJAX + コマンドパレット）
+├── index.html                  # Classic 5 パネル主サイト（0ms PJAX + コマンドパレット + RSS）
 ├── desk.html                   # Desk OS 仮想ワークステーション
 ├── mobile.html                 # 同一オリジン モバイル検証台
-├── post.html                   # 記事単体直リンクリーダー
-├── 404.html                    # カスタム 404 ページ
+├── post.html                   # 記事単体直リンクリーダー（動的 OG / Canonical / BlogPosting JSON-LD）
+├── 404.html                    # カスタム 404 ページ（3 テーマ切替＋深層パスフォント解決）
+├── feed.xml                    # RSS 2.0 フィード（sync-content.mjs により自動同期）
+├── sitemap.xml                 # サイトマップ（sync-content.mjs により自動同期）
+├── .github/workflows/
+│   └── sync-content.yml        # 記事索引・sitemap・RSS 自動同期＆CI 検証ワークフロー
 ├── styles/
 │   ├── site.css                      # 基本レイアウト・3 テーマ変数・モバイル表示
 │   ├── modules.css                   # システムマトリクス・端末・パレット・基本音響 UI
@@ -211,8 +216,8 @@ StarsofDeduce.github.io/
 │   ├── post.js                       # Frontmatter・DOMPurify・目次・集中モード・進捗
 │   ├── desk.js                       # ゼロ innerHTML Desk OS 全面ウィンドウ管理＆永続化
 │   ├── systems.js                    # トポロジ図・層別件数バッジ＆双方向詳細ドロワー
-│   ├── lab.js                        # 対話型実験端末（Criterion / SKILL）
-│   ├── palette.js                    # グローバル Ctrl+K コマンドパレット（双方向開閉）
+│   ├── lab.js                        # 対話型実験モジュール（Aplomb DWM / Tar V Glass / Signal 3D）
+│   ├── palette.js                    # グローバル Ctrl+K コマンドパレット（記事・システム・25 スキル・RSS）
 │   ├── audio.js                      # オリジナル 3 曲・3 再生モード（単曲/リスト/シャッフル）・12 バンド EQ
 │   ├── signal.js                     # 擬似 3D 多面体シグナル Canvas
 │   ├── link-policy.js                # MutationObserver リンク境界・プロトコル保護
@@ -227,13 +232,14 @@ StarsofDeduce.github.io/
 ├── admin/                      # Sveltia CMS 設定・エントリ・固定資産
 ├── cms-oauth-worker/           # Cloudflare Worker GitHub OAuth ゲートウェイ
 ├── assets/
-│   ├── audio/                  # Interface Drift オリジナル 3 曲（MP3 + WAV）
+│   ├── audio/                  # Interface Drift オリジナル 3 曲（192 kbps MP3）
 │   ├── fonts/                  # IBM Plex Sans / JetBrains Mono / MiSans 分割フォント
-│   └── visuals/                # 立ち絵・記事ビジュアル・README プレビュー画像
+│   └── visuals/                # 立ち絵・1200×630 零メタデータ OG カード・記事ビジュアル・プレビュー画像
 │       ├── icons/              # 16 枚のテーマ別幾何 SVG アプリアイコン（コバルト / Volt / Mono 機能別 4 色）
 │       ├── readme/             # 6 枚のメタデータ除去済 WebP プレビュー画像
 │       └── wallpapers/         # 明暗 2 版メタデータ除去済 WebP 壁紙＆サムネイル
 ├── tools/
+│   ├── sync-content.mjs        # ゼロ依存の索引・sitemap・RSS 自動同期＆CSP/JSON 検証スクリプト
 │   └── generate_original_bgm.py # オリジナル BGM 生成スクリプト
 ├── samples/                    # イントロ＆シグナル試作サンプル
 ├── aplomb-logo.png             # Aplomb 公式ロゴ（メタデータ除去済）

@@ -90,7 +90,7 @@ html.is-theme-switching::view-transition-new(root) {
     .topbar .primary-nav:not(:has(.sd-glide-pill:not([hidden])))::before {
       left: 0; top: 0; bottom: 0; width: 20%; border: none; box-shadow: none;
       background: linear-gradient(transparent 10%, var(--sd-spotlight));
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
+      border-radius: 0;
       border-bottom: 3px solid var(--hud-accent);
     }
     .topbar-tools { gap: clamp(6px, .7vw, 13px); }
@@ -122,15 +122,17 @@ html.is-theme-switching::view-transition-new(root) {
     .topbar .theme-toggle { display: none; }
     .topbar .theme-segmented { display: flex; padding: 2px; gap: 0; background: var(--tint); }
     .topbar .theme-segmented button { border-radius: 0; font-size: 12px; padding-inline: clamp(7px, .82vw, 15px); }
-    .topbar .theme-segmented .sd-glide-pill {
-      border-radius: 0; border: 0; background: var(--hud-accent); box-shadow: none; clip-path: var(--hud-cut);
+    .topbar .theme-segmented .sd-glide-pill,
+    .topbar .theme-segmented:not(:has(.sd-glide-pill:not([hidden]))) .is-active {
+      border-radius: 0; border: 0; background: var(--hud-accent); box-shadow: none;
     }
-    .topbar .theme-segmented:has(.sd-glide-pill:not([hidden])) button[aria-pressed="true"] { color: var(--hud-inverse); }
+    .topbar .theme-segmented button[aria-pressed="true"] { color: var(--hud-inverse); }
     .topbar .desk-portal-btn {
       border-color: var(--sd-glass-accent-border); color: var(--hud-accent);
-      background: var(--sd-glass-accent-bg); box-shadow: inset 3px 0 var(--hud-accent), 0 0 15px var(--sd-spotlight);
+      border-left: 3px solid var(--hud-accent); border-radius: 0;
+      background: var(--sd-glass-accent-bg); box-shadow: 0 0 15px var(--sd-spotlight);
     }
-    .topbar .desk-portal-btn:hover { color: var(--hud-inverse); background: var(--hud-accent); }
+    .topbar .desk-portal-btn:is(:hover, :focus-visible) { color: var(--hud-inverse); background: var(--hud-accent); }
     .topbar .signal-meter {
       padding: 0 0 0 clamp(8px, 1vw, 18px); gap: 5px; border: 0; border-left: 1px solid var(--hud-rule);
     }
@@ -225,8 +227,8 @@ html.is-theme-switching::view-transition-new(root) {
     .hero-actions { gap: 12px; margin-top: clamp(16px, 3svh, 36px); }
     .hero-actions .action-button {
       min-height: 44px; padding-inline: clamp(14px, 1.6vw, 30px); font-size: clamp(14px, 1.02vw, 17px);
-      border-radius: 0; clip-path: var(--hud-cut); background: var(--surface); border-color: var(--hud-rule);
-      box-shadow: inset 3px 0 var(--hud-rule); transition: transform 150ms var(--sd-ease);
+      border-radius: 2px; background: var(--surface); border-color: var(--hud-rule);
+      box-shadow: none; transition: transform 150ms var(--sd-ease);
     }
     .hero-actions .action-primary { background: var(--hud-accent); color: var(--hud-inverse); border-color: transparent; box-shadow: none; }
     .hero-actions .action-button:hover { background: var(--ink); color: var(--paper); }
@@ -249,7 +251,8 @@ html.is-theme-switching::view-transition-new(root) {
     .operator-signal {
       position: absolute; right: calc(var(--hud-inset) + 2.3vw); bottom: 51%;
       width: clamp(68px, 6.1vw, 112px); height: auto; aspect-ratio: 1; padding: 5px; border: 1px solid var(--hud-rule);
-      background: var(--surface); box-shadow: inset 0 2px var(--hud-accent), var(--sd-shadow-card); clip-path: var(--hud-cut);
+      border-top: 3px solid var(--hud-accent); border-radius: 0;
+      background: var(--surface); box-shadow: var(--sd-shadow-card);
     }
     .hero-sequence {
       position: absolute; left: var(--copy-inset); bottom: 5%; margin: 0; pointer-events: auto;
@@ -395,7 +398,8 @@ html.is-theme-switching::view-transition-new(root) {
       backdrop-filter: none;
     }
     .tactical-scanline, .topbar .desk-portal-btn { box-shadow: none; }
-    .topbar .desk-portal-btn:hover, .topbar .theme-segmented .sd-glide-pill { background: var(--sd-cta-bg); }
+    .topbar .desk-portal-btn:is(:hover, :focus-visible), .topbar .theme-segmented .sd-glide-pill,
+    .topbar .theme-segmented:not(:has(.sd-glide-pill:not([hidden]))) .is-active { background: var(--sd-cta-bg); }
     .topbar .primary-nav .sd-glide-pill,
     .topbar .primary-nav:not(:has(.sd-glide-pill:not([hidden])))::before { background: none; }
     .command-left .status-pulse {

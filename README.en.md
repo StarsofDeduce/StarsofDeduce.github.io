@@ -105,6 +105,7 @@ flowchart LR
     B --> C3["Mobile &amp; Direct Reader<br/>900px-Isolated Tabs · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>Vendored Local Assets"] --> E["CF Worker OAuth<br/>public_repo · CSRF State"]
     E --> F["posts/*.md &amp; data/*.json<br/>YAML Frontmatter Commits"]
+    F --> G["GitHub Actions (sync-content.mjs)<br/>Auto-sync Index · sitemap.xml · feed.xml · CSP Gate"]
 ```
 
 ---
@@ -119,7 +120,7 @@ flowchart LR
 
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | Global | Open command palette (jump across panels, search posts & systems) |
+| `Ctrl + K` / `Cmd + K` | Global | Open command palette (jump across panels, search posts, systems, 25 skills & RSS) |
 | `Alt + V` | Desk OS | Toggle **Tar V** launcher (drag-to-reorder, auto-dismiss on blur) |
 | `Alt + C` | Desk OS | **Aplomb** 0px visible-frame center on active window |
 | `Alt + D` | Desk OS | Dual-pane split layout |
@@ -146,8 +147,8 @@ flowchart LR
 
 ## Publishing & CMS Workflow
 
-1. **Web Admin (`/admin/`)**: Sign in with GitHub via the Cloudflare Worker OAuth gateway to edit `posts/*.md` visually in **Sveltia CMS** and commit directly to `main`.
-2. **Manual Markdown Post**: Add `posts/<slug>.md` using the frontmatter schema defined in `admin/config.yml` and register it in `data/posts-index.json`:
+1. **Web Admin (`/admin/`)**: Sign in with GitHub via the Cloudflare Worker OAuth gateway to edit `posts/*.md` visually in **Sveltia CMS** and commit directly to `main`; `.github/workflows/sync-content.yml` automatically runs `tools/sync-content.mjs` to rebuild `data/posts-index.json`, `sitemap.xml`, and `feed.xml` (RSS 2.0), alongside OAuth worker tests and CSP/JSON validation.
+2. **Manual Markdown Post**: Add `posts/<slug>.md` using the frontmatter schema defined in `admin/config.yml`, then run `node tools/sync-content.mjs` locally (or push to `main` for automatic CI sync) to update the index, sitemap, and RSS feed:
 
 ```markdown
 ---
@@ -196,11 +197,15 @@ Then open:
 
 ```text
 StarsofDeduce.github.io/
-├── index.html                  # Classic 5-panel site (0ms PJAX reader + command palette)
+├── index.html                  # Classic 5-panel site (0ms PJAX reader + command palette + RSS)
 ├── desk.html                   # Desk OS virtual workstation
 ├── mobile.html                 # Same-origin mobile preview stage
-├── post.html                   # Standalone article reader
-├── 404.html                    # Custom 404 page
+├── post.html                   # Standalone article reader (dynamic OG / Canonical / BlogPosting JSON-LD)
+├── 404.html                    # Custom 404 page (3-theme switcher + deep-path font resolution)
+├── feed.xml                    # RSS 2.0 feed (auto-synced via sync-content.mjs)
+├── sitemap.xml                 # XML sitemap (auto-synced via sync-content.mjs)
+├── .github/workflows/
+│   └── sync-content.yml        # Auto-sync posts index / sitemap / RSS & CI validation workflow
 ├── styles/
 │   ├── site.css                      # Core layout, 3-theme tokens & mobile visual system
 │   ├── modules.css                   # Systems matrix, lab terminal, palette & base audio styles
@@ -219,8 +224,8 @@ StarsofDeduce.github.io/
 │   ├── post.js                       # Frontmatter, DOMPurify, TOC, focus mode & progress
 │   ├── desk.js                       # Zero-innerHTML Desk OS full-stage manager & persistence
 │   ├── systems.js                    # Topology map, layer counts & bidirectional detail drawer
-│   ├── lab.js                        # Interactive lab terminal (Criterion / SKILL)
-│   ├── palette.js                    # Global Ctrl+K command palette with bidirectional motion
+│   ├── lab.js                        # Interactive lab (Aplomb DWM / Tar V Glass / Signal 3D)
+│   ├── palette.js                    # Global Ctrl+K palette (posts, systems, 25 skills, RSS & motion)
 │   ├── audio.js                      # Original 3-track audio, 3 playback modes & 12-band EQ
 │   ├── signal.js                     # Pseudo-3D polyhedron signal telemetry canvas
 │   ├── link-policy.js                # MutationObserver link scope & protocol guard
@@ -235,13 +240,14 @@ StarsofDeduce.github.io/
 ├── admin/                      # Sveltia CMS config, entry & vendored assets/fonts
 ├── cms-oauth-worker/           # Cloudflare Worker GitHub OAuth gateway & tests
 ├── assets/
-│   ├── audio/                  # Interface Drift original 3 tracks (MP3 + preview WAV)
+│   ├── audio/                  # Interface Drift original 3 tracks (192 kbps MP3)
 │   ├── fonts/                  # Vendored IBM Plex Sans / JetBrains Mono / MiSans shards
-│   └── visuals/                # Character art, article imagery & README previews
+│   └── visuals/                # Character art, 1200×630 zero-metadata OG card, article imagery & previews
 │       ├── icons/              # 16 multi-theme SVG app icons (Cobalt / Volt / Mono 4-color)
 │       ├── readme/             # 6 zero-metadata WebP interface showcase screenshots
 │       └── wallpapers/         # Light/Dark zero-metadata WebP wallpapers & Studio thumbs
 ├── tools/
+│   ├── sync-content.mjs        # Zero-dep posts index / sitemap / RSS sync & CSP/JSON validation script
 │   └── generate_original_bgm.py # Original BGM generation script
 ├── samples/                    # Exploratory intro & signal-emblem prototypes
 ├── aplomb-logo.png             # Aplomb official logo (zero metadata)
