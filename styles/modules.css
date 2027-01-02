@@ -16,7 +16,7 @@
 .reticle:nth-child(3) { bottom: var(--boot-inset); right: var(--boot-inset); transform: rotate(180deg); }
 .reticle:nth-child(4) { bottom: var(--boot-inset); left: var(--boot-inset); transform: rotate(270deg); }
 .boot-wire { display: block; width: 100%; }
-.boot-wire [data-build] { opacity: 0; }
+#boot-sequence [data-cue] { opacity: 0; }
 .boot-scan { position: absolute; inset: 0 auto 0 0; width: 25%; pointer-events: none; }
 .boot-checklist { list-style: none; width: 100%; padding: 0; margin: 0; font-size: var(--fs-sm); }
 .boot-checklist li { display: flex; gap: 9px; align-items: center; white-space: nowrap; }

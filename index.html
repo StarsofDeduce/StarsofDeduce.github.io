@@ -32,80 +32,306 @@
   <section id="boot-sequence" aria-label="档案界面装配" hidden>
     <div class="boot-frame">
       <div class="boot-heading">
-        <span class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE</span>
-        <span class="micro-label">INTERFACE ASSEMBLY / 01—04</span>
+        <span class="brand" data-cue="heading-brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE</span>
+        <span class="micro-label" data-cue="heading-label">INTERFACE ASSEMBLY / 01—04</span>
       </div>
       <div class="boot-plot" aria-hidden="true">
-        <i class="reticle"></i><i class="reticle"></i><i class="reticle"></i><i class="reticle"></i>
+        <i class="reticle" data-cue="reticle-tl"></i><i class="reticle" data-cue="reticle-tr"></i><i class="reticle" data-cue="reticle-br"></i><i class="reticle" data-cue="reticle-bl"></i>
         <svg class="boot-wire" viewBox="0 0 640 300" fill="none" stroke="currentColor" stroke-width="1">
-          <g data-build="1">
-            <path stroke-width="1.25" d="M24 18 H616 V282 H24 Z"/>
-            <path d="M24 56H616M24 202H616M24 262H616"/>
-            <path class="wire-guide" stroke-width="0.75" stroke-dasharray="3 6" d="M320 2V298M4 150H636M42 10V290M598 10V290"/>
-            <path class="wire-fine" stroke-width="0.75" d="M48 10V15M64 12V15M80 12V15M96 12V15M112 8V15M128 12V15M144 12V15M160 12V15M176 10V15M192 12V15M208 12V15M224 12V15M240 8V15M256 12V15M272 12V15M288 12V15M304 10V15M336 10V15M352 12V15M368 12V15M384 12V15M400 8V15M416 12V15M432 12V15M448 12V15M464 10V15M480 12V15M496 12V15M512 12V15M528 8V15M544 12V15M560 12V15M576 12V15M592 10V15"/>
-            <path class="wire-fine" stroke-width="0.75" d="M16 38H21M18 54H21M18 70H21M18 86H21M14 102H21M18 118H21M18 134H21M18 166H21M18 182H21M14 198H21M18 214H21M18 230H21M18 246H21M16 262H21"/>
-            <path class="wire-fine" stroke-width="0.75" d="M30 34V24H40M600 24H610V34M610 266V276H600M40 276H30V266"/>
-            <path stroke-width="1.25" d="M15 18H33M24 9V27M607 18H625M616 9V27M15 282H33M24 273V291M607 282H625M616 273V291M312 150H328M320 142V158"/>
+          <g class="boot-layer-datum" data-cue="outer-frame">
+            <path stroke-width="1.25" d="M24 18 H616 V282 H24 Z" />
+            <path stroke-width="1.25" d="M15 18H33" />
+            <path stroke-width="1.25" d="M24 9V27" />
+            <path stroke-width="1.25" d="M607 18H625" />
+            <path stroke-width="1.25" d="M616 9V27" />
+            <path stroke-width="1.25" d="M15 282H33" />
+            <path stroke-width="1.25" d="M24 273V291" />
+            <path stroke-width="1.25" d="M607 282H625" />
+            <path stroke-width="1.25" d="M616 273V291" />
+            <path stroke-width="1.25" d="M312 150H328" />
+            <path stroke-width="1.25" d="M320 142V158" />
           </g>
-          <g data-build="2">
-            <path stroke-width="1.8" d="M48 46V36M53 44.5V27.5M58 43V30"/>
-            <path stroke-width="1.5" d="M67 37H77M81 41L85 33M89 37H137"/>
-            <path stroke-width="1.25" d="M188 37H219M244 37H275M300 37H331M356 37H387M412 37H443"/>
-            <line x1="186" y1="49" x2="221" y2="49" stroke-width="1.8"/>
-            <rect x="464" y="28" width="42" height="18" rx="3"/>
-            <path d="M478 35H482V39H478ZM478 35V33.5A1.5 1.5 0 1 0 476.5 35ZM482 35H483.5A1.5 1.5 0 1 0 482 33.5ZM482 39V40.5A1.5 1.5 0 1 0 483.5 39ZM478 39H476.5A1.5 1.5 0 1 0 478 40.5ZM489 32.5V41.5M495 32.5L489 37L495 41.5"/>
-            <rect x="514" y="28" width="57" height="18" rx="9"/>
-            <path class="wire-fine" stroke-width="0.75" d="M533 31V43M552 31V43"/>
-            <path d="M520 37H528M538.5 37H546.5M557 37H565"/>
-            <path stroke-width="1.8" d="M582 40V34M587 44V30M592 41V33"/>
-            <path stroke-width="1.2" d="M48 272H76M82 272H126M134 269V275M142 272H164M253 272H307M333 272H387M514 272H552M560 272H571"/>
-            <path class="wire-fine" stroke-width="0.75" d="M253 269V275M271 270V274M289 270V274M307 269V275M333 269V275M351 270V274M369 270V274M387 269V275"/>
-            <path stroke-width="1.5" d="M316 272H324M320 268V276M580 274V270M584 276V268M588 275V269M592 273V271"/>
+          <g class="boot-layer-datum" data-cue="section-rails">
+            <path d="M24 56H616" />
+            <path d="M24 202H616" />
+            <path d="M24 262H616" />
           </g>
-          <g data-build="3">
-            <path class="wire-stage wire-fill" stroke-width="1.5" d="M388 56H564L476 202H300Z"/>
-            <path class="wire-fine" stroke-width="0.75" d="M391 61L309 197H473M473 197L555 61H391"/>
-            <path stroke-width="1.8" d="M388 56L375.95 76M312.05 182L300 202M564 56L551.95 76M488.05 182L476 202"/>
-            <path d="M48 74H66V82H48ZM73 78H126M132 78H149"/>
-            <path stroke-width="1.5" d="M48 91H212V108H48ZM48 115H184V132H48Z"/>
-            <path class="wire-fill" d="M54 96H64V103H54ZM54 120H64V127H54Z"/>
-            <path stroke-width="1.25" d="M72 99.5H153M159 99.5H179M72 123.5H118M124 123.5H152"/>
-            <path class="wire-fine" stroke-width="0.75" d="M194 95V104M199 95V104M204 95V104M166 119V128M171 119V128M176 119V128"/>
-            <path stroke-width="0.75" d="M48 143H199M205 143H245M48 155H166"/>
-            <path class="wire-fill" stroke-width="1.25" d="M48 167H121L128 174V188H48Z"/>
-            <rect x="138" y="167" width="78" height="21"/>
-            <path d="M59 177.5H94M106 177.5H117M113 173.5L117 177.5L113 181.5M150 177.5H184M195 174H203V181H195Z"/>
-
-            <circle cx="432" cy="129" r="54" stroke-width="1.25"/>
-            <circle cx="432" cy="129" r="45" stroke-width="0.75" stroke-dasharray="3 4.07"/>
-            <path class="wire-guide" stroke-width="0.75" d="M359 129H505M432 63V195"/>
-            <path stroke-width="1.5" d="M432 67V77M463 75.31L459.5 81.37M485.69 98L479.63 101.5M494 129H484M485.69 160L479.63 156.5M463 182.69L459.5 176.63M432 191V181M401 182.69L404.5 176.63M378.31 160L384.37 156.5M370 129H380M378.31 98L384.37 101.5M401 75.31L404.5 81.37"/>
-            <path class="wire-fine" stroke-width="0.75" d="M390 125V133M474 125V133M428 87H436M428 171H436"/>
-            <!-- Face-on icosahedron. The inner triangle has radius 36 / φ. -->
-            <polygon class="wire-core" stroke-width="1.8" points="432,93 463.18,111 463.18,147 432,165 400.82,147 400.82,111"/>
-            <path class="wire-ribs" stroke-width="1.25" d="M432 93V106.75M400.82 111L432 106.75L463.18 111L451.27 140.12L432 165L412.73 140.12L400.82 111M400.82 147L412.73 140.12M463.18 147L451.27 140.12"/>
-            <polygon class="wire-fill" stroke-width="1.5" points="432,106.75 451.27,140.12 412.73,140.12"/>
-            <path stroke-width="1.25" d="M428 129H436M432 125V133"/>
-            <path class="wire-fine" stroke-width="0.75" d="M511 129H530L556 103H592M556 107H576M546 177H592M546 173V181M592 173V181"/>
-            <circle class="wire-nodraw" cx="530" cy="129" r="2"/>
+          <g class="boot-layer-datum" data-cue="datum-guides">
+            <path class="wire-guide" stroke-width="0.75" stroke-dasharray="3 6" d="M320 2V298" />
+            <path class="wire-guide" stroke-width="0.75" stroke-dasharray="3 6" d="M4 150H636" />
+            <path class="wire-guide" stroke-width="0.75" stroke-dasharray="3 6" d="M42 10V290" />
+            <path class="wire-guide" stroke-width="0.75" stroke-dasharray="3 6" d="M598 10V290" />
+            <path class="wire-fine" stroke-width="0.75" d="M30 34V24H40" />
+            <path class="wire-fine" stroke-width="0.75" d="M600 24H610V34" />
+            <path class="wire-fine" stroke-width="0.75" d="M610 266V276H600" />
+            <path class="wire-fine" stroke-width="0.75" d="M40 276H30V266" />
           </g>
-          <g data-build="4">
-            <rect class="wire-fill" x="42" y="209" width="137" height="46"/>
-            <rect class="wire-fill" x="187" y="209" width="137" height="46"/>
-            <path d="M42 224H179M187 224H324M58 216.5H82M203 216.5H227"/>
-            <circle class="wire-nodraw" cx="51" cy="216.5" r="2"/>
-            <circle class="wire-nodraw" cx="196" cy="216.5" r="2"/>
-            <path stroke-width="0.75" d="M51 234H148M51 244H115M196 234H293M196 244H260"/>
-            <path stroke-width="1.5" d="M162 249H173V238M307 249H318V238"/>
-            <rect x="336" y="209" width="82" height="46"/>
-            <rect x="426" y="209" width="82" height="46"/>
-            <rect x="516" y="209" width="82" height="46"/>
-            <path class="wire-guide" stroke-width="0.75" d="M344 231H410M434 231H500M524 231H590M344 243H410M434 243H500M524 243H590"/>
-            <circle class="wire-nodraw" cx="346" cy="220" r="2"/>
-            <circle class="wire-nodraw" cx="436" cy="220" r="2"/>
-            <circle class="wire-nodraw" cx="526" cy="220" r="2"/>
-            <path d="M353 220H381M443 220H471M533 220H561"/>
-            <path stroke-width="1.8" d="M344 243H390M434 243H465M524 243H579"/>
+          <g class="boot-layer-datum" data-cue="ruler-top-1">
+            <path class="wire-fine" stroke-width="0.75" d="M48 10V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M64 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M80 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M96 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M112 8V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M128 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M144 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M160 12V15" />
+          </g>
+          <g class="boot-layer-datum" data-cue="ruler-top-2">
+            <path class="wire-fine" stroke-width="0.75" d="M176 10V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M192 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M208 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M224 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M240 8V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M256 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M272 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M288 12V15" />
+          </g>
+          <g class="boot-layer-datum" data-cue="ruler-top-3">
+            <path class="wire-fine" stroke-width="0.75" d="M304 10V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M336 10V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M352 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M368 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M384 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M400 8V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M416 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M432 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M448 12V15" />
+          </g>
+          <g class="boot-layer-datum" data-cue="ruler-top-4">
+            <path class="wire-fine" stroke-width="0.75" d="M464 10V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M480 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M496 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M512 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M528 8V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M544 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M560 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M576 12V15" />
+            <path class="wire-fine" stroke-width="0.75" d="M592 10V15" />
+          </g>
+          <g class="boot-layer-datum" data-cue="ruler-left-1">
+            <path class="wire-fine" stroke-width="0.75" d="M16 38H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 54H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 70H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 86H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M14 102H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 118H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 134H21" />
+          </g>
+          <g class="boot-layer-datum" data-cue="ruler-left-2">
+            <path class="wire-fine" stroke-width="0.75" d="M18 166H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 182H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M14 198H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 214H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 230H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M18 246H21" />
+            <path class="wire-fine" stroke-width="0.75" d="M16 262H21" />
+          </g>
+          <g class="boot-layer-channel" data-cue="topbar-brand">
+            <path stroke-width="1.8" d="M48 46V36" />
+            <path stroke-width="1.8" d="M53 44.5V27.5" />
+            <path stroke-width="1.8" d="M58 43V30" />
+            <path stroke-width="1.5" d="M67 37H77" />
+            <path stroke-width="1.5" d="M81 41L85 33" />
+            <path stroke-width="1.5" d="M89 37H137" />
+          </g>
+          <g class="boot-layer-channel boot-drop-nav" data-cue="topbar-nav-1">
+            <path stroke-width="1.25" d="M188 37H219" />
+            <line x1="186" y1="49" x2="221" y2="49" stroke-width="1.8" />
+          </g>
+          <g class="boot-layer-channel boot-drop-nav" data-cue="topbar-nav-2">
+            <path stroke-width="1.25" d="M244 37H275" />
+          </g>
+          <g class="boot-layer-channel boot-drop-nav" data-cue="topbar-nav-3">
+            <path stroke-width="1.25" d="M300 37H331" />
+          </g>
+          <g class="boot-layer-channel boot-drop-nav" data-cue="topbar-nav-4">
+            <path stroke-width="1.25" d="M356 37H387" />
+          </g>
+          <g class="boot-layer-channel boot-drop-nav" data-cue="topbar-nav-5">
+            <path stroke-width="1.25" d="M412 37H443" />
+          </g>
+          <g class="boot-layer-channel" data-cue="topbar-cmd">
+            <rect x="464" y="28" width="42" height="18" rx="3" />
+            <path d="M478 35H482V39H478Z" />
+            <path d="M478 35V33.5A1.5 1.5 0 1 0 476.5 35Z" />
+            <path d="M482 35H483.5A1.5 1.5 0 1 0 482 33.5Z" />
+            <path d="M482 39V40.5A1.5 1.5 0 1 0 483.5 39Z" />
+            <path d="M478 39H476.5A1.5 1.5 0 1 0 478 40.5Z" />
+            <path d="M489 32.5V41.5" />
+            <path d="M495 32.5L489 37L495 41.5" />
+          </g>
+          <g class="boot-layer-channel" data-cue="topbar-theme">
+            <rect x="514" y="28" width="57" height="18" rx="9" />
+            <path class="wire-fine" stroke-width="0.75" d="M533 31V43" />
+            <path class="wire-fine" stroke-width="0.75" d="M552 31V43" />
+            <path d="M520 37H528" />
+            <path d="M538.5 37H546.5" />
+            <path d="M557 37H565" />
+          </g>
+          <g class="boot-layer-channel" data-cue="topbar-audio">
+            <path stroke-width="1.8" d="M582 40V34" />
+            <path stroke-width="1.8" d="M587 44V30" />
+            <path stroke-width="1.8" d="M592 41V33" />
+          </g>
+          <g class="boot-layer-channel" data-cue="footer-left">
+            <path stroke-width="1.2" d="M48 272H76" />
+            <path stroke-width="1.2" d="M82 272H126" />
+            <path stroke-width="1.2" d="M134 269V275" />
+            <path stroke-width="1.2" d="M142 272H164" />
+          </g>
+          <g class="boot-layer-channel" data-cue="footer-mid">
+            <path stroke-width="1.2" d="M253 272H307" />
+            <path stroke-width="1.2" d="M333 272H387" />
+            <path class="wire-fine" stroke-width="0.75" d="M253 269V275" />
+            <path class="wire-fine" stroke-width="0.75" d="M271 270V274" />
+            <path class="wire-fine" stroke-width="0.75" d="M289 270V274" />
+            <path class="wire-fine" stroke-width="0.75" d="M307 269V275" />
+            <path class="wire-fine" stroke-width="0.75" d="M333 269V275" />
+            <path class="wire-fine" stroke-width="0.75" d="M351 270V274" />
+            <path class="wire-fine" stroke-width="0.75" d="M369 270V274" />
+            <path class="wire-fine" stroke-width="0.75" d="M387 269V275" />
+            <path stroke-width="1.5" d="M316 272H324" />
+            <path stroke-width="1.5" d="M320 268V276" />
+          </g>
+          <g class="boot-layer-channel" data-cue="footer-right">
+            <path stroke-width="1.2" d="M514 272H552" />
+            <path stroke-width="1.2" d="M560 272H571" />
+            <path stroke-width="1.5" d="M580 274V270" />
+            <path stroke-width="1.5" d="M584 276V268" />
+            <path stroke-width="1.5" d="M588 275V269" />
+            <path stroke-width="1.5" d="M592 273V271" />
+          </g>
+          <g class="boot-layer-focus" data-cue="stage-frame">
+            <path class="wire-stage wire-fill" stroke-width="1.5" d="M388 56H564L476 202H300Z" />
+            <path class="wire-fine" stroke-width="0.75" d="M391 61L309 197H473" />
+            <path class="wire-fine" stroke-width="0.75" d="M473 197L555 61H391" />
+            <path stroke-width="1.8" d="M388 56L375.95 76" />
+            <path stroke-width="1.8" d="M312.05 182L300 202" />
+            <path stroke-width="1.8" d="M564 56L551.95 76" />
+            <path stroke-width="1.8" d="M488.05 182L476 202" />
+          </g>
+          <g class="boot-layer-focus" data-cue="hero-eyebrow">
+            <path d="M48 74H66V82H48Z" />
+            <path d="M73 78H126" />
+            <path d="M132 78H149" />
+          </g>
+          <g class="boot-layer-focus boot-rise-title" data-cue="hero-title-1">
+            <path stroke-width="1.5" d="M48 91H212V108H48Z" />
+            <path class="wire-fill" d="M54 96H64V103H54Z" />
+            <path stroke-width="1.25" d="M72 99.5H153" />
+            <path stroke-width="1.25" d="M159 99.5H179" />
+            <path class="wire-fine" stroke-width="0.75" d="M194 95V104" />
+            <path class="wire-fine" stroke-width="0.75" d="M199 95V104" />
+            <path class="wire-fine" stroke-width="0.75" d="M204 95V104" />
+          </g>
+          <g class="boot-layer-focus boot-rise-title" data-cue="hero-title-2">
+            <path stroke-width="1.5" d="M48 115H184V132H48Z" />
+            <path class="wire-fill" d="M54 120H64V127H54Z" />
+            <path stroke-width="1.25" d="M72 123.5H118" />
+            <path stroke-width="1.25" d="M124 123.5H152" />
+            <path class="wire-fine" stroke-width="0.75" d="M166 119V128" />
+            <path class="wire-fine" stroke-width="0.75" d="M171 119V128" />
+            <path class="wire-fine" stroke-width="0.75" d="M176 119V128" />
+          </g>
+          <g class="boot-layer-focus" data-cue="hero-copy">
+            <path stroke-width="0.75" d="M48 143H199" />
+            <path stroke-width="0.75" d="M205 143H245" />
+            <path stroke-width="0.75" d="M48 155H166" />
+          </g>
+          <g class="boot-layer-focus" data-cue="hero-cta-1">
+            <path class="wire-fill" stroke-width="1.25" d="M48 167H121L128 174V188H48Z" />
+            <path d="M59 177.5H94" />
+            <path d="M106 177.5H117" />
+            <path d="M113 173.5L117 177.5L113 181.5" />
+          </g>
+          <g class="boot-layer-focus" data-cue="hero-cta-2">
+            <rect x="138" y="167" width="78" height="21" />
+            <path d="M150 177.5H184" />
+            <path d="M195 174H203V181H195Z" />
+          </g>
+          <g class="boot-layer-focus" data-cue="compass-ring">
+            <circle cx="432" cy="129" r="54" stroke-width="1.25" />
+            <circle cx="432" cy="129" r="45" stroke-width="0.75" stroke-dasharray="3 4.07" />
+            <path class="wire-guide" stroke-width="0.75" d="M359 129H505" />
+            <path class="wire-guide" stroke-width="0.75" d="M432 63V195" />
+            <path class="wire-fine" stroke-width="0.75" d="M390 125V133" />
+            <path class="wire-fine" stroke-width="0.75" d="M474 125V133" />
+            <path class="wire-fine" stroke-width="0.75" d="M428 87H436" />
+            <path class="wire-fine" stroke-width="0.75" d="M428 171H436" />
+          </g>
+          <g class="boot-layer-focus" data-cue="compass-ticks">
+            <path stroke-width="1.5" d="M432 67V77" />
+            <path stroke-width="1.5" d="M463 75.31L459.5 81.37" />
+            <path stroke-width="1.5" d="M485.69 98L479.63 101.5" />
+            <path stroke-width="1.5" d="M494 129H484" />
+            <path stroke-width="1.5" d="M485.69 160L479.63 156.5" />
+            <path stroke-width="1.5" d="M463 182.69L459.5 176.63" />
+            <path stroke-width="1.5" d="M432 191V181" />
+            <path stroke-width="1.5" d="M401 182.69L404.5 176.63" />
+            <path stroke-width="1.5" d="M378.31 160L384.37 156.5" />
+            <path stroke-width="1.5" d="M370 129H380" />
+            <path stroke-width="1.5" d="M378.31 98L384.37 101.5" />
+            <path stroke-width="1.5" d="M401 75.31L404.5 81.37" />
+          </g>
+          <g class="boot-layer-focus" data-cue="core-icosahedron">
+            <polygon class="wire-core" stroke-width="1.8" points="432,93 463.18,111 463.18,147 432,165 400.82,147 400.82,111" />
+            <path class="wire-ribs" stroke-width="1.25" d="M432 93V106.75" />
+            <path class="wire-ribs" stroke-width="1.25" d="M400.82 111L432 106.75L463.18 111L451.27 140.12L432 165L412.73 140.12L400.82 111" />
+            <path class="wire-ribs" stroke-width="1.25" d="M400.82 147L412.73 140.12" />
+            <path class="wire-ribs" stroke-width="1.25" d="M463.18 147L451.27 140.12" />
+            <polygon class="wire-fill" stroke-width="1.5" points="432,106.75 451.27,140.12 412.73,140.12" />
+            <path stroke-width="1.25" d="M428 129H436" />
+            <path stroke-width="1.25" d="M432 125V133" />
+          </g>
+          <g class="boot-layer-focus" data-cue="core-callout">
+            <path class="wire-fine" stroke-width="0.75" d="M511 129H530L556 103H592" />
+            <path class="wire-fine" stroke-width="0.75" d="M556 107H576" />
+            <path class="wire-fine" stroke-width="0.75" d="M546 177H592" />
+            <path class="wire-fine" stroke-width="0.75" d="M546 173V181" />
+            <path class="wire-fine" stroke-width="0.75" d="M592 173V181" />
+            <circle class="wire-nodraw" cx="530" cy="129" r="2" />
+          </g>
+          <g class="boot-layer-cards boot-drop-card" data-cue="card-main-1">
+            <rect class="wire-fill" x="42" y="209" width="137" height="46" />
+            <path d="M42 224H179" />
+            <path d="M58 216.5H82" />
+            <circle class="wire-nodraw" cx="51" cy="216.5" r="2" />
+            <path stroke-width="0.75" d="M51 234H148" />
+            <path stroke-width="0.75" d="M51 244H115" />
+            <path stroke-width="1.5" d="M162 249H173V238" />
+          </g>
+          <g class="boot-layer-cards boot-drop-card" data-cue="card-main-2">
+            <rect class="wire-fill" x="187" y="209" width="137" height="46" />
+            <path d="M187 224H324" />
+            <path d="M203 216.5H227" />
+            <circle class="wire-nodraw" cx="196" cy="216.5" r="2" />
+            <path stroke-width="0.75" d="M196 234H293" />
+            <path stroke-width="0.75" d="M196 244H260" />
+            <path stroke-width="1.5" d="M307 249H318V238" />
+          </g>
+          <g class="boot-layer-cards boot-drop-card" data-cue="card-sub-1">
+            <rect x="336" y="209" width="82" height="46" />
+            <path class="wire-guide" stroke-width="0.75" d="M344 231H410" />
+            <path class="wire-guide" stroke-width="0.75" d="M344 243H410" />
+            <circle class="wire-nodraw" cx="346" cy="220" r="2" />
+            <path d="M353 220H381" />
+            <path stroke-width="1.8" d="M344 243H390" class="boot-subbar" />
+          </g>
+          <g class="boot-layer-cards boot-drop-card" data-cue="card-sub-2">
+            <rect x="426" y="209" width="82" height="46" />
+            <path class="wire-guide" stroke-width="0.75" d="M434 231H500" />
+            <path class="wire-guide" stroke-width="0.75" d="M434 243H500" />
+            <circle class="wire-nodraw" cx="436" cy="220" r="2" />
+            <path d="M443 220H471" />
+            <path stroke-width="1.8" d="M434 243H465" class="boot-subbar" />
+          </g>
+          <g class="boot-layer-cards boot-drop-card" data-cue="card-sub-3">
+            <rect x="516" y="209" width="82" height="46" />
+            <path class="wire-guide" stroke-width="0.75" d="M524 231H590" />
+            <path class="wire-guide" stroke-width="0.75" d="M524 243H590" />
+            <circle class="wire-nodraw" cx="526" cy="220" r="2" />
+            <path d="M533 220H561" />
+            <path stroke-width="1.8" d="M524 243H579" class="boot-subbar" />
           </g>
         </svg>
         <div class="boot-scan"></div>

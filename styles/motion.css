@@ -309,32 +309,45 @@
   --boot-done: var(--sd-sem-live, var(--sd-action));
   --boot-grid: color-mix(in srgb, var(--sd-edge) 5%, transparent);
   --boot-shutter: 360ms cubic-bezier(.72, 0, .2, 1);
-  --boot-cut: 49.95%;
+  backdrop-filter: none;
   color: var(--sd-ink);
-  background: radial-gradient(ellipse at 50% 40%, var(--sd-spotlight), transparent 68%), var(--sd-canvas);
-  clip-path: inset(0 0 0 0);
+  background: transparent;
 }
 #boot-sequence[hidden] { display: none; }
-#boot-sequence::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(var(--boot-grid) 1px, transparent 1px) center / 32px 32px,
-    linear-gradient(90deg, var(--boot-grid) 1px, transparent 1px) center / 32px 32px;
-}
 #boot-sequence.is-revealing {
-  clip-path: inset(var(--boot-cut) 0); opacity: 0; pointer-events: none;
-  transition: clip-path var(--boot-shutter), opacity 162ms ease-out 198ms;
+  opacity: 0; pointer-events: none;
+  transition: opacity 162ms ease-out 198ms;
 }
-/* Mirror two half-height blades. Each 2px band keeps at least 1px inside the cut. */
+/* Mirror two half-height blades. Curtain and optical seam share one GPU translateY with 0px lag. */
 #boot-sequence .boot-aperture {
-  position: absolute; inset: 0 0 50%; pointer-events: none; visibility: hidden;
-  background: linear-gradient(90deg, var(--sd-action), var(--boot-laser), var(--sd-action)) top / 100% 2px no-repeat,
+  position: absolute; left: 0; right: 0; top: 0; height: calc(50% + 1px); z-index: 0;
+  overflow: hidden; pointer-events: none;
+}
+#boot-sequence .boot-aperture-bottom { top: auto; bottom: 0; scale: 1 -1; }
+#boot-sequence .boot-aperture::before,
+#boot-sequence .boot-aperture::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+}
+#boot-sequence .boot-aperture::before {
+  background:
+    linear-gradient(var(--boot-grid) 1px, transparent 1px) 50% 100% / 32px 32px,
+    linear-gradient(90deg, var(--boot-grid) 1px, transparent 1px) 50% 100% / 32px 32px,
+    radial-gradient(ellipse 72% 110% at 50% 100%, var(--sd-spotlight), transparent 72%),
+    var(--sd-canvas);
+}
+#boot-sequence .boot-aperture::after {
+  opacity: 0;
+  background:
+    linear-gradient(90deg, var(--sd-action), var(--boot-laser), var(--sd-action)) top / 100% 2px no-repeat,
     linear-gradient(color-mix(in srgb, var(--boot-laser) 20%, transparent), transparent) top / 100% 13px no-repeat;
 }
-#boot-sequence .boot-aperture-bottom { inset: 50% 0 0; scale: 1 -1; }
-#boot-sequence.is-revealing .boot-aperture {
-  visibility: visible; transform: translateY(calc(2 * var(--boot-cut) - 1px));
+#boot-sequence.is-revealing .boot-aperture::before,
+#boot-sequence.is-revealing .boot-aperture::after {
+  transform: translateY(calc(100% - 1px));
   transition: transform var(--boot-shutter);
 }
+#boot-sequence.is-revealing .boot-aperture::after { opacity: 1; }
+#boot-sequence .boot-frame { z-index: 1; }
 #boot-sequence.is-revealing .boot-frame {
   opacity: 0; transform: scale(1.032);
   transition: opacity 170ms ease-out, transform 280ms var(--sd-ease);
@@ -344,6 +357,7 @@
 #boot-sequence .boot-heading .micro-label { color: var(--sd-action); }
 #boot-sequence .boot-plot {
   color: var(--sd-action); border: 1px solid var(--sd-hairline-strong);
+  backdrop-filter: none;
   background: var(--sd-rim-light) top / 100% 1px no-repeat, var(--sd-surface-solid);
   box-shadow: inset 0 1px var(--sd-specular), var(--sd-shadow-card);
 }
@@ -356,20 +370,53 @@
   transform: translateX(calc(var(--boot-progress, 0) * 400% - 100%));
 }
 #boot-sequence.is-locked .boot-scan { opacity: 0; transition: opacity 75ms ease-out; }
-#boot-sequence .boot-wire [data-build] { transform: translateY(3px); }
-#boot-sequence .boot-wire .is-built {
-  opacity: 1; transform: none; transition: opacity 120ms ease-out, transform 180ms var(--sd-ease);
+#boot-sequence.is-armed [data-cue] {
+  transition: opacity 100ms ease-out, translate 180ms cubic-bezier(.22, 1, .36, 1),
+    transform 320ms cubic-bezier(.22, 1, .36, 1);
 }
-#boot-sequence .boot-wire [data-build="1"] { color: var(--sd-ink-faint, var(--sd-ink-muted)); }
-#boot-sequence .boot-wire [data-build="2"] { color: var(--boot-channel); }
-#boot-sequence .boot-wire [data-build="3"] { color: var(--sd-action); }
-#boot-sequence .boot-wire [data-build="4"] { color: var(--sd-ink-muted); }
+#boot-sequence .boot-heading [data-cue] { translate: 0 -4px; }
+/* Individual translate preserves all four original reticle rotations. */
+#boot-sequence .reticle:nth-child(1) { translate: -4px -4px; }
+#boot-sequence .reticle:nth-child(2) { translate: 4px -4px; }
+#boot-sequence .reticle:nth-child(3) { translate: 4px 4px; }
+#boot-sequence .reticle:nth-child(4) { translate: -4px 4px; }
+#boot-sequence .boot-drop-nav { translate: 0 -2px; }
+#boot-sequence .boot-rise-title { translate: 0 4px; }
+#boot-sequence .boot-drop-card { translate: 0 -5px; }
+#boot-sequence.is-armed [data-cue].is-built { opacity: 1; translate: 0 0; }
+#boot-sequence [data-cue="compass-ring"] {
+  transform-origin: 432px 129px; transform: rotate(12deg);
+}
+#boot-sequence [data-cue="compass-ring"].is-built { transform: rotate(0deg); }
+#boot-sequence [data-cue="core-icosahedron"] {
+  transform-origin: 432px 129px; transform: scale(.86);
+}
+#boot-sequence [data-cue="core-icosahedron"].is-built { transform: scale(1); }
+#boot-sequence .boot-layer-datum { color: var(--sd-ink-faint, var(--sd-ink-muted)); }
+#boot-sequence .boot-layer-channel { color: var(--boot-channel); }
+#boot-sequence .boot-layer-focus { color: var(--sd-action); }
+#boot-sequence .boot-layer-cards { color: var(--sd-ink-muted); }
 #boot-sequence .wire-guide { opacity: .42; }
 #boot-sequence .wire-fine { opacity: .68; }
-#boot-sequence .wire-fill { fill: var(--sd-glass-accent-bg); }
+#boot-sequence .wire-fill {
+  fill: var(--sd-glass-accent-bg); fill-opacity: 0; transition: fill-opacity 220ms ease-out;
+}
+#boot-sequence .is-filled .wire-fill { fill-opacity: 1; }
 #boot-sequence .wire-stage { fill: color-mix(in srgb, currentColor 5%, transparent); }
 #boot-sequence .wire-ribs { opacity: .72; }
-#boot-sequence .wire-nodraw { fill: var(--boot-channel); stroke: none; }
+#boot-sequence .wire-nodraw {
+  fill: var(--boot-channel); stroke: none; transform-box: fill-box; transform-origin: center;
+  transform: scale(0);
+}
+#boot-sequence [data-cue="core-callout"] .wire-nodraw {
+  transform-box: view-box; transform-origin: 530px 129px;
+}
+#boot-sequence.is-armed .wire-nodraw {
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1) 85ms;
+}
+#boot-sequence .is-built .wire-nodraw { transform: scale(1); }
+/* A delayed frame must still enter the lock as a completely settled plate. */
+#boot-sequence.is-locked :is([data-cue], .wire-fill, .wire-nodraw) { transition: none; }
 #boot-sequence .boot-checklist { color: var(--sd-ink-muted); }
 #boot-sequence .boot-checklist li::before {
   border: 1px solid currentColor;
@@ -398,22 +445,31 @@
   #boot-sequence #boot-skip kbd { display: none; }
 }
 :root[data-theme="dark"] #boot-sequence {
-  background: var(--sd-canvas);
-  &::before { background-image: var(--sd-grid-image); background-size: var(--sd-grid-size); }
+  background: transparent;
+  .boot-aperture::before {
+    background-color: var(--sd-canvas);
+    background-image: var(--sd-grid-image);
+    background-position: 50% 100%;
+    background-size: var(--sd-grid-size);
+  }
   .boot-plot { background: var(--sd-surface-solid); box-shadow: none; }
+}
+/* Mono's full-height grid ends with a bottom hairline; keep pinstripes only on split blades. */
+:root[data-theme="dark"][data-dark-variant="mono"] #boot-sequence .boot-aperture::before {
+  background-image: repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 44px);
 }
 @media (max-width: 600px) {
   #boot-sequence { --boot-inset: 6px; }
   #boot-sequence .reticle { width: 11px; height: 11px; border-width: 1px 0 0 1px; }
-  #boot-sequence .wire-fine { opacity: .35; }
+  #boot-sequence .wire-fine { opacity: .48; }
 }
 @media (max-height: 460px) {
   #boot-sequence .boot-wire { max-height: max(72px, calc(100svh - 152px)); }
   #boot-sequence .boot-checklist span { display: none; }
 }
 @media (forced-colors: active) {
-  #boot-sequence, #boot-sequence .boot-plot { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
-  #boot-sequence::before, #boot-sequence .boot-scan, #boot-sequence .boot-aperture { display: none; }
+  #boot-sequence .boot-aperture::before, #boot-sequence .boot-plot { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  #boot-sequence .boot-scan, #boot-sequence .boot-aperture::after { display: none; }
   #boot-sequence .boot-wire { stroke: CanvasText; }
   #boot-sequence .wire-fill { fill: none; }
   #boot-sequence .wire-nodraw { fill: CanvasText; }

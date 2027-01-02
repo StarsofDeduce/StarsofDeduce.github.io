@@ -8,16 +8,65 @@
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const reduced = () => preference.matches || document.hidden || window.SDMotion?.reduced?.();
   const steps = [...boot.querySelectorAll('[data-boot-step]')];
-  const groups = [...boot.querySelectorAll('[data-build]')];
+  const parts = [...boot.querySelectorAll('[data-cue]')];
   const track = boot.querySelector('.boot-track');
   const scan = boot.querySelector('.boot-scan');
   const counter = document.getElementById('boot-percent');
   const phaseName = document.getElementById('boot-phase');
   const skipButton = document.getElementById('boot-skip');
-  const buildTime = 1650;
-  const boundaries = [0, 340, 740, 1240];
-  const lockTime = 90;
+  const buildTime = 1800;
+  const boundaries = [0, 360, 760, 1240];
+  const lockTime = 110;
   const shutterTime = 360;
+  // at is a fallback deadline; minAt gates a beam that has already passed.
+  // drawMs is per stroke. Rails, copy and radial ticks keep their own cadence.
+  // The final audio bar finishes before 1800ms, including a frame of slack.
+  const cues = [
+    { id: 'heading-brand', at: 0 },
+    { id: 'heading-label', at: 65 },
+    { id: 'reticle-tl', at: 0 },
+    { id: 'reticle-tr', at: 35 },
+    { id: 'reticle-br', at: 70 },
+    { id: 'reticle-bl', at: 105 },
+    { id: 'outer-frame', at: 0, drawMs: 250, staggerMs: 18 },
+    { id: 'section-rails', at: 80, drawMs: 260, staggerMs: 55 },
+    { id: 'datum-guides', at: 140, drawMs: 240, staggerMs: 22 },
+    { id: 'ruler-left-1', at: 170, drawMs: 130, staggerMs: 20 },
+    { id: 'ruler-left-2', at: 430, drawMs: 130, staggerMs: 20 },
+    { id: 'ruler-top-1', at: 290, minAt: 100, scanX: .14, drawMs: 130, staggerMs: 12 },
+    { id: 'ruler-top-2', at: 690, minAt: 360, scanX: .36, drawMs: 130, staggerMs: 12 },
+    { id: 'ruler-top-3', at: 1150, minAt: 760, scanX: .62, drawMs: 130, staggerMs: 12 },
+    { id: 'ruler-top-4', at: 1540, minAt: 1240, scanX: .84, drawMs: 120, staggerMs: 12 },
+    { id: 'topbar-brand', at: 240, minAt: 150, scanX: .10, drawMs: 180, staggerMs: 18 },
+    { id: 'topbar-nav-1', at: 580, minAt: 360, scanX: .30, drawMs: 220, staggerMs: 25 },
+    { id: 'topbar-nav-2', at: 740, minAt: 450, scanX: .39, drawMs: 220 },
+    { id: 'topbar-nav-3', at: 900, minAt: 550, scanX: .48, drawMs: 220 },
+    { id: 'topbar-nav-4', at: 1060, minAt: 650, scanX: .57, drawMs: 220 },
+    { id: 'topbar-nav-5', at: 1220, minAt: 750, scanX: .66, drawMs: 220 },
+    { id: 'topbar-cmd', at: 1370, minAt: 1080, scanX: .74, drawMs: 170, staggerMs: 10 },
+    { id: 'topbar-theme', at: 1530, minAt: 1240, scanX: .83, drawMs: 160, staggerMs: 14 },
+    { id: 'topbar-audio', at: 1650, minAt: 1440, scanX: .91, drawMs: 90, staggerMs: 15 },
+    { id: 'footer-left', at: 480, minAt: 400, scanX: .18, drawMs: 150, staggerMs: 18 },
+    { id: 'footer-mid', at: 1020, minAt: 800, scanX: .52, drawMs: 150, staggerMs: 14 },
+    { id: 'footer-right', at: 1600, minAt: 1440, scanX: .88, drawMs: 110, staggerMs: 12 },
+    { id: 'hero-eyebrow', at: 430, minAt: 400, scanX: .10, drawMs: 180, staggerMs: 25 },
+    { id: 'hero-title-1', at: 540, minAt: 500, scanX: .16, drawMs: 240, staggerMs: 16, fillDelay: 160 },
+    { id: 'hero-title-2', at: 640, minAt: 600, scanX: .20, drawMs: 240, staggerMs: 16, fillDelay: 160 },
+    { id: 'hero-copy', at: 750, minAt: 700, scanX: .22, drawMs: 200, staggerMs: 35 },
+    { id: 'hero-cta-1', at: 835, minAt: 790, scanX: .14, drawMs: 220, staggerMs: 20, fillDelay: 160 },
+    { id: 'hero-cta-2', at: 920, minAt: 875, scanX: .25, drawMs: 200, staggerMs: 20 },
+    { id: 'stage-frame', at: 950, minAt: 760, scanX: .46, drawMs: 260, staggerMs: 20, fillDelay: 180 },
+    { id: 'compass-ring', at: 1060, minAt: 880, scanX: .55, drawMs: 260, staggerMs: 18 },
+    { id: 'compass-ticks', at: 1090, minAt: 1010, scanX: .60, drawMs: 100, staggerMs: 20 },
+    { id: 'core-icosahedron', at: 1200, minAt: 1120, scanX: .67, drawMs: 230, staggerMs: 22, fillDelay: 220 },
+    { id: 'core-callout', at: 1410, minAt: 1320, scanX: .82, drawMs: 190, staggerMs: 18 },
+    { id: 'card-main-1', at: 1180, minAt: 1120, scanX: .22, drawMs: 200, staggerMs: 18, fillDelay: 180 },
+    { id: 'card-main-2', at: 1280, minAt: 1240, scanX: .44, drawMs: 200, staggerMs: 18, fillDelay: 180 },
+    { id: 'card-sub-1', at: 1360, minAt: 1320, scanX: .58, drawMs: 130, staggerMs: 14 },
+    { id: 'card-sub-2', at: 1460, minAt: 1420, scanX: .72, drawMs: 130, staggerMs: 14 },
+    { id: 'card-sub-3', at: 1560, minAt: 1480, scanX: .86, drawMs: 130, staggerMs: 14 }
+  ].map(cue => ({ ...cue, element: parts.find(part => part.dataset.cue === cue.id) }));
+  const cueTimers = new Set();
   const isRunning = () => !boot.hidden;
   let frame = 0;
   let timer = 0;
@@ -25,32 +74,40 @@
   let generation = 0;
   let returnFocus;
 
+  function clearCueTimers() {
+    cueTimers.forEach(clearTimeout);
+    cueTimers.clear();
+  }
+
   function skip() {
     generation++;
     cancelAnimationFrame(frame);
     clearTimeout(timer);
+    clearCueTimers();
     paintObserver?.disconnect();
     paintObserver = null;
     frame = timer = 0;
     window.SDMotion?.cancelWithin?.(boot);
-    const restore = document.activeElement === skipButton && returnFocus?.isConnected;
+    const restore = document.activeElement === skipButton;
     boot.hidden = true;
-    boot.classList.remove('is-locked', 'is-revealing');
+    boot.classList.remove('is-armed', 'is-locked', 'is-revealing');
     delete boot.dataset.phase;
-    groups.forEach(group => {
-      group.classList.remove('is-built');
-      if (!group.classList.length) group.removeAttribute('class');
-    });
+    parts.forEach(part => part.classList.remove('is-built', 'is-filled'));
     steps.forEach(step => step.classList.remove('is-active', 'is-done'));
     track?.style.removeProperty('--boot-progress');
     scan?.style.removeProperty('--boot-progress');
-    if (restore) returnFocus.focus({ preventScroll: true });
+    if (counter) counter.textContent = '000%';
+    if (phaseName) phaseName.textContent = '';
+    if (restore) {
+      if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+      // A body or a responsive-hidden replay control cannot receive focus.
+      if (document.activeElement === skipButton) skipButton.blur();
+    }
     returnFocus = null;
   }
 
-  // The group fade handles dashed datums and solid registration dots.
-  function stroke(group, duration) {
-    const paths = [...group.querySelectorAll(':is(path, circle, rect, polygon, line):not([stroke-dasharray]):not(.wire-nodraw)')];
+  function stroke(cue) {
+    const paths = [...cue.element.querySelectorAll(':is(path, circle, rect, polygon, line):not([stroke-dasharray]):not(.wire-nodraw)')];
     const motion = window.SDMotion;
     if (!paths.length || !motion?.play || !window.anime?.svg?.createDrawable) return;
     const attributes = ['pathLength', 'draw', 'stroke-dasharray', 'stroke-dashoffset'];
@@ -62,21 +119,35 @@
         else path.setAttribute(name, value);
       }));
     }
-    motion.play('boot-stroke', group, anime => {
+    motion.play('boot-stroke', cue.element, anime => {
       const drawable = anime.svg.createDrawable(paths);
-      // Dense groups still get most of the phase to draw their longest paths.
-      const stagger = Math.min(12, duration * .28 / Math.max(1, paths.length - 1));
       const instance = anime.animate(drawable, {
-        draw: ['0 0', '0 1'], ease: 'outCubic', duration: duration - (paths.length - 1) * stagger,
-        delay: anime.stagger(stagger)
+        draw: ['0 0', '0 1'], ease: 'outCubic', duration: cue.drawMs,
+        // Land the metric card before hydrating its heavier bottom meter.
+        delay: (_target, i) => paths[i].classList.contains('boot-subbar') ? 100 : i * (cue.staggerMs ?? 0)
       });
       return { stop: () => instance.cancel(), finished: instance.then(() => undefined) };
     }, restorePaths, restorePaths);
   }
 
+  function activate(cue, token) {
+    const part = cue.element;
+    if (!part || part.classList.contains('is-built')) return;
+    part.classList.add('is-built');
+    stroke(cue);
+    if (!part.querySelector('.wire-fill')) return;
+    const pending = setTimeout(() => {
+      cueTimers.delete(pending);
+      if (token === generation && !boot.hidden) part.classList.add('is-filled');
+    }, cue.fillDelay ?? 180);
+    cueTimers.add(pending);
+  }
+
   function lock(token) {
-    // Settle any delayed strokes before holding the complete drawing at 100%.
+    clearCueTimers();
     window.SDMotion?.cancelWithin?.(boot);
+    // A suspended compositor still converges to a complete, replayable plate.
+    parts.forEach(part => part.classList.add('is-built', 'is-filled'));
     steps.forEach(step => {
       step.classList.remove('is-active');
       step.classList.add('is-done');
@@ -96,18 +167,15 @@
     returnFocus = document.activeElement;
     const token = generation;
     let startedAt;
-    let elapsed = 0;
     boot.hidden = false;
     if (counter) counter.textContent = '000%';
 
     function draw(now) {
       if (token !== generation || boot.hidden) return;
       if (reduced()) return skip();
-      // Catch up to the build clock after stalls, but never jump over a phase.
-      elapsed = Math.max(elapsed, Math.min(now - startedAt, elapsed + 50));
-      const fraction = Math.min(1, elapsed / buildTime);
-      // Blend smoothstep with a steady sweep so both ends keep moving.
-      const progress = fraction * (.55 + .45 * fraction * (3 - 2 * fraction));
+      const elapsed = Math.max(0, now - startedAt);
+      // The beam's right border and cue thresholds share one linear clock.
+      const progress = Math.min(1, elapsed / buildTime);
       let phase = 1;
       while (phase < boundaries.length && elapsed >= boundaries[phase]) phase++;
       if (Number(boot.dataset.phase) !== phase) {
@@ -117,19 +185,18 @@
           item.classList.toggle('is-active', i + 1 === phase);
           item.classList.toggle('is-done', i + 1 < phase);
         });
-        groups.forEach(part => {
-          const step = Number(part.dataset.build);
-          if (step > phase || part.classList.contains('is-built')) return;
-          part.classList.add('is-built');
-          if (step === phase && progress < 1) stroke(part, (boundaries[step] ?? buildTime) - elapsed);
-        });
       }
       const value = String(progress);
       track?.style.setProperty('--boot-progress', value);
       scan?.style.setProperty('--boot-progress', value);
+      cues.forEach(cue => {
+        if (elapsed >= cue.at || (cue.scanX != null && elapsed >= (cue.minAt ?? 0) && progress >= cue.scanX)) {
+          activate(cue, token);
+        }
+      });
       const percent = `${String(Math.floor(progress * 100)).padStart(3, '0')}%`;
       if (counter && counter.textContent !== percent) counter.textContent = percent;
-      if (fraction < 1) frame = requestAnimationFrame(draw);
+      if (progress < 1) frame = requestAnimationFrame(draw);
       else {
         frame = 0;
         lock(token);
@@ -141,6 +208,9 @@
       paintObserver?.disconnect();
       paintObserver = null;
       if (reduced()) return skip();
+      // Commit the unbuilt state before arming an immediate replay's transitions.
+      boot.getBoundingClientRect();
+      boot.classList.add('is-armed');
       startedAt = performance.now();
       draw(startedAt);
     }
