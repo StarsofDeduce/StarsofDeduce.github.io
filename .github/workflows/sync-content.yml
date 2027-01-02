@@ -1,0 +1,78 @@
+name: Sync content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'posts/**'
+      - 'data/**'
+      - 'tools/sync-content.mjs'
+      - 'cms-oauth-worker/**'
+      - '*.html'
+      - 'js/**'
+      - '.github/workflows/sync-content.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test CMS OAuth worker
+        run: node --test cms-oauth-worker/index.test.mjs
+      # CMS commits can add/delete posts without updating their derived index.
+      # Prepare it before parity validation; PRs must include generated files.
+      - name: Prepare generated content for verification
+        if: github.event_name != 'pull_request'
+        run: node tools/sync-content.mjs
+      - name: Validate static site
+        run: node tools/sync-content.mjs --validate
+      - name: Check committed generated content
+        if: github.event_name == 'pull_request'
+        run: node tools/sync-content.mjs --check
+
+  sync:
+    if: >-
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
+      github.actor != 'github-actions[bot]' &&
+      github.event.head_commit.author.name != 'github-actions[bot]'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sync-content-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate index, sitemap, and RSS
+        run: node tools/sync-content.mjs
+      - name: Commit changed generated content
+        shell: bash
+        run: |
+          git add -- data/posts-index.json sitemap.xml feed.xml
+          if git diff --cached --quiet -- data/posts-index.json sitemap.xml feed.xml; then
+            echo 'Generated content is already synchronized.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(content): sync posts index, sitemap, and RSS feed [skip ci]'
+          git push origin HEAD:main

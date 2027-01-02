@@ -2,6 +2,11 @@
 
 The composition and synthesis are created from scratch. No source audio is
 sampled, transformed, or embedded in the result.
+
+To publish a regenerated Tactical Groove track, run this script, then run from
+the repository root (the preview WAV can be deleted after encoding):
+
+    ffmpeg -y -i assets/audio/previews/interface-drift-tactical-groove-preview.wav -map 0:a:0 -c:a libmp3lame -b:a 192k -map_metadata -1 -id3v2_version 0 -write_id3v1 0 assets/audio/site-theme-tactical-groove.mp3
 """
 
 from __future__ import annotations

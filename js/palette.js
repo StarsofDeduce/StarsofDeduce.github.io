@@ -46,6 +46,8 @@
   const hints = dialog.querySelector('.cmd-hints');
   let posts = [];
   let projects = [];
+  let skills = [];
+  let skillsRepository = '';
   let loaded = false;
   let entries = [];
   let active = -1;
@@ -61,6 +63,8 @@
     OVERVIEW: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
     INTEL: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',
     SYSTEMS: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5',
+    SKILLS: 'M12 6v15M12 6C9 3 5 3 3 4v15c3-1 6 0 9 2 3-2 6-3 9-2V4c-2-1-6-1-9 2M6 8h3M15 8h3M6 12h3M15 12h3',
+    RSS: 'M4 4a16 16 0 0 1 16 16M4 10a10 10 0 0 1 10 10M6 19a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
     LAB: 'M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
     IDENTITY: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
     MOBILE: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
@@ -71,7 +75,8 @@
   const aliases = { LIGHT: 'THEME', DARK: 'THEME', '切换音轨': 'MUSIC', CLASSIC: 'OVERVIEW' };
   function glyph(hint, section) {
     const name = aliases[hint] || hint;
-    const fallback = section.endsWith('ARCHIVES') ? glyphs.INTEL : section.endsWith('SYSTEMS') ? glyphs.SYSTEMS : glyphs.COMMANDS;
+    const fallback = section.endsWith('ARCHIVES') ? glyphs.INTEL : section.endsWith('SYSTEMS') ? glyphs.SYSTEMS :
+      section.endsWith('SKILLS') ? glyphs.SKILLS : glyphs.COMMANDS;
     const path = Object.hasOwn(glyphs, name) ? glyphs[name] : fallback;
     return `<svg class="cmd-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
   }
@@ -167,6 +172,7 @@
       label, hint: '切换音轨', keywords: 'track music audio 音乐', run: () => window.SodAudio?.setTrack(i, true)
     })),
     { label: '打开 Sveltia CMS', hint: 'ADMIN', keywords: '内容管理 后台 写作', run: () => leavePage('./admin/') },
+    { label: '订阅 RSS · feed.xml', hint: 'RSS', keywords: 'rss atom feed xml 订阅 推送 更新', run: () => leavePage('./feed.xml') },
     { label: '访问 GitHub', hint: 'STARSOFDEDUCE', keywords: '主页 仓库', run: visitProfile }
   ];
   const readerControls = [
@@ -177,7 +183,7 @@
     { label: '重播开机建设序列', hint: 'REPLAY', keywords: 'intro boot 开场动画', run: () => window.SodIntro?.replay() }
   ];
 
-  // Each source becomes searchable independently, even when the other is offline.
+  // Each source becomes searchable independently, even when another is offline.
   async function read(url) {
     try {
       const response = await fetch(url, { signal: window.AbortSignal?.timeout?.(8000) });
@@ -199,6 +205,20 @@
         [...document.querySelectorAll('.system-card[data-system]')].map(card => ({
           id: card.dataset.system, name: card.querySelector('h3')?.textContent.trim(), subtitle: card.querySelector('p')?.textContent
         }));
+      if (isOpen()) render(true);
+    });
+    read('./data/skills.json').then(data => {
+      skills = Array.isArray(data?.skills) ? data.skills.filter(skill =>
+        typeof skill?.id === 'string' && /^[a-z0-9_-]+$/i.test(skill.id) &&
+        typeof skill.name === 'string' && skill.name.trim()) : [];
+      skillsRepository = '';
+      try {
+        const repository = new URL(data?.meta?.repository);
+        if (repository.origin === 'https://github.com' && !repository.username && !repository.password &&
+            !repository.search && !repository.hash && /^\/StarsofDeduce\/[a-z0-9_-][a-z0-9_.-]*\/?$/i.test(repository.pathname)) {
+          skillsRepository = repository.href.replace(/\/$/, '');
+        }
+      } catch { /* Invalid or missing repositories fall back to the skill library. */ }
       if (isOpen()) render(true);
     });
   }
@@ -224,11 +244,31 @@
         if (window.SodSite) window.SodSystems?.openDrawer(project.id);
       }
     }));
+    const skillEntries = skills.map(skill => ({
+      label: skill.name,
+      hint: [skill.domainLabel, skill.domain].find(value => typeof value === 'string' && value.trim()) || 'SKILL',
+      showKeywordMatches: true,
+      keywords: [skill.id, skill.domain, skill.domainLabel, skill.summary,
+        ...(Array.isArray(skill.triggers) ? skill.triggers : []), 'skill', 'skills', '技能']
+        .flat().filter(value => typeof value === 'string' && value.trim()),
+      run: () => {
+        if (isDesk && window.SodDesk?.openApp) {
+          return window.SodDesk.openApp('terminal', { command: 'skill ' + skill.id });
+        }
+        if (skillsRepository && typeof skill.path === 'string' && !skill.path.includes('..') &&
+            /^skills\/[a-z0-9_-]+\/[a-z0-9_-]+\/SKILL\.md$/i.test(skill.path)) {
+          return window.open(`${skillsRepository}/blob/main/${skill.path}`, '_blank', 'noopener,noreferrer');
+        }
+        navigate('systems');
+        window.SodSystems?.openDrawer?.('skill-library');
+      }
+    }));
     return [
       ['视图导航 / NAVIGATION', navigation],
       ['桌面应用 / DESK APPS', isDesk && window.SodDesk?.openApp ? deskApps : []],
       ['文章档案 / ARCHIVES', archive],
-      ['系统节点 / SYSTEMS', systems], ['快捷控制 / COMMANDS', controls.concat(inReader() ? readerControls : classicControls)]
+      ['系统节点 / SYSTEMS', systems], ['快捷控制 / COMMANDS', controls.concat(inReader() ? readerControls : classicControls)],
+      ['技能库 / SKILLS', skillEntries]
     ];
   }
 
@@ -281,9 +321,9 @@
     }
     // An exact project name should beat a longer article title starting with that name.
     if (fields[0].toLowerCase().replace(/\s+/g, '') === terms.join('')) score = -1;
-    // Standalone search aliases are redundant below the matching command.
+    // Keep skill triggers visible; other standalone aliases need no extra detail.
     const details = fields.slice(2).flatMap((text, i) =>
-      hits[i + 2].length && !terms.includes(text.toLowerCase()) ? [highlight(text, hits[i + 2])] : []);
+      hits[i + 2].length && (command.showKeywordMatches || !terms.includes(text.toLowerCase())) ? [highlight(text, hits[i + 2])] : []);
     return { command, score, label: highlight(fields[0], hits[0]), hint: highlight(fields[1], hits[1]), details: details.join(' · ') };
   }
 

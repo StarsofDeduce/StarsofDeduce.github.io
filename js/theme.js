@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const themeScriptUrl = document.currentScript?.src;
   const themeKey = 'sod-theme-v1';
   const variantKey = 'sod-dark-variant-v1';
   const darkColors = { volt: '#070809', mono: '#0A0B0D' };
@@ -138,10 +139,13 @@
   // Keep the four first-paint subsets in site.css last in the font cascade.
   // The broad fallback faces must not override those narrower unicode ranges.
   function loadExtendedFonts() {
+    const siteStylesheet = [...document.querySelectorAll('link[rel~="stylesheet"][href]')]
+      .find(link => new URL(link.href).pathname.endsWith('/styles/site.css'));
+    if (!siteStylesheet) return;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = './assets/fonts/misans.css';
-    document.head.insertBefore(link, document.querySelector('link[href="./styles/site.css"]'));
+    link.href = new URL('../assets/fonts/misans.css', themeScriptUrl || siteStylesheet.href).href;
+    siteStylesheet.before(link);
   }
   if (window.PerformanceObserver?.supportedEntryTypes?.includes('paint')) {
     const paint = new PerformanceObserver(() => {

@@ -105,6 +105,7 @@ flowchart LR
     B --> C3["移动端与独立阅读<br/>900px 隔离底栏 · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>本地化 Vendored 资产"] --> E["CF Worker OAuth<br/>public_repo · CSRF State"]
     E --> F["posts/*.md & data/*.json<br/>YAML Frontmatter 提交"]
+    F --> G["GitHub Actions (sync-content.mjs)<br/>自动重建索引 · sitemap.xml · feed.xml · CSP 门禁"]
 ```
 
 ---
@@ -119,7 +120,7 @@ flowchart LR
 
 | 快捷键 | 作用域 | 功能 |
 | :--- | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | 全站通用 | 打开全局命令面板（跨面板跳转、检索文章与系统） |
+| `Ctrl + K` / `Cmd + K` | 全站通用 | 打开全局命令面板（跨面板跳转、检索文章 / 系统 / 25 项技能与 RSS） |
 | `Alt + V` | Desk OS | 唤出 **Tar V** 快捷启动面板（支持拖拽重排、失焦自动收起） |
 | `Alt + C` | Desk OS | 触发 **Aplomb** 0px 可见边框居中当前窗口 |
 | `Alt + D` | Desk OS | 一键双栏对照分屏 |
@@ -146,8 +147,8 @@ flowchart LR
 
 ## 内容发布与 CMS 工作流
 
-1. **在线后台写作**：访问 `/admin/` 使用 GitHub OAuth 登录 **Sveltia CMS**，可视化编辑 `posts/*.md`（含标题、简介、日期、标签与 Markdown 正文）并直接提交至 `main` 分支。
-2. **手动新增文章**：在 `posts/` 目录新建 `<slug>.md`，遵循 `admin/config.yml` 定义的 Frontmatter 格式，并同步登记至 `data/posts-index.json`：
+1. **在线后台写作**：访问 `/admin/` 使用 GitHub OAuth 登录 **Sveltia CMS**，可视化编辑 `posts/*.md`（含标题、简介、日期、标签与 Markdown 正文）并直接提交至 `main` 分支；推送后由 `.github/workflows/sync-content.yml` 自动执行 `tools/sync-content.mjs` 重建 `data/posts-index.json`、`sitemap.xml` 与 RSS 2.0 订阅源 `feed.xml`，并运行 Worker 单测与 CSP/JSON 门禁校验。
+2. **手动新增文章**：在 `posts/` 目录新建 `<slug>.md`，遵循 `admin/config.yml` 定义的 Frontmatter 格式，本地运行 `node tools/sync-content.mjs`（或直接推送至 `main` 由 CI 自动同步）即可更新索引、站点地图与 RSS：
 
 ```markdown
 ---
@@ -196,11 +197,15 @@ python -m http.server 8080
 
 ```text
 StarsofDeduce.github.io/
-├── index.html                  # 经典档案主站入口（五面板 + 0ms PJAX 阅读 + 命令面板）
+├── index.html                  # 经典档案主站入口（五面板 + 0ms PJAX 阅读 + 命令面板 + RSS）
 ├── desk.html                   # Desk OS 虚拟极客桌面工作站
 ├── mobile.html                 # 同源移动端真机框架预览台
-├── post.html                   # 独立文章直达阅读器
-├── 404.html                    # 自定义 404 页面
+├── post.html                   # 独立文章直达阅读器（动态 OG / Canonical / BlogPosting JSON-LD）
+├── 404.html                    # 自定义 404 页面（三主题切换 + 深层路径字体解析）
+├── feed.xml                    # RSS 2.0 订阅源（由 sync-content.mjs 自动同步）
+├── sitemap.xml                 # 站点地图（由 sync-content.mjs 自动同步）
+├── .github/workflows/
+│   └── sync-content.yml        # CMS 推送自动重建索引/站点地图/RSS 与门禁校验工作流
 ├── styles/
 │   ├── site.css                      # 主站基础布局、三主题变量与移动端视觉体系
 │   ├── modules.css                   # 解决方案矩阵、实验终端、命令面板与基础音轨控件样式
@@ -219,8 +224,8 @@ StarsofDeduce.github.io/
 │   ├── post.js                       # Frontmatter 解析、DOMPurify 净化、TOC、专注模式与阅读进度
 │   ├── desk.js                       # Desk OS 零 innerHTML 多窗引擎、全屏铺底整理与自由桌面图标
 │   ├── systems.js                    # 系统架构拓扑图、层级计数徽章与双向详情抽屉
-│   ├── lab.js                        # 交互式实验终端（Criterion / SKILL）
-│   ├── palette.js                    # 全局 Ctrl+K 命令面板（支持双向开关动画）
+│   ├── lab.js                        # 交互式实验终端（Aplomb DWM / Tar V Glass / Signal 3D）
+│   ├── palette.js                    # 全局 Ctrl+K 命令面板（文章 / 系统 / 25 项技能 / RSS 与双向开关动效）
 │   ├── audio.js                      # 原创三音轨、三播放模式（单曲/列表/随机）与 12 柱均衡器
 │   ├── signal.js                     # 伪 3D 空间多边形状态信号标
 │   ├── link-policy.js                # MutationObserver 链接作用域与危险协议守卫
@@ -235,13 +240,14 @@ StarsofDeduce.github.io/
 ├── admin/                      # Sveltia CMS 后台与本地化字体/脚本
 ├── cms-oauth-worker/           # Cloudflare Worker GitHub OAuth 网关与部署指南
 ├── assets/
-│   ├── audio/                  # Interface Drift 原创三音轨（MP3 + 预览 WAV）
+│   ├── audio/                  # Interface Drift 原创三音轨（192 kbps 纯 MP3）
 │   ├── fonts/                  # 本地化 IBM Plex Sans / JetBrains Mono / MiSans 分片字体
-│   └── visuals/                # 角色立绘主视觉、文章配图与 README 预览图
+│   └── visuals/                # 角色立绘主视觉、1200×630 零元数据 OG 分享卡、文章配图与 README 预览图
 │       ├── icons/              # 16 枚多主题几何 SVG 应用图标（亮色钴蓝 / Volt / Mono 四色独立）
 │       ├── readme/             # 6 张零元数据 WebP 界面实渲预览图
 │       └── wallpapers/         # 明暗双版零元数据 WebP 壁纸与 Studio 缩略图
 ├── tools/
+│   ├── sync-content.mjs        # 零依赖内容索引 / sitemap.xml / feed.xml 自动同步与 CSP/JSON 门禁脚本
 │   └── generate_original_bgm.py # 原创背景音乐生成脚本
 ├── samples/                    # 开场装配与动态信号标设计探索样本
 ├── aplomb-logo.png             # Aplomb 官方图标（零元数据）

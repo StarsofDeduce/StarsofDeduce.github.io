@@ -105,6 +105,7 @@ flowchart LR
     B --> C3["Mobile &amp; lecture directe<br/>Barre basse isolée 900px · mobile.html · post.html"]
     D["Sveltia CMS (/admin/)<br/>Actifs locaux verrouillés"] --> E["CF Worker OAuth<br/>public_repo · État CSRF"]
     E --> F["posts/*.md &amp; data/*.json<br/>Commits Frontmatter"]
+    F --> G["GitHub Actions (sync-content.mjs)<br/>Synchro index · sitemap.xml · feed.xml · Garde CSP"]
 ```
 
 ---
@@ -119,7 +120,7 @@ flowchart LR
 
 | Raccourci | Portée | Action |
 | :--- | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | Global | Ouvrir la palette de commandes (navigation, articles, systèmes) |
+| `Ctrl + K` / `Cmd + K` | Global | Ouvrir la palette de commandes (navigation, articles, systèmes, 25 compétences & RSS) |
 | `Alt + V` | Desk OS | Ouvrir / fermer **Tar V** (réorganisation par glisser-déposer) |
 | `Alt + C` | Desk OS | Centrer la fenêtre active au pixel près (**Aplomb** 0 px) |
 | `Alt + D` | Desk OS | Disposition côte à côte en deux panneaux |
@@ -146,8 +147,8 @@ flowchart LR
 
 ## Publication & CMS
 
-1. **Administration web (`/admin/`)** : connectez-vous via OAuth GitHub pour éditer `posts/*.md` dans **Sveltia CMS** et committer directement sur `main`.
-2. **Ajout manuel** : créez `posts/<slug>.md` selon le schéma de `admin/config.yml` et référencez-le dans `data/posts-index.json` :
+1. **Administration web (`/admin/`)** : connectez-vous via OAuth GitHub pour éditer `posts/*.md` dans **Sveltia CMS** et committer directement sur `main` ; `.github/workflows/sync-content.yml` exécute alors automatiquement `tools/sync-content.mjs` pour régénérer `data/posts-index.json`, `sitemap.xml` et le flux RSS 2.0 `feed.xml`, tout en lançant les tests du Worker et les validations CSP/JSON.
+2. **Ajout manuel** : créez `posts/<slug>.md` selon le schéma de `admin/config.yml`, puis exécutez `node tools/sync-content.mjs` en local (ou poussez sur `main` pour la synchronisation CI automatique) :
 
 ```markdown
 ---
@@ -188,11 +189,15 @@ Mettez à jour les empreintes SHA-256 dans [VENDORING.md](./VENDORING.md) à cha
 
 ```text
 StarsofDeduce.github.io/
-├── index.html                  # Site classique 5 panneaux (PJAX 0 ms + palette)
+├── index.html                  # Site classique 5 panneaux (PJAX 0 ms + palette + RSS)
 ├── desk.html                   # Bureau virtuel Desk OS
 ├── mobile.html                 # Scène de prévisualisation mobile même origine
-├── post.html                   # Lecteur d'article autonome
-├── 404.html                    # Page 404 personnalisée
+├── post.html                   # Lecteur d'article autonome (OG / Canonical / BlogPosting JSON-LD dynamiques)
+├── 404.html                    # Page 404 personnalisée (3 thèmes + résolution des polices en sous-chemin)
+├── feed.xml                    # Flux RSS 2.0 (synchronisé automatiquement par sync-content.mjs)
+├── sitemap.xml                 # Plan du site XML (synchronisé automatiquement par sync-content.mjs)
+├── .github/workflows/
+│   └── sync-content.yml        # Workflow CI d'auto-synchronisation index / sitemap / RSS & validation
 ├── styles/
 │   ├── site.css                      # Mise en page de base, 3 thèmes & vue mobile
 │   ├── modules.css                   # Matrice systèmes, terminal labo, palette & audio de base
@@ -211,8 +216,8 @@ StarsofDeduce.github.io/
 │   ├── post.js                       # Frontmatter, DOMPurify, sommaire, mode concentré & progrès
 │   ├── desk.js                       # Moteur Desk OS zéro innerHTML plein cadre & persistance
 │   ├── systems.js                    # Topologie, compteurs de couches & tiroir bidirectionnel
-│   ├── lab.js                        # Terminal interactif (Criterion / SKILL)
-│   ├── palette.js                    # Palette globale Ctrl+K avec transitions bidirectionnelles
+│   ├── lab.js                        # Laboratoire interactif (Aplomb DWM / Tar V Glass / Signal 3D)
+│   ├── palette.js                    # Palette globale Ctrl+K (articles, systèmes, 25 compétences & RSS)
 │   ├── audio.js                      # 3 pistes originales, 3 modes de lecture & égaliseur 12 bandes
 │   ├── signal.js                     # Polyèdre signal pseudo-3D sur canvas
 │   ├── link-policy.js                # MutationObserver garde de liens et protocoles
@@ -227,13 +232,14 @@ StarsofDeduce.github.io/
 ├── admin/                      # Configuration Sveltia CMS & actifs verrouillés
 ├── cms-oauth-worker/           # Passerelle OAuth GitHub sur Cloudflare Worker
 ├── assets/
-│   ├── audio/                  # 3 pistes originales Interface Drift (MP3 + WAV)
+│   ├── audio/                  # 3 pistes originales Interface Drift (MP3 192 kbps)
 │   ├── fonts/                  # IBM Plex Sans / JetBrains Mono / MiSans segmenté
-│   └── visuals/                # Personnages, visuels d'articles & aperçus README
+│   └── visuals/                # Personnages, carte OG 1200×630 sans métadonnées, visuels & aperçus
 │       ├── icons/              # 16 icônes SVG multi-thèmes (Cobalt / Volt / Mono 4 couleurs)
 │       ├── readme/             # 6 captures WebP d'interface sans métadonnées
 │       └── wallpapers/         # Fonds WebP clairs/sombres sans métadonnées & miniatures
 ├── tools/
+│   ├── sync-content.mjs        # Script sans dépendance de synchro index / sitemap / RSS & validation CSP
 │   └── generate_original_bgm.py # Script de génération de la bande-son originale
 ├── samples/                    # Prototypes d'intro et d'indicateur signal
 ├── aplomb-logo.png             # Logo officiel Aplomb (zéro métadonnée)

@@ -27,6 +27,17 @@
   const fontKey = 'sod-reader-font-v1';
   const fontSizes = ['sm', 'md', 'lg'];
   const standalone = document.body.classList.contains('article-page');
+  const siteUrl = 'https://starsofdeduce.github.io';
+  const shareImage = siteUrl + '/assets/visuals/og-card.png';
+  const initialTitle = document.title;
+  const createdMetadata = new Set();
+  const initialMetadata = [...document.head.querySelectorAll(
+    'link[rel="canonical"], meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]'
+  )].map(node => {
+    const attribute = node.localName === 'link' ? 'href' : 'content';
+    const key = node.localName === 'link' ? 'rel' : node.hasAttribute('property') ? 'property' : 'name';
+    return { tag: node.localName, key, name: node.getAttribute(key), attribute, value: node.getAttribute(attribute) };
+  });
   const views = ['overview', 'intel', 'systems', 'lab', 'identity'];
   const backLabels = {
     overview: '← 返回总览', intel: '← 返回档案目录', systems: '← 返回解决方案',
@@ -594,9 +605,65 @@
     scheduleUpdate();
   }
 
+  function upsertMetadata(tag, key, name, attribute, value) {
+    const selector = `${tag}[${key}="${name}"]`;
+    let node = document.head.querySelector(selector);
+    if (!node) {
+      node = document.createElement(tag);
+      node.setAttribute(key, name);
+      if (value !== null) node.setAttribute(attribute, value);
+      document.head.append(node);
+      createdMetadata.add(selector);
+    } else if (node.getAttribute(attribute) !== value) {
+      // The shared link observer normalizes href mutations as navigation links.
+      // Configure canonical links while detached so their rel survives.
+      const target = tag === 'link' ? node.cloneNode() : node;
+      if (value === null) target.removeAttribute(attribute);
+      else target.setAttribute(attribute, value);
+      if (target !== node) node.replaceWith(target);
+    }
+  }
+
+  function resetMetadata() {
+    document.title = initialTitle;
+    for (const selector of createdMetadata) document.head.querySelector(selector)?.remove();
+    for (const { tag, key, name, attribute, value } of initialMetadata) {
+      upsertMetadata(tag, key, name, attribute, value);
+    }
+    createdMetadata.clear();
+    // The directory's static #site-jsonld remains intact during PJAX reading.
+    document.getElementById('post-jsonld')?.remove();
+  }
+
   function renderMetadata(post) {
-    document.title = `${post.title || content.querySelector('h1')?.textContent || '文章档案'} · StarsofDeduce`;
-    document.querySelector('meta[name="description"]').content = post.description || 'StarsofDeduce 的文章档案';
+    const headline = post.title || content.querySelector('h1')?.textContent || '文章档案';
+    const description = post.description || 'StarsofDeduce 的文章档案';
+    const url = `${siteUrl}/post.html?id=${encodeURIComponent(post.id)}`;
+    document.title = `${headline} · StarsofDeduce`;
+    upsertMetadata('link', 'rel', 'canonical', 'href', url);
+    upsertMetadata('meta', 'name', 'description', 'content', description);
+    for (const [name, value] of Object.entries({
+      'og:title': document.title, 'og:description': description, 'og:url': url, 'og:type': 'article'
+    })) upsertMetadata('meta', 'property', name, 'content', value);
+    for (const [name, value] of Object.entries({
+      'twitter:title': document.title, 'twitter:description': description
+    })) upsertMetadata('meta', 'name', name, 'content', value);
+    let jsonld = document.head.querySelector('#post-jsonld');
+    if (!jsonld) {
+      jsonld = document.createElement('script');
+      jsonld.id = 'post-jsonld';
+      jsonld.type = 'application/ld+json';
+      document.head.append(jsonld);
+    }
+    jsonld.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline, description,
+      datePublished: post.date || undefined,
+      url, image: shareImage,
+      author: { '@type': 'Person', name: 'StarsofDeduce', url: siteUrl + '/' },
+      keywords: tagsOf(post)
+    }).replace(/</g, '\\u003c');
     // Use the same index count as Desk. The cached index uses zero for missing counts.
     const chars = Number.isSafeInteger(post.chars) && post.chars > 0
       ? post.chars
@@ -660,6 +727,7 @@
     finishEntrance();
     request?.abort();
     request = null;
+    resetMetadata();
     stage.removeAttribute('aria-busy');
     origin = null;
     articleId = null;

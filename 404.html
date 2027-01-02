@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'none'; font-src 'self'">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#eaf1f7">
+  <meta name="theme-color" content="#F6F7FA">
   <meta name="robots" content="noindex">
   <title>404 · 档案未登记</title>
   <script src="/js/theme.js"></script>
@@ -20,9 +20,11 @@
   <main class="error-stage">
     <header>
       <a class="brand" href="/#overview" aria-label="返回总览"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>S/DEDUCE</a>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到战术深色" aria-pressed="false">
-        <i class="theme-icon" aria-hidden="true"></i><span class="sr-only" data-theme-label>Blueprint Light</span>
-      </button>
+      <div class="theme-segmented" role="group" aria-label="界面主题">
+        <button type="button" data-theme-preset="light" aria-pressed="true">浅色</button>
+        <button type="button" data-theme-preset="volt" aria-pressed="false">萤碳</button>
+        <button type="button" data-theme-preset="mono" aria-pressed="false">消色</button>
+      </div>
     </header>
     <div class="error-code">404</div>
     <p class="micro-label">UNREGISTERED ARCHIVE</p>

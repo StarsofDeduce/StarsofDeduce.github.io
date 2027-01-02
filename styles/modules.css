@@ -628,8 +628,7 @@ body.classic-page.article-page {
   .article-rail .toc-box { margin-top: 28px; }
   .toc-box > strong { font: 500 12px var(--mono); color: var(--muted); letter-spacing: .085em; }
   .toc-box ol { position: relative; margin: 16px 0 0 5px; padding: 0; list-style: none; background: linear-gradient(var(--line-strong) 0 0) left center / 1px 100% no-repeat; }
-  .toc-box ol::before, .toc-box ol::after { content: ''; position: absolute; left: -1px; top: 0; width: 3px; border-radius: 8px; height: 1px; background: var(--sd-edge); transform-origin: top; transform: translateY(var(--toc-y,0px)) scaleY(var(--toc-span,0)); transition: transform 170ms var(--sd-ease); }
-  .toc-box ol::after { width: 7px; height: 7px; transform: translateY(var(--toc-center,0px)); margin-top: -3.5px; left: -3px; background: var(--sd-action); box-shadow: 0 0 0 4px var(--glow),0 0 14px var(--sd-spotlight-border); }
+  .toc-box ol::before { content: ''; position: absolute; left: -1px; top: 0; width: 3px; border-radius: 8px; height: 1px; background: var(--sd-edge); transform-origin: top; transform: translateY(var(--toc-y,0px)) scaleY(var(--toc-span,0)); transition: transform 170ms var(--sd-ease); }
   .toc-box a { display: block; text-wrap: balance; padding: 9px 8px 9px 18px; color: var(--muted); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; outline-offset: -2px; }
   .toc-box .toc-h3 a { font-size: 13px; padding-left: 30px; }
   .toc-box .is-current a, .toc-box a:hover { color: var(--sd-action); }
@@ -728,7 +727,6 @@ body.classic-page.article-page {
 :root[data-theme="dark"] body.classic-page.article-page {
   background: var(--paper);
   .reading-progress { background: var(--sd-meter); }
-  .toc-box ol::after { box-shadow: 0 0 0 2px var(--sd-status-bg); }
   .markdown-body :is(pre, table) { background: var(--sd-plate); border: 1px solid var(--sd-hairline); }
   .markdown-body blockquote { border-left-color: var(--sd-sem-indigo); background: var(--sd-sem-indigo-bg); }
   .markdown-body :not(pre) > code { color: var(--sd-sem-info); background: var(--sd-sem-info-bg); }

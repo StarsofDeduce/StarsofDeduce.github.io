@@ -7,6 +7,37 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="在 StarsofDeduce 的虚拟桌面体验 Criterion 与 SKILL 终端、Aplomb 窗口管理和 Tar V 启动器，并排阅读开发档案。">
   <meta name="theme-color" content="#f6f7fa">
+  <link rel="canonical" href="https://starsofdeduce.github.io/desk.html">
+  <link rel="alternate" type="application/rss+xml" title="StarsofDeduce · 文章档案" href="https://starsofdeduce.github.io/feed.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StarsofDeduce">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://starsofdeduce.github.io/desk.html">
+  <meta property="og:title" content="Desk OS · StarsofDeduce 虚拟桌面工作站">
+  <meta property="og:description" content="在 StarsofDeduce 的虚拟桌面体验 Criterion 与 SKILL 终端、Aplomb 窗口管理和 Tar V 启动器，并排阅读开发档案。">
+  <meta property="og:image" content="https://starsofdeduce.github.io/assets/visuals/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="StarsofDeduce 个人系统档案：陶瓷浅色战术网格、个人标识与全彩人物肖像">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Desk OS · StarsofDeduce 虚拟桌面工作站">
+  <meta name="twitter:description" content="在 StarsofDeduce 的虚拟桌面体验 Criterion 与 SKILL 终端、Aplomb 窗口管理和 Tar V 启动器，并排阅读开发档案。">
+  <meta name="twitter:image" content="https://starsofdeduce.github.io/assets/visuals/og-card.png">
+  <meta name="twitter:image:alt" content="StarsofDeduce 个人系统档案：陶瓷浅色战术网格、个人标识与全彩人物肖像">
+  <script type="application/ld+json" id="desk-jsonld">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Desk OS · StarsofDeduce 虚拟桌面工作站",
+    "url": "https://starsofdeduce.github.io/desk.html",
+    "description": "在 StarsofDeduce 的虚拟桌面体验 Criterion 与 SKILL 终端、Aplomb 窗口管理和 Tar V 启动器，并排阅读开发档案。",
+    "image": "https://starsofdeduce.github.io/assets/visuals/og-card.png",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "Web browser",
+    "inLanguage": "zh-CN",
+    "author": { "@type": "Person", "name": "StarsofDeduce", "url": "https://starsofdeduce.github.io/" }
+  }
+  </script>
   <title>Desk OS · StarsofDeduce 虚拟桌面工作站</title>
   <script src="./js/theme.js"></script>
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
@@ -245,8 +276,8 @@
     <div id="audio-deck" hidden>
       <div class="studio-tracks" role="group" aria-label="音轨选择">
         <button type="button" class="studio-track audio-track is-active" data-track="0" data-src="./assets/audio/site-theme-original.mp3" aria-pressed="true"><span>01</span> Original</button>
-        <button type="button" class="studio-track audio-track" data-track="1" data-src="./assets/audio/previews/interface-drift-restrained-preview.wav" aria-pressed="false"><span>02</span> Restrained</button>
-        <button type="button" class="studio-track audio-track" data-track="2" data-src="./assets/audio/previews/interface-drift-tactical-groove-preview.wav" aria-pressed="false"><span>03</span> Tactical Groove</button>
+        <button type="button" class="studio-track audio-track" data-track="1" data-src="./assets/audio/site-theme-restrained.mp3" aria-pressed="false"><span>02</span> Restrained</button>
+        <button type="button" class="studio-track audio-track" data-track="2" data-src="./assets/audio/site-theme-tactical-groove.mp3" aria-pressed="false"><span>03</span> Tactical Groove</button>
       </div>
     </div>
     <div class="studio-app studio-shell studio-panel" id="studio-app">
@@ -329,7 +360,7 @@
   <dialog id="cmd-palette" aria-label="命令面板">
     <div class="cmd-prompt">
       <span aria-hidden="true">&gt;_</span>
-      <input id="cmd-input" type="text" role="combobox" aria-controls="cmd-results" aria-expanded="true" aria-autocomplete="list" aria-label="搜索命令、文章和系统" placeholder="搜索命令、文章和系统…" autocomplete="off" spellcheck="false" autofocus>
+      <input id="cmd-input" type="text" role="combobox" aria-controls="cmd-results" aria-expanded="true" aria-autocomplete="list" aria-label="搜索命令、文章、系统和技能" placeholder="搜索命令、文章、系统和技能…" autocomplete="off" spellcheck="false" autofocus>
       <button id="cmd-close" aria-label="关闭命令面板"><kbd>ESC</kbd></button>
     </div>
     <div id="cmd-results" role="listbox" aria-label="可用命令"></div>
