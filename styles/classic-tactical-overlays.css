@@ -586,97 +586,73 @@
     body.classic-page:not(.desk-page) #system-drawer { scroll-padding-bottom: 16px; }
   }
 
-  /* The intro drives the scan and disables this fallback during its scripted reveal. */
+  /* Classic plate. The shared scanner, step rotation and shutter stay on the same clock. */
   body.classic-page:not(.desk-page) #boot-sequence {
-    color: var(--hud-ink);
-    background: radial-gradient(ellipse at center, var(--hud-tint), transparent 74%), var(--hud-plate);
-    transition: opacity 240ms ease-out, transform 240ms var(--sd-ease);
-  }
-
-  body.classic-page:not(.desk-page) #boot-sequence::before {
-    background: radial-gradient(circle, var(--hud-rule) 1px, transparent 1px) center / 24px 24px;
+    --boot-inset: clamp(7px, 1.4svh, 13px);
   }
 
   body.classic-page:not(.desk-page) #boot-sequence .boot-frame {
-    width: min(760px, 84vw, max(440px, 122svh));
+    width: min(800px, 84vw, max(440px, 122svh));
   }
 
-  body.classic-page:not(.desk-page) #boot-sequence.is-revealing { opacity: 0; transform: scale(1.015); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-heading .brand { color: var(--hud-ink); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-heading .micro-label,
-  body.classic-page:not(.desk-page) #boot-sequence #boot-percent { color: var(--hud-accent); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-heading .brand-mark i { background: var(--hud-accent); }
+  body.classic-page:not(.desk-page) #boot-sequence .boot-heading .micro-label {
+    letter-spacing: .13em;
+  }
 
   body.classic-page:not(.desk-page) #boot-sequence .boot-plot {
-    margin: clamp(10px, 3svh, 28px) 0;
-    padding: clamp(12px, 3svh, 26px);
-    color: var(--hud-ink);
-    border: 1px solid var(--hud-rim);
-    border-radius: 6px;
-    background: var(--hud-grid), var(--hud-finish, none), var(--hud-plate);
-    backdrop-filter: none;
-    box-shadow: inset 0 0 32px var(--hud-grid-line), 0 16px 48px -22px var(--hud-shadow);
+    padding: clamp(10px, 2.4svh, 22px) 3%;
+    background: var(--sd-rim-light) top / 100% 1px no-repeat, var(--sd-surface-solid);
+    box-shadow: inset 0 1px var(--sd-specular), 0 16px 48px -24px var(--sd-cast);
   }
 
   body.classic-page:not(.desk-page) #boot-sequence .boot-wire {
-    max-height: max(80px, calc(100svh - 222px));
+    max-height: max(72px, calc(100svh - 202px));
   }
 
   body.classic-page:not(.desk-page) #boot-sequence .reticle {
     width: 18px;
     height: 18px;
-    border-width: 2px 0 0 2px;
-    border-radius: 0;
-    color: var(--hud-accent);
   }
 
-  body.classic-page:not(.desk-page) #boot-sequence .boot-scan {
-    width: 25%;
-    opacity: 1;
-    border-right: 2px solid var(--hud-accent);
-    background: linear-gradient(90deg, transparent, var(--hud-grid-line) 75%, var(--hud-rim));
-    box-shadow: 5px 0 12px -6px var(--hud-accent);
-    transform: translateX(calc(var(--boot-progress, 0) * 400% - 100%));
-  }
-
-  body.classic-page:not(.desk-page) #boot-sequence .boot-checklist,
-  body.classic-page:not(.desk-page) #boot-sequence .boot-wire [data-build="1"] { color: var(--hud-muted); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-wire [data-build="2"],
-  body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-active { color: var(--hud-accent); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-wire [data-build="3"] :is(circle, path:last-child) {
-    stroke: var(--hud-accent);
-  }
-
-  body.classic-page:not(.desk-page) #boot-sequence .boot-wire .wire-fill {
-    fill: var(--hud-tint);
-    stroke: var(--hud-rim);
+  body.classic-page:not(.desk-page) #boot-sequence .reticle::after {
+    content: "";
+    position: absolute;
+    inset: 3px auto auto 3px;
+    width: 3px;
+    height: 3px;
+    background: currentColor;
   }
 
   body.classic-page:not(.desk-page) #boot-sequence .boot-checklist li::before {
     width: 12px;
     height: 12px;
-    border-radius: 0;
-    border-color: var(--hud-muted);
-    clip-path: polygon(0 0, 100% 0, 100% 75%, 75% 75%, 75% 100%, 0 100%);
   }
 
-  body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-active::before,
-  body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-done::before {
-    border-color: var(--hud-accent);
-    background: var(--hud-accent);
-    box-shadow: inset 0 0 0 2px var(--hud-plate);
-  }
-
-  body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-done::before { box-shadow: none; }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-track { height: 4px; border-radius: 0; background: var(--hud-rule); }
-  body.classic-page:not(.desk-page) #boot-sequence .boot-track::after {
-    background: var(--hud-accent);
-    box-shadow: 0 0 8px var(--hud-rim);
+  body.classic-page:not(.desk-page) #boot-sequence .boot-track {
+    height: 4px;
   }
 
   body.classic-page:not(.desk-page) #boot-sequence #boot-skip {
+    position: relative;
+    clip-path: none;
     font: 700 13px/1.4 var(--mono);
     letter-spacing: .06em;
+    @media (hover: hover) {
+      &::before, &::after {
+        content: "";
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border: solid var(--hud-accent);
+        pointer-events: none;
+      }
+      &::before { top: -1px; right: -1px; border-width: 1px 1px 0 0; }
+      &::after { bottom: -1px; left: -1px; border-width: 0 0 1px 1px; }
+    }
+    @media (hover: none) {
+      border-radius: 2px;
+      kbd { display: none; }
+    }
   }
 
   :root[data-theme="dark"] body.classic-page:not(.desk-page) {
@@ -722,12 +698,11 @@
     }
     #audio-deck .audio-mode-btn.is-active { background: var(--sd-sem-cyan); color: var(--sd-cta-ink); box-shadow: none; }
     #audio-deck .audio-track.is-active::before { box-shadow: none; }
-    #boot-sequence { background: var(--sd-canvas); }
-    #boot-sequence .boot-checklist .is-done { --hud-accent: var(--sd-sem-live); }
-    #boot-sequence::before { background-image: var(--sd-grid-image); background-size: var(--sd-grid-size); }
-    #boot-sequence :is(.boot-plot, .boot-scan) { box-shadow: none; }
-    #boot-sequence .boot-wire [data-build="3"] :is(circle, path:last-child) { filter: none; }
-    #boot-sequence .boot-track::after { background: var(--sd-meter); box-shadow: none; }
+    #boot-sequence .boot-plot {
+      background: var(--sd-surface-solid);
+      border-color: var(--sd-hairline-strong);
+      box-shadow: none;
+    }
   }
 
   /* Keep focus rings inside the cut edges. */
@@ -792,6 +767,7 @@
     body.classic-page:not(.desk-page) #audio-deck.is-playing .audio-track.is-active::after { border-left: 3px solid ButtonText; }
     body.classic-page:not(.desk-page) .audio-module #audio-volume,
     body.classic-page:not(.desk-page) #audio-deck #audio-progress { appearance: auto; }
-    body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-done::before { border: 5px solid Highlight; }
+    body.classic-page:not(.desk-page) #boot-sequence .boot-checklist .is-done::before { border: 6px solid Highlight; }
+    body.classic-page:not(.desk-page) #boot-sequence .boot-track::after { border-top-width: 4px; }
   }
 }
